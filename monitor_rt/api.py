@@ -1,0 +1,409 @@
+"""API FastAPI de Análise em Tempo Real — Ônibus (SPPO), BRT (MOBI-Rio) e VLT.
+
+Serve tanto como microserviço HTTP (para o Front B2C e painel CCO) quanto como
+camada de ferramentas (tools) para o Agente de Triagem (Nível 3) e Agente de Rotina.
+
+Execução local:
+    uvicorn monitor_rt.api:app --reload --port 8001
+"""
+from __future__ import annotations
+
+import functools
+import os
+from typing import Any, Literal
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+
+from .analisador import analisar_servico, prever_chegadas_no_ponto
+from .coletor import (
+    coletar_ao_vivo,
+    coletar_replay,
+    resumo_modos_ao_vivo,
+)
+from .contexto import (
+    buscar_boletins_cor,
+    buscar_chuvas_alerta_rio,
+    buscar_clima_open_meteo,
+    chuvas_proximas,
+)
+from .gtfs_index import DATA_DIR, IndiceRedeRT
+
+app = FastAPI(
+    title="Monitor RT Mobilidade Rio — Ônibus, BRT e VLT",
+    description=(
+        "API e ferramentas em tempo real (SMTR + GTFS + Alerta Rio + COR) com suporte "
+        "a Modo Ao Vivo e Modo Replay do Builders Day Rio."
+    ),
+    version="0.1.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@functools.lru_cache(maxsize=1)
+def get_rede() -> IndiceRedeRT:
+    carregar_hist = os.environ.get("MONITOR_RT_SEM_HISTORICO", "0") != "1"
+    return IndiceRedeRT(data_dir=DATA_DIR, carregar_historico=carregar_hist)
+
+
+def _coletar_gps(
+    fonte: str,
+    servico: str | None = None,
+    modo: str | None = None,
+    id_veiculo: str | None = None,
+    hora_simulada: str | None = None,
+    janela_min: int = 6,
+):
+    if fonte == "ao_vivo":
+        return coletar_ao_vivo(
+            servico=servico,
+            modo=modo,
+            id_veiculo=id_veiculo,
+            janela_min=janela_min,
+        )
+    try:
+        return coletar_replay(
+            data_dir=DATA_DIR,
+            fonte=fonte,
+            hora_simulada=hora_simulada,
+            servico=servico,
+            id_veiculo=id_veiculo,
+            janela_min=max(janela_min, 10),
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"Parâmetro inválido: {exc}") from exc
+
+
+@app.get("/health", tags=["Sistema"])
+def health() -> dict[str, Any]:
+    rede = get_rede()
+    return {
+        "status": "ok",
+        "gtfs_linhas": len(rede.servicos_info),
+        "gtfs_pontos": len(rede.stops),
+        "gtfs_shapes": len(rede.shapes),
+        "trechos_historicos_calibrados": len(rede.med_trecho),
+        "modais_suportados": ["onibus", "brt", "vlt"],
+    }
+
+
+@app.get("/rt/modos/resumo", tags=["Visão Geral"])
+def modos_resumo() -> dict[str, Any]:
+    """Snapshot em tempo real da frota ativa nos 3 modais: ônibus, BRT e VLT."""
+    return resumo_modos_ao_vivo()
+
+
+@app.get("/rt/linhas", tags=["Catálogo GTFS"])
+def listar_linhas(
+    modo: Literal["onibus", "brt"] | None = Query(None, description="Filtrar por modal GTFS: onibus ou brt"),
+    q: str | None = Query(None, description="Busca por número da linha ou nome/bairro"),
+    limite: int = Query(50, ge=1, le=200),
+) -> dict[str, Any]:
+    """Lista linhas cadastradas no GTFS (SPPO + MOBI-Rio BRT) + linhas fixas do VLT."""
+    rede = get_rede()
+    itens = rede.listar_linhas(modo=modo, busca=q, limite=limite)
+    if modo is None:
+        vlt_linhas = [
+            {"servico": f"VLT-Linha {i}", "nome_linha": f"VLT Carioca — Linha {i}", "operadora": "VLT Carioca", "modo": "vlt", "qtd_tracados": 0}
+            for i in (1, 2, 3, 4)
+        ]
+        if q:
+            vlt_linhas = [x for x in vlt_linhas if q.lower() in x["servico"].lower() or q.lower() in x["nome_linha"].lower()]
+        itens = (vlt_linhas + itens)[:limite]
+    return {"total": len(itens), "linhas": itens}
+
+
+@app.get("/rt/linha/{servico}", tags=["Análise Tempo Real"])
+def analisar_linha(
+    servico: str,
+    fonte: str = Query(
+        "ao_vivo",
+        description="'ao_vivo' (API SMTR agora) ou fonte de replay: 'caso-adicional', 'linha-629', 'linha-557', 'linha-483', 'linha-867', 'linha-863'",
+    ),
+    modo: Literal["onibus", "brt", "vlt"] | None = Query(None, description="Opcional: força filtro de modal na API SMTR"),
+    hora_simulada: str | None = Query(None, description="Apenas no replay: instante ISO UTC (ex: 2026-01-03T14:10:00Z)"),
+    janela_min: int = Query(6, ge=1, le=20, description="Minutos de histórico recente usados para velocidade e retenção"),
+    incluir_tracado: bool = Query(False, description="Inclui polilinha (shapes.txt) e lista de paradas para mapa"),
+) -> dict[str, Any]:
+    """Análise completa em tempo real de uma linha (ônibus, BRT ou VLT): frota, ETAs, engarrafamento, qualidade do dado e eventos."""
+    rede = get_rede()
+    if modo is None:
+        if servico.upper().startswith("VLT"):
+            modo = "vlt"
+        elif servico in rede.servicos_info:
+            modo = rede.servicos_info[servico]["modo"]
+
+    t_ref, por_veiculo, meta = _coletar_gps(
+        fonte=fonte,
+        servico=servico,
+        modo=modo if fonte == "ao_vivo" else None,
+        hora_simulada=hora_simulada,
+        janela_min=janela_min,
+    )
+    return analisar_servico(
+        rede=rede,
+        servico=servico,
+        por_veiculo=por_veiculo,
+        t_ref=t_ref,
+        meta_coleta=meta,
+        incluir_tracado=incluir_tracado,
+    )
+
+
+@app.get("/rt/linha/{servico}/eventos", tags=["Detectores (Nível 2)"])
+def eventos_linha(
+    servico: str,
+    fonte: str = Query("ao_vivo"),
+    modo: Literal["onibus", "brt", "vlt"] | None = Query(None),
+    hora_simulada: str | None = Query(None),
+    janela_min: int = Query(8, ge=1, le=20),
+) -> dict[str, Any]:
+    """Retorna apenas os eventos candidatos detectados na linha (schema compatível com eventos.csv) + qualidade do dado."""
+    res = analisar_linha(
+        servico=servico,
+        fonte=fonte,
+        modo=modo,
+        hora_simulada=hora_simulada,
+        janela_min=janela_min,
+        incluir_tracado=False,
+    )
+    return {
+        "servico": res["servico"],
+        "modo": res["modo"],
+        "referencia_utc": res["referencia_utc"],
+        "referencia_rio": res["referencia_rio"],
+        "fonte": res["coleta"]["fonte"],
+        "qualidade_dado": res["qualidade_dado"],
+        "total_eventos": len(res["eventos"]),
+        "eventos": res["eventos"],
+    }
+
+
+@app.get("/rt/linha/{servico}/contexto", tags=["Contexto Externo (Agente)"])
+def contexto_linha(
+    servico: str,
+    palavras_extra: str | None = Query(None, description="Termos extras separados por vírgula para buscar nos boletins do COR"),
+) -> dict[str, Any]:
+    """Cruza o trajeto da linha com chuva em tempo real (Alerta Rio), boletins do COR e Open-Meteo."""
+    rede = get_rede()
+    pontos: list[tuple[float, float]] = []
+    termos: list[str] = [servico]
+
+    info = rede.servicos_info.get(servico)
+    if info:
+        for parte in info["nome_linha"].replace("-", " ").split():
+            if len(parte) >= 4:
+                termos.append(parte)
+    for sid in rede.shapes_por_servico.get(servico, []):
+        for la, lo in rede.shapes_latlon.get(sid, []):
+            pontos.append((la, lo))
+        dest = rede.info_shape.get(sid, {}).get("destino", "")
+        if dest:
+            termos.append(dest)
+
+    # VLT fica no Centro / Zona Portuária
+    if not pontos and servico.upper().startswith("VLT"):
+        pontos = [(-22.9035, -43.1800), (-22.8950, -43.1920), (-22.9110, -43.1730)]
+        termos.extend(["VLT", "Centro", "Rodoviária", "Praça XV"])
+
+    if palavras_extra:
+        termos.extend(p.strip() for p in palavras_extra.split(",") if p.strip())
+
+    ponto_medio = pontos[len(pontos) // 2] if pontos else (-22.9068, -43.1729)
+    chuva = chuvas_proximas(pontos or [ponto_medio], limite=3)
+    cor = buscar_boletins_cor(palavras_chave=list(dict.fromkeys(termos)))
+    clima = buscar_clima_open_meteo(ponto_medio[0], ponto_medio[1])
+
+    return {
+        "servico": servico,
+        "alerta_chuva": chuva["alerta_chuva"],
+        "intensidade_chuva_max": chuva["intensidade_max"],
+        "alerta_rio": chuva,
+        "cor_rio": cor,
+        "open_meteo": clima,
+    }
+
+
+@app.get("/rt/pontos-proximos", tags=["Passageiro / Espacial"])
+def pontos_proximos(
+    lat: float = Query(..., description="Latitude WGS84 (ex: -22.8965)"),
+    lon: float = Query(..., description="Longitude WGS84 (ex: -43.3522)"),
+    raio: float = Query(500.0, ge=50.0, le=3000.0, description="Raio em metros"),
+    limite: int = Query(15, ge=1, le=50),
+    modo: Literal["onibus", "brt"] | None = Query(None),
+) -> dict[str, Any]:
+    """Encontra pontos de ônibus e estações BRT próximos a uma coordenada (compatível com contrato B2C)."""
+    rede = get_rede()
+    pts = rede.pontos_proximos(lat=lat, lon=lon, raio_m=raio, limite=limite, modo=modo)
+    return {"lat": lat, "lon": lon, "raio_m": raio, "total": len(pts), "pontos": pts}
+
+
+@app.get("/rt/ponto/{stop_id}", tags=["Passageiro / Espacial"])
+def chegadas_no_ponto(
+    stop_id: str,
+    servico: str | None = Query(None, description="Filtrar uma linha específica; se omitido, consulta até 5 linhas do ponto"),
+    fonte: str = Query("ao_vivo"),
+    hora_simulada: str | None = Query(None),
+    janela_min: int = Query(6, ge=1, le=20),
+) -> dict[str, Any]:
+    """Prevê os próximos ônibus ou BRTs chegando em um stop_id específico com ETA e margem ±min."""
+    rede = get_rede()
+    if stop_id not in rede.stops:
+        raise HTTPException(status_code=404, detail=f"stop_id '{stop_id}' não encontrado no GTFS.")
+
+    linhas_alvo = [servico] if servico else rede.servicos_por_stop.get(stop_id, [])[:5]
+    if not linhas_alvo:
+        raise HTTPException(status_code=404, detail=f"Nenhuma linha associada ao stop_id '{stop_id}'.")
+
+    por_servico: dict[str, dict[str, list[dict[str, Any]]]] = {}
+    t_ref_final = 0.0
+    fonte_lbl = fonte
+    for svc in linhas_alvo:
+        modo_svc = rede.servicos_info.get(svc, {}).get("modo") if fonte == "ao_vivo" else None
+        t_ref, por_v, meta = _coletar_gps(
+            fonte=fonte,
+            servico=svc,
+            modo=modo_svc,
+            hora_simulada=hora_simulada,
+            janela_min=janela_min,
+        )
+        t_ref_final = max(t_ref_final, t_ref)
+        fonte_lbl = meta["fonte"]
+        por_servico[svc] = por_v
+
+    return prever_chegadas_no_ponto(rede, stop_id, por_servico, t_ref_final, fonte_lbl)
+
+
+@app.get("/rt/veiculo/{id_veiculo}", tags=["Análise Tempo Real"])
+def rastrear_veiculo(
+    id_veiculo: str,
+    fonte: str = Query("ao_vivo"),
+    hora_simulada: str | None = Query(None),
+    janela_min: int = Query(8, ge=1, le=20),
+) -> dict[str, Any]:
+    """Rastreia um veículo específico (ônibus, BRT ou VLT), sua posição no traçado, velocidade e ETAs."""
+    rede = get_rede()
+    t_ref, por_v, meta = _coletar_gps(
+        fonte=fonte,
+        id_veiculo=id_veiculo,
+        hora_simulada=hora_simulada,
+        janela_min=janela_min,
+    )
+    if id_veiculo not in por_v:
+        raise HTTPException(status_code=404, detail=f"Veículo '{id_veiculo}' sem sinal na janela consultada.")
+    svc = por_v[id_veiculo][-1]["servico"]
+    res = analisar_servico(rede, svc, {id_veiculo: por_v[id_veiculo]}, t_ref, meta, incluir_tracado=False)
+    veiculo = res["sentidos"][0]["veiculos"][0] if res["sentidos"] and res["sentidos"][0]["veiculos"] else None
+    return {
+        "referencia_utc": res["referencia_utc"],
+        "referencia_rio": res["referencia_rio"],
+        "fonte": meta["fonte"],
+        "veiculo": veiculo,
+        "eventos_veiculo": res["eventos"],
+    }
+
+
+@app.get("/rt/contexto/rio", tags=["Contexto Externo (Agente)"])
+def contexto_rio() -> dict[str, Any]:
+    """Panorama em tempo real da cidade: estações pluviométricas Alerta Rio com chuva + boletins recentes do COR."""
+    chuvas = buscar_chuvas_alerta_rio()
+    com_chuva = [e for e in chuvas["estacoes"] if e["m15_mm"] > 0 or e["h01_mm"] > 0]
+    com_chuva.sort(key=lambda e: (-e["m15_mm"], -e["h01_mm"]))
+    cor = buscar_boletins_cor()
+    return {
+        "alerta_rio": {
+            "ok": chuvas["ok"],
+            "total_estacoes": len(chuvas["estacoes"]),
+            "estacoes_com_chuva": com_chuva,
+        },
+        "cor_rio": cor,
+    }
+
+
+@app.get("/rt/ferramentas/schema", tags=["Integração Agentes"])
+def schema_ferramentas_agente() -> dict[str, Any]:
+    """Catálogo JSON Schema de tools pronto para function-calling (Agente de Triagem e Agente do Passageiro)."""
+    return {
+        "versao": "1.0",
+        "descricao": "Ferramentas HTTP prontas para uso por agentes LLM (nunca expõe GPS bruto).",
+        "tools": [
+            {
+                "name": "analisar_linha_tempo_real",
+                "endpoint": "GET /rt/linha/{servico}",
+                "description": "Obtém estado atual da linha (ônibus, BRT ou VLT): frota ativa, índice de engarrafamento, qualidade do dado, ETAs e anomalias.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "servico": {"type": "string", "description": "Número/código da linha (ex: '371', '629', '54', 'VLT-Linha 1')"},
+                        "fonte": {"type": "string", "default": "ao_vivo", "description": "'ao_vivo' ou replay ('caso-adicional', 'linha-629', etc.)"},
+                        "hora_simulada": {"type": "string", "description": "Opcional em replay: ISO 8601 UTC"},
+                    },
+                    "required": ["servico"],
+                },
+            },
+            {
+                "name": "detectar_eventos_linha",
+                "endpoint": "GET /rt/linha/{servico}/eventos",
+                "description": "Lista eventos candidatos (desvio, comboio, buraco, atraso, viagem_nao_saiu) com evidência, confiança e qualidade do dado.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "servico": {"type": "string"},
+                        "fonte": {"type": "string", "default": "ao_vivo"},
+                        "hora_simulada": {"type": "string"},
+                    },
+                    "required": ["servico"],
+                },
+            },
+            {
+                "name": "consultar_contexto_externo_linha",
+                "endpoint": "GET /rt/linha/{servico}/contexto",
+                "description": "Consulta chuva em tempo real no Alerta Rio ao longo do trajeto e boletins oficiais do COR Rio para corroborar alertas.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "servico": {"type": "string"},
+                    },
+                    "required": ["servico"],
+                },
+            },
+            {
+                "name": "buscar_pontos_proximos",
+                "endpoint": "GET /rt/pontos-proximos",
+                "description": "Encontra pontos de ônibus e estações BRT num raio em metros a partir de lat/lon.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "lat": {"type": "number"},
+                        "lon": {"type": "number"},
+                        "raio": {"type": "number", "default": 500},
+                    },
+                    "required": ["lat", "lon"],
+                },
+            },
+            {
+                "name": "prever_chegadas_no_ponto",
+                "endpoint": "GET /rt/ponto/{stop_id}",
+                "description": "Retorna os próximos veículos chegando em um stop_id específico com ETA, margem de incerteza e status de trânsito.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "stop_id": {"type": "string"},
+                        "servico": {"type": "string"},
+                        "fonte": {"type": "string", "default": "ao_vivo"},
+                        "hora_simulada": {"type": "string"},
+                    },
+                    "required": ["stop_id"],
+                },
+            },
+        ],
+    }
