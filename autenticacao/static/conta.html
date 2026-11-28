@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sua conta · Mobilidade Rio</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#edf3f5;color:#12303c;font:16px system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:24px}
+  main{width:100%;max-width:440px;background:white;padding:36px;border-radius:20px;box-shadow:0 15px 60px #12303c12}.marca{color:#067a71;font-weight:750;font-size:14px;letter-spacing:.06em}h1{font-size:30px;line-height:1.15;margin:20px 0 12px}p{line-height:1.5;color:#4f6770}label{display:block;font-weight:600;margin:18px 0 6px}input{width:100%;padding:13px;border:1px solid #a6bbc3;border-radius:8px;font:inherit}button{cursor:pointer;border:0;border-radius:8px;padding:13px 16px;font:inherit;font-weight:650;background:#087d74;color:#fff}button:disabled{opacity:.5;cursor:wait}.principal{width:100%;margin-top:24px}.acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.secundario{background:#edf3f5;color:#12303c}.link{padding:10px 0;background:none;color:#087d74;font-weight:500}#mensagem{min-height:24px;margin-top:18px;font-size:14px}#mensagem.erro{color:#b32323}[hidden]{display:none!important}small{display:block;color:#5e747d;margin-top:10px;line-height:1.5}
+</style>
+<main>
+  <div class="marca">MOBILIDADE RIO</div>
+  <section id="acesso">
+    <h1>Seu caminho começa aqui.</h1>
+    <p>Entre para salvar suas rotinas e acompanhar suas viagens.</p>
+    <form id="formulario">
+      <label for="email">E-mail</label><input type="email" id="email" autocomplete="email" required maxlength="254">
+      <label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" required minlength="8">
+      <small>Use pelo menos 8 caracteres ao criar sua conta.</small>
+      <button class="principal" id="entrar">Entrar</button>
+    </form>
+    <div class="acoes"><button class="secundario" id="cadastrar">Criar conta</button><button class="link" id="recuperar">Esqueci minha senha</button></div>
+  </section>
+  <section id="conectado" hidden>
+    <h1>Você está conectado.</h1><p id="identidade"></p><p id="papel"></p>
+    <button id="sair">Sair da conta</button>
+  </section>
+  <section id="nova-senha" hidden>
+    <h1>Escolha sua nova senha.</h1><label for="senha-nova">Nova senha</label><input id="senha-nova" type="password" minlength="8" autocomplete="new-password"><button class="principal" id="atualizar">Salvar senha</button>
+  </section>
+  <p id="mensagem" role="status" aria-live="polite">Conectando…</p>
+</main>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.0/+esm';
+const $=id=>document.getElementById(id);
+let client;
+function mensagem(texto,erro=false){$('mensagem').textContent=texto;$('mensagem').classList.toggle('erro',erro)}
+async function executar(fn){document.querySelectorAll('button').forEach(b=>b.disabled=true);try{await fn()}catch(e){mensagem(e.message||'Não foi possível continuar. Tente novamente.',true)}finally{document.querySelectorAll('button').forEach(b=>b.disabled=false)}}
+async function atualizarTela(session){
+  $('acesso').hidden=!!session;$('conectado').hidden=!session;
+  if(!session){mensagem('');return}
+  const response=await fetch('/auth/me',{headers:{Authorization:`Bearer ${session.access_token}`}});
+  if(!response.ok)throw new Error('Não foi possível verificar sua conta. Entre novamente.');
+  const user=await response.json();$('identidade').textContent=user.email;
+  $('papel').textContent=['operador','admin'].includes(user.papel)?'Acesso de operador habilitado.':'Sua conta de passageiro está pronta.';mensagem('');
+}
+try{
+  const response=await fetch('/auth/config');if(!response.ok)throw new Error('O serviço de contas ainda não está configurado.');
+  const config=await response.json();client=createClient(config.url,config.publishable_key);
+  client.auth.onAuthStateChange((event,session)=>{
+    // Defer SDK-related work outside the auth event callback.
+    setTimeout(()=>executar(async()=>{if(event==='PASSWORD_RECOVERY'){
+      $('acesso').hidden=true;$('conectado').hidden=true;$('nova-senha').hidden=false;mensagem('');
+    }else if($('nova-senha').hidden){await atualizarTela(session)}}),0);
+  });
+  const {data,error}=await client.auth.getSession();if(error)throw error;await atualizarTela(data.session);
+}catch(e){mensagem(e.message,true)}
+$('formulario').onsubmit=e=>{e.preventDefault();executar(async()=>{if(!client)throw new Error('Serviço indisponível. Recarregue a página.');const {error}=await client.auth.signInWithPassword({email:$('email').value,password:$('senha').value});if(error)throw error;$('senha').value=''})};
+$('cadastrar').onclick=()=>executar(async()=>{
+  if(!$('formulario').reportValidity())return;if(!client)throw new Error('Serviço indisponível.');
+  const {data,error}=await client.auth.signUp({email:$('email').value,password:$('senha').value,options:{emailRedirectTo:location.origin+'/conta'}});if(error)throw error;
+  $('senha').value='';mensagem(data.session?'Conta criada.':'Confira seu e-mail para confirmar a conta.');
+});
+$('sair').onclick=()=>executar(async()=>{const {error}=await client.auth.signOut();if(error)throw error;await atualizarTela(null)});
+$('recuperar').onclick=()=>executar(async()=>{if(!$('email').reportValidity())return;const {error}=await client.auth.resetPasswordForEmail($('email').value,{redirectTo:location.origin+'/conta'});if(error)throw error;mensagem('Se houver uma conta com esse e-mail, você receberá as instruções de recuperação.')});
+$('atualizar').onclick=()=>executar(async()=>{const password=$('senha-nova').value;if(password.length<8)throw new Error('Use pelo menos 8 caracteres.');const {error}=await client.auth.updateUser({password});if(error)throw error;$('senha-nova').value='';$('nova-senha').hidden=true;const {data}=await client.auth.getSession();await atualizarTela(data.session);mensagem('Senha atualizada.')});
+</script>
+</html>

@@ -122,9 +122,18 @@ class IndiceRedeRT:
 
     CACHE_VERSION = 2
 
-    def __init__(self, data_dir: str = DATA_DIR, carregar_historico: bool = True):
+    def __init__(self, data_dir: str = DATA_DIR, carregar_historico: bool = True, fonte: str | None = None):
         self.data_dir = data_dir
         self.gtfs_path = os.path.join(data_dir, "referencias", "gtfs_schedule.zip")
+        fonte = fonte or os.getenv("REDE_FONTE", "arquivos")
+        if fonte == "supabase":
+            from .referencia_supabase import carregar
+            carregar(self, carregar_historico=carregar_historico)
+            return
+        if fonte != "arquivos":
+            raise ValueError("REDE_FONTE deve ser 'arquivos' ou 'supabase'.")
+        self.fonte_rede = "arquivos"
+        self.versao_rede = None
         self._carregar_gtfs()
         self._carregar_perfil_historico(carregar_historico)
 

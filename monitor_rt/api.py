@@ -12,8 +12,13 @@ import functools
 import os
 from typing import Any, Literal
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+
+load_dotenv()
+
+from autenticacao.router import ProtegerOperacao, router as conta_router
 
 from .analisador import analisar_servico, prever_chegadas_no_ponto
 from .coletor import (
@@ -45,10 +50,13 @@ app = FastAPI(
     version="0.1.0",
 )
 
+app.include_router(conta_router)
+app.add_middleware(ProtegerOperacao)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[x.strip() for x in os.getenv("CORS_ORIGINS", "http://localhost:8001,http://127.0.0.1:8001,http://localhost:3000").split(",") if x.strip()],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -98,6 +106,8 @@ def health() -> dict[str, Any]:
         "gtfs_linhas": len(rede.servicos_info),
         "gtfs_pontos": len(rede.stops),
         "gtfs_shapes": len(rede.shapes),
+        "rede_fonte": rede.fonte_rede,
+        "rede_versao": rede.versao_rede,
         "trechos_historicos_calibrados": len(rede.med_trecho),
         "modais_suportados": ["onibus", "brt", "vlt"],
     }

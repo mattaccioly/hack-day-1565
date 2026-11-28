@@ -20,7 +20,6 @@ O que o júri vê funcionando em 60 segundos.
 - ...
 
 ## Fora de escopo (explicitamente)
-- Login/autenticação real
 - ...
 
 ## Dados
@@ -89,3 +88,7 @@ Atravessam todas as etapas: um relógio simulado (replay, com o horário visíve
 **Recorte**
 - Até as 17h30: etapas 1 a 6 em replay e uma tela mínima de previsão para o passageiro. Contexto externo, no máximo, como uma ferramenta do agente na demo ao vivo.
 - Roteiro: clima e ocorrências como variável da previsão, feed GTFS-realtime completo, re-treino com as decisões do operador, relatório diário e indicadores de regularidade.
+
+## Atualização de escopo — 28/11
+
+Por solicitação do usuário, o app passa a usar banco Supabase e autenticação real por e-mail/senha. Cada conta começa como passageiro; acesso à operação exige promoção explícita no banco. Rotinas podem ser salvas na conta, com isolamento por usuário. Migrações e detalhes de integração em `infra/STACK.md`.

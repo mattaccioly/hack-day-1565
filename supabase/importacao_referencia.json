@@ -1,0 +1,46 @@
+{
+  "versao": "e06fabc4a2aeb5395dff7c49929127686131f70da553ae658f9890d2afe1a517",
+  "origens": [
+    {
+      "arquivo": "referencias/gtfs_schedule.zip",
+      "sha256": "a99f925460e7628b6eeecb9952430542c06b3e2800afa8ba7f9765fd2e6f26f1",
+      "bytes": 25321196
+    },
+    {
+      "arquivo": "historico/chegadas-observadas-2026-11-07.csv.gz",
+      "sha256": "690e54aa6962d8a6415d9b4525ef434cef8d9719597d02fdddd59a0f074c9391",
+      "bytes": 803344
+    },
+    {
+      "arquivo": "historico/chegadas-observadas-2026-11-14.csv.gz",
+      "sha256": "31fca1b73d5340d2e816daed2c48da058195e5ee55bc49687d20ce877d82a9f0",
+      "bytes": 857652
+    },
+    {
+      "arquivo": "historico/chegadas-observadas-2026-11-21.csv.gz",
+      "sha256": "290d8ed8e3bbbbfc110246908de3c0e6c44f76b6e788f60a9bcb37f42fea00b0",
+      "bytes": 774597
+    }
+  ],
+  "contagens": {
+    "pontos": 7694,
+    "linhas": 494,
+    "tracados": 961,
+    "paradas_tracado": 53460,
+    "frequencias": 52451,
+    "tempos_trecho": 17128,
+    "velocidades_linha": 289
+  },
+  "velocidade_global_ms": 6.2044523185458615,
+  "verificado_em": "2026-11-28T16:58:41.138183+00:00",
+  "hashes": {
+    "pontos": "25675671b5f6acf8d560a6aab0d46205dbb6d7f8bc57e3eb8fd41f210ee00c5f",
+    "linhas": "c4a89a47371e5676af6dc948e7ee0ed84f18ac6eb3307f761d477a3442c3cc47",
+    "tracados": "fc2db30922c8f8832cb9ae03c65c33fcb66578995d57c83cd939a65a6a0c0aa1",
+    "paradas_tracado": "ded4b59817d3258b4e715663f17c6a8f07988252dad8dac2fff243d82816c6b2",
+    "frequencias": "ca98df67733d4a45eb81154c525648d6268f66bd87605199ca3e75b9e3067e27",
+    "tempos_trecho": "36369c5446356f6b9533ee999e7d5cfa7b5c8fe77ee2cd6bbc4b569ad97a1d32",
+    "velocidades_linha": "a11e04817a0fc86e7f575e57476aff642c0ad39346b25e5bf55330fb1c21e10c"
+  },
+  "uso": "operacional; não usar este perfil para medir acurácia no holdout de 21/11"
+}

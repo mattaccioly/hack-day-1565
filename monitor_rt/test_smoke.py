@@ -5,6 +5,8 @@ Uso:
 """
 from __future__ import annotations
 
+from unittest.mock import AsyncMock, patch
+
 from fastapi.testclient import TestClient
 
 from .api import app
@@ -86,6 +88,9 @@ def run() -> None:
     ctx = r.json()
     assert ctx["disponivel"] is False and ctx["simulado"] is False and ctx["alerta_chuva"] is False
     r = client.get("/rt/cco/impacto-clima", params={"fonte": "caso-adicional"})
+    assert r.status_code == 401, r.text
+    with patch("autenticacao.router.usuario_atual", new=AsyncMock(return_value={"id": "smoke", "papel": "operador"})):
+        r = client.get("/rt/cco/impacto-clima", params={"fonte": "caso-adicional"})
     assert r.status_code == 200, r.text
     assert r.json()["disponivel"] is False and r.json()["zonas_afetadas"] == []
 
