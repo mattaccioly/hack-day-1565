@@ -244,6 +244,8 @@ def _resolver_arquivo_replay(data_dir: str, fonte: str) -> str:
     mapa = {
         "caso-adicional": os.path.join(data_dir, "caso-adicional", "gps.jsonl.gz"),
         "linha-371": os.path.join(data_dir, "caso-adicional", "gps.jsonl.gz"),
+        "caso-principal-a": os.path.join(data_dir, "caso-principal", "gps-sabado-a.jsonl.xz"),
+        "caso-principal-b": os.path.join(data_dir, "caso-principal", "gps-sabado-b.jsonl.xz"),
         "linha-629": os.path.join(data_dir, "exemplos", "linha-629", "gps.jsonl.gz"),
         "linha-557": os.path.join(data_dir, "exemplos", "linha-557", "gps.jsonl.gz"),
         "linha-483": os.path.join(data_dir, "exemplos", "linha-483", "gps.jsonl.gz"),
@@ -255,6 +257,70 @@ def _resolver_arquivo_replay(data_dir: str, fonte: str) -> str:
     raise FileNotFoundError(
         f"Fonte de replay '{fonte}' não encontrada. Opções: {', '.join(sorted(mapa.keys()))}"
     )
+
+
+def iterar_janelas_replay(
+    data_dir: str,
+    fonte: str,
+    janela_min: int = 10,
+    servico_filtro: str | None = None,
+):
+    """Itera minuto a minuto em streaming sobre um arquivo de replay (.gz ou .xz).
+
+    Mantém janela deslizante por (servico, id_veiculo) respeitando datetime < T e
+    minuto_utc < T, permitindo processar o caso-principal (1,8M registros) com RAM baixa.
+    Gera tuplas (t_ref, por_servico_veiculo, meta_base).
+    """
+    caminho = _resolver_arquivo_replay(data_dir, fonte)
+    janela_s = max(1, janela_min) * 60.0
+    # servico -> id_veiculo -> dict[t_obs, registro]
+    buffer: dict[str, dict[str, dict[float, dict[str, Any]]]] = collections.defaultdict(
+        lambda: collections.defaultdict(dict)
+    )
+    fonte_label = f"replay:{fonte}"
+
+    with _abrir_jsonl(caminho) as f:
+        for linha in f:
+            if not linha.strip():
+                continue
+            obj = json.loads(linha)
+            m_ts = parse_iso_utc(obj["minuto_utc"])
+            t_ref = m_ts + 60.0
+            t_cut = t_ref - janela_s
+
+            for item in obj.get("registros", []):
+                saneado = _sanear_registro(item, m_ts)
+                if not saneado:
+                    continue
+                svc = saneado["servico"]
+                if not svc or (servico_filtro and svc != servico_filtro):
+                    continue
+                if saneado["t"] < t_ref and saneado["minuto_ts"] < t_ref:
+                    buffer[svc][saneado["id_veiculo"]][saneado["t"]] = saneado
+
+            # Expurga registros fora da janela deslizante e monta snapshot do minuto
+            snapshot: dict[str, dict[str, list[dict[str, Any]]]] = {}
+            for svc in list(buffer.keys()):
+                por_v_raw = buffer[svc]
+                por_v_limpo: dict[str, list[dict[str, Any]]] = {}
+                for vid in list(por_v_raw.keys()):
+                    regs_map = por_v_raw[vid]
+                    for t_old in [t for t in regs_map if t < t_cut]:
+                        del regs_map[t_old]
+                    if not regs_map:
+                        del por_v_raw[vid]
+                        continue
+                    por_v_limpo[vid] = [regs_map[t] for t in sorted(regs_map)]
+                if not por_v_limpo:
+                    del buffer[svc]
+                else:
+                    snapshot[svc] = por_v_limpo
+
+            meta_base = {
+                "fonte": fonte_label,
+                "janela_min": janela_min,
+            }
+            yield t_ref, snapshot, meta_base
 
 
 def _carregar_arquivo_replay(caminho: str) -> tuple[dict[str, list[dict[str, Any]]], float, float]:
