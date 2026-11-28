@@ -33,6 +33,7 @@ _RAIZ = Path(__file__).resolve().parent.parent
 _PROMPT = (Path(__file__).resolve().parent / "prompt_sistema.md").read_text(encoding="utf-8")
 
 MAX_FERRAMENTAS = 6
+LIMITE_JUSTIFICATIVA = 250
 TIPOS = ("atraso", "viagem_nao_saiu", "desvio", "comboio", "buraco")
 
 
@@ -412,6 +413,7 @@ def triar_detalhado(evento: dict, agora_utc: str, *, fonte: Optional[str] = None
     elif d["simulado"] and not d["texto_sugerido"].upper().startswith("SIMULADO"):
         d["texto_sugerido"] = "SIMULADO: " + d["texto_sugerido"]
     d["texto_sugerido"] = _cortar(d["texto_sugerido"])
+    d["justificativa"] = _cortar(d["justificativa"], LIMITE_JUSTIFICATIVA)  # o cartão do operador é curto
     vistos = _ids_vistos(chamadas)
     d["agrupa"] = [i for i in d["agrupa"] if i in vistos and i != id_evento]
     faltam = _numeros_sem_fonte(d["texto_sugerido"], evento, chamadas)

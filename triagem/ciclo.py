@@ -137,7 +137,10 @@ def _cartao(lista: str, triagem: dict, evento: dict, modo: str, motivo: str, ago
         "tipo": evento.get("tipo"), "servico": str(evento.get("servico") or ""), "modo": modo,
         "recomendacao": triagem.get("recomendacao") or "avisar",
         "confianca_triagem": triagem.get("confianca_triagem"),
-        "texto_sugerido": triagem.get("texto_sugerido") or evento.get("descricao") or "",
+        # Sem texto do modelo, o texto do detector só serve de rascunho quando a recomendação é avisar
+        # (triagem de reserva). No "não avisar" ele tem ID de veículo e código de traçado: fica vazio.
+        "texto_sugerido": triagem.get("texto_sugerido") or (
+            "" if triagem.get("recomendacao") == "nao_avisar" else evento.get("descricao") or ""),
         "justificativa": triagem.get("justificativa") or "",
         "ferramentas_usadas": triagem.get("ferramentas_usadas") or [],
         "solucao_proposta": triagem.get("solucao_proposta"),

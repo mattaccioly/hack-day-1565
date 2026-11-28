@@ -39,6 +39,7 @@ INICIO = "2026-01-03T13:10:00Z"
 RX_VEICULO = re.compile(r"\b[A-Z]{1,2}-?\d{4,6}\b")  # B31085, SA-01581
 
 RX_CONTEXTO = re.compile(r"contexto|replay|indispon", re.I)
+RX_BURACO = re.compile(r"(parece|há|existe|com) (um )?buraco|(?<!sem )buraco atr[aá]s", re.I)
 TRIAGENS: list[dict] = []  # o que cada chamada ao agente devolveu, com tempo
 
 
@@ -66,7 +67,9 @@ def rubrica(c: dict) -> dict[str, bool | None]:
         "justificativa_ate_250": len(just) <= 250,
         "justificativa_diz_sem_contexto": bool(RX_CONTEXTO.search(just)),
         # regras do próprio prompt
-        "comboio_cala": (not avisa) if c.get("tipo") == "comboio" else None,
+        # comboio cala, a não ser que o próprio agente tenha visto um buraco atrás dele
+        "comboio_cala": (not avisa) if c.get("tipo") == "comboio" and not RX_BURACO.search(just) else None,
+        "nao_cala_buraco_que_viu": avisa if RX_BURACO.search(just) else None,
         "buraco_avisa": avisa if c.get("tipo") == "buraco" else None,
     }
     return r
@@ -78,9 +81,10 @@ def politica_gestor(c: dict) -> tuple[str, str | None]:
     """O que o gestor faria (exemplos do prompt): devolve (ação, texto_final)."""
     tipo, avisa = c["tipo"], c["recomendacao"] == "avisar"
     texto = c.get("texto_sugerido") or ""
-    if tipo == "comboio":
-        return ("rejeitar", None) if avisa else ("aceitar", None)
-    if tipo in ("buraco", "viagem_nao_saiu", "atraso"):
+    if tipo == "comboio":  # só avisa se o agente mostrou o buraco atrás dele
+        viu_buraco = bool(RX_BURACO.search(c.get("justificativa") or ""))
+        return ("aceitar", None) if avisa == viu_buraco else ("rejeitar", None)
+    if tipo in ("buraco", "viagem_nao_saiu"):
         if not avisa:  # espera mudou e o agente calou: o gestor escreve o aviso
             return "rejeitar", f"Linha {c['servico']} com espera maior que o normal."
         if len(texto) > 140 or RX_VEICULO.search(texto):  # prefere frases curtas
@@ -117,7 +121,11 @@ def run(saida: str, com_critico: bool) -> dict:
             "por_tipo": Counter(x["tipo"] for x in cartoes),
             "recomendacoes": Counter(f"{x['tipo']}:{x['recomendacao']}" for x in cartoes),
             "ferramentas": Counter(f["nome"] for x in cartoes for f in x.get("ferramentas_usadas") or []),
-            "confianca_media": round(sum(x["confianca_triagem"] or 0 for x in cartoes) / max(1, len(cartoes)), 2),
+            "confianca_por_recomendacao": {r: round(sum(x["confianca_triagem"] or 0 for x in cartoes if x["recomendacao"] == r)
+                                                / max(1, sum(1 for x in cartoes if x["recomendacao"] == r)), 2)
+                                       for r in ("avisar", "nao_avisar")},
+        "confianca_ge_080": sum(1 for x in cartoes if (x["confianca_triagem"] or 0) >= 0.8),
+        "confianca_media": round(sum(x["confianca_triagem"] or 0 for x in cartoes) / max(1, len(cartoes)), 2),
         }
         # carga do gestor: cartões repetidos para o mesmo tipo + ponto (ruído na fila)
         chaves = Counter((x["tipo"], (db.get_evento(x["id_evento"]) or {}).get("stop_id")) for x in cartoes)

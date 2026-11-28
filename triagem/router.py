@@ -11,7 +11,7 @@ import io
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from . import ciclo, criticos, db, exportar, indicadores
 
@@ -26,12 +26,27 @@ class DecisaoIn(BaseModel):
     texto_final: Optional[str] = None
     operador: str
 
+    @field_validator("operador")
+    @classmethod
+    def _operador_preenchido(cls, v: str) -> str:
+        # sem nome não há dono da decisão na auditoria (decisoes.csv, acoes.csv)
+        if not v.strip():
+            raise ValueError("informe o nome do operador")
+        return v.strip()
+
 
 class ModoIn(BaseModel):
     tipo: Literal["atraso", "viagem_nao_saiu", "desvio", "comboio", "buraco"]
     modo: Literal["assistido", "supervisionado", "autonomo"]
     operador: str
     motivo: Optional[str] = None
+
+    @field_validator("operador")
+    @classmethod
+    def _operador_preenchido(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("informe o nome do operador")
+        return v.strip()
 
 
 class FeedbackIn(BaseModel):
@@ -64,6 +79,23 @@ def get_fila() -> dict[str, list]:
     return db.listar_fila()
 
 
+# "ajustar"/"corrigir" sem texto novo é concordar com o agente: conta como aceitar/manter, para não
+# derrubar a concordância do tipo (e a proposta de subir de modo) com um clique sem edição.
+_SEM_MUDANCA = {"ajustar": "aceitar", "corrigir": "manter"}
+
+
+def _acao_efetiva(cartao: dict, acao: str, texto_final: Optional[str]) -> str:
+    if acao not in _SEM_MUDANCA:
+        return acao
+    texto = (texto_final or "").strip()
+    sugerido = (cartao.get("texto_sugerido") or "").strip()
+    if texto and texto != sugerido:
+        return acao
+    if cartao.get("recomendacao") == "nao_avisar":
+        raise HTTPException(422, "o agente sugeriu não avisar: escreva o texto do aviso para publicar")
+    return _SEM_MUDANCA[acao]
+
+
 @router.post("/decisao")
 def post_decisao(body: DecisaoIn) -> dict[str, Any]:
     """Decisão do operador sobre um cartão da fila. Devolve o cartão atualizado."""
@@ -77,11 +109,12 @@ def post_decisao(body: DecisaoIn) -> dict[str, Any]:
         raise HTTPException(
             422, f"ação '{body.acao}' não vale para a lista '{cartao['lista']}' (use {', '.join(validas)})"
         )
-    decisao = db.registrar_decisao(body.id_cartao, body.acao, body.texto_final, body.operador, db.agora_utc())
+    acao = _acao_efetiva(cartao, body.acao, body.texto_final)
+    decisao = db.registrar_decisao(body.id_cartao, acao, body.texto_final, body.operador, db.agora_utc())
     if cartao["lista"] == "criticos":  # 2.5: vai para acoes (acoes.csv); enviar publica com selo "confirmado"
-        alerta = criticos.aplicar_decisao(cartao, body.acao, body.texto_final, body.operador)
+        alerta = criticos.aplicar_decisao(cartao, acao, body.texto_final, body.operador)
     else:
-        alerta = ciclo.aplicar_decisao(cartao, body.acao, body.texto_final, body.operador)
+        alerta = ciclo.aplicar_decisao(cartao, acao, body.texto_final, body.operador)
     return {**db.get_cartao(body.id_cartao), "decisao": decisao, "alerta": alerta}
 
 

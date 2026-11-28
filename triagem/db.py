@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import time
 import threading
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -60,6 +61,14 @@ def agora_utc() -> str:
     if _agora_simulado:
         return _agora_simulado
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+_inicio_ciclo: Optional[float] = None  # time.time() do início do minuto do laço (processar)
+
+
+def definir_inicio_ciclo(t: Optional[float]) -> None:
+    global _inicio_ciclo
+    _inicio_ciclo = t
 
 
 def definir_agora(agora: Optional[str]) -> None:
@@ -185,6 +194,12 @@ _COLUNAS_NOVAS = [
     ("cartoes", "motivo_destino", "TEXT"),
     ("alertas", "modo", "TEXT"),
     ("alertas", "motivo_destino", "TEXT"),
+    # última decisão já gravada quando o modo trocou: a janela da autonomia conta só as posteriores.
+    # Por seq e não por horário, porque o relógio do replay volta (nova rodada) e o servidor troca
+    # de relógio (real → simulado) quando o laço começa.
+    ("historico_modos", "ate_decisao", "INTEGER"),
+    # segundos reais do início do minuto do laço até o cartão existir (tempo da triagem)
+    ("cartoes", "latencia_s", "REAL"),
 ]
 
 
@@ -318,11 +333,13 @@ def criar_cartao(cartao: dict) -> str:
     for k, padrao in (("ferramentas_usadas", "[]"), ("casos_parecidos", "[]")):
         j = campos.index(k)
         vals[j] = vals[j] or padrao
+    latencia = round(time.time() - _inicio_ciclo, 2) if _inicio_ciclo else None
     with _lock:
         c = _con()
         cur = c.execute(
-            f"INSERT INTO cartoes (lista, id_alerta, {', '.join(campos)}) VALUES (?, ?, {', '.join('?' * len(campos))})",
-            [lista, cartao.get("id_alerta")] + vals,
+            f"INSERT INTO cartoes (lista, id_alerta, latencia_s, {', '.join(campos)}) "
+            f"VALUES (?, ?, ?, {', '.join('?' * len(campos))})",
+            [lista, cartao.get("id_alerta"), latencia] + vals,
         )
         cid = f"ct-{cur.lastrowid:03d}"
         c.execute("UPDATE cartoes SET id = ? WHERE seq = ?", (cid, cur.lastrowid))
@@ -456,6 +473,12 @@ def ultima_troca_modo(tipo) -> Optional[str]:
     return r["em"] if r else None
 
 
+def decisao_na_ultima_troca(tipo) -> Optional[int]:
+    """seq da última decisão gravada quando o modo do tipo trocou pela última vez (None: nunca trocou)."""
+    r = _one("SELECT ate_decisao FROM historico_modos WHERE tipo = ? ORDER BY seq DESC LIMIT 1", (tipo,))
+    return (r["ate_decisao"] or 0) if r else None
+
+
 # ---------------------------------------------------------------- decisões
 
 def registrar_decisao(id_cartao, acao, texto_final, operador, decidido_em) -> dict:
@@ -482,7 +505,7 @@ def registrar_decisao(id_cartao, acao, texto_final, operador, decidido_em) -> di
 
 
 def listar_decisoes(tipo: Optional[str] = None, ultimas: Optional[int] = None,
-                    desde: Optional[str] = None) -> list[dict]:
+                    desde: Optional[str] = None, apos_seq: Optional[int] = None) -> list[dict]:
     """Decisões das listas "subiram" e "revisar" (as que entram em decoes.csv), em ordem cronológica."""
     sql, params = "SELECT * FROM decisoes WHERE decisao_humana IS NOT NULL", []
     if tipo:
@@ -491,6 +514,9 @@ def listar_decisoes(tipo: Optional[str] = None, ultimas: Optional[int] = None,
     if desde:
         sql += " AND decidido_em >= ?"
         params.append(desde)
+    if apos_seq is not None:
+        sql += " AND seq > ?"
+        params.append(int(apos_seq))
     sql += " ORDER BY seq DESC"
     if ultimas:
         sql += " LIMIT ?"
@@ -523,7 +549,8 @@ def set_modo(tipo, modo, operador, motivo) -> None:
         (tipo, modo, teto),
     )
     _exec(
-        "INSERT INTO historico_modos (tipo, modo_anterior, modo, teto, operador, motivo, em) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO historico_modos (tipo, modo_anterior, modo, teto, operador, motivo, em, ate_decisao) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) FROM decisoes))",
         (tipo, atual.get("modo"), modo, teto, operador, motivo, agora_utc()),
     )
 

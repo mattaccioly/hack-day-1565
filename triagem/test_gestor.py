@@ -93,6 +93,29 @@ def ajustar_sem_mudar_texto_nao_conta_como_ajuste(c):
 
 
 @caso
+def corrigir_sem_mudar_conta_como_manter(c):
+    c.post("/modos", json={"tipo": "atraso", "modo": "supervisionado", "operador": "G"})
+    ct = processar(evento("atraso"))
+    d = c.post("/decisao", json={"id_cartao": ct["id"], "acao": "corrigir", "texto_final": ct["texto_sugerido"],
+                                 "operador": "G"}).json()
+    assert d["decisao"]["decisao_humana"] == "aceitou" and d["alerta"]["status"] == "ativo", d["decisao"]
+
+
+@caso
+def tempo_ate_alerta_conta_a_triagem(c):
+    """No replay o relógio fica parado no minuto: o indicador precisa somar o tempo real da triagem."""
+    import time as _t
+    def lento(ev, agora_utc, *, fonte=None):
+        _t.sleep(1.2)
+        return triagem_fixa()(ev, agora_utc)
+    agente.triar = lento
+    ev = evento("buraco", detectado_em=AGORA)
+    triagem.processar([ev], AGORA)
+    t = c.get("/indicadores").json()["tempo_ate_alerta_s"]
+    assert t is not None and 0 < t <= 120, t
+
+
+@caso
 def decisao_exige_operador(c):
     """Sem nome do operador a decisão não tem dono na auditoria (decisoes.csv)."""
     ct = processar(evento("buraco"))
