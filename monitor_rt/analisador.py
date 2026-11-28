@@ -11,6 +11,7 @@ import collections
 import hashlib
 import json
 import os
+import threading
 from typing import Any
 
 import numpy as np
@@ -65,18 +66,32 @@ def _carregar_calibracao_incerteza() -> list[dict[str, float]]:
 
 
 _USAR_MODELO = os.environ.get("MONITOR_RT_MODELO", "1") != "0"
+_PREVISOR_LOCK = threading.Lock()
+
+
+def _get_previsor():
+    """Carrega o singleton Previsor com lock para evitar corrida de múltiplas threads no boot."""
+    if not _USAR_MODELO:
+        return None
+    try:
+        from modelagem import preve
+        if preve._PREVISOR is not None or preve._ERRO is not None:
+            return preve._PREVISOR
+        with _PREVISOR_LOCK:
+            return preve.previsor()
+    except Exception:
+        return None
 
 
 def _previsao_modelo(servico: str, por_veiculo: dict[str, list[dict[str, Any]]], t_ref: float,
                      alvos: dict[str, list[str]] | None = None) -> dict[str, dict[str, dict[str, Any]]]:
     """Previsão do modelo treinado (modelagem/preve.py, HistGB sobre o perfil por trecho).
     Devolve {} se o modelo não estiver disponível; aí vale a conta v1 abaixo (perfil por trecho)."""
-    if not _USAR_MODELO:
+    p = _get_previsor()
+    if not p:
         return {}
     try:
-        from modelagem.preve import previsor
-        p = previsor()
-        return p.prever(por_veiculo, t_ref, alvos=alvos, chave=servico) if p else {}
+        return p.prever(por_veiculo, t_ref, alvos=alvos, chave=servico)
     except Exception:
         return {}
 
@@ -87,8 +102,7 @@ def _faixa_reserva(eta_s: float | None, chegada_ts: float | None) -> dict[str, A
     if eta_s is None or chegada_ts is None:
         return {}
     try:
-        from modelagem.preve import previsor
-        p = previsor()
+        p = _get_previsor()
         if not p:
             return {}
         lo, hi = p.faixa(eta_s)
@@ -102,8 +116,10 @@ def _com_shape(rede, servico: str, por_veiculo: dict[str, list[dict[str, Any]]],
     """O modelo usa o shape_id gravado em cada registro; no replay e no feed muitos registros vêm sem ele
     ou com um shape de outra versão do GTFS. Nesses casos usa o traçado que o monitor inferiu."""
     try:
-        from modelagem.preve import previsor
-        conhecidos = previsor().rede.shapes
+        p = _get_previsor()
+        if not p:
+            return por_veiculo
+        conhecidos = p.rede.shapes
     except Exception:
         return por_veiculo
     out = {}

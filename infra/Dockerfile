@@ -28,8 +28,9 @@ RUN if [ ! -f "$DATA_DIR/referencias/gtfs_schedule.zip" ]; then \
       git clone --depth 1 https://github.com/mattaccioly/builders-day-rio.git /app/builders-day-rio; \
     fi
 
-# Pré-aquece o cache do GTFS e do perfil histórico no build (boot < 2s no deploy)
+# Pré-aquece o cache do GTFS, do perfil histórico e do Previsor (modelagem/cache/gtfs.pkl) no build
 RUN python -c "from monitor_rt.api import get_rede; r = get_rede(); print('Cache pronto:', len(r.servicos_info), 'linhas,', len(r.med_trecho), 'trechos')" \
+    && python -c "from modelagem.preve import previsor; p = previsor(); print('Previsor pronto:', p.nome if p else None, p.versao if p else None)" \
     && rm -f /app/builders-day-rio/mobilidade/historico/gps-*.jsonl.xz
 
 RUN chmod +x /app/infra/start.sh

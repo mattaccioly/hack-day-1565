@@ -20,7 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .analisador import analisar_servico, prever_chegadas_no_ponto
+from .analisador import _get_previsor, analisar_servico, prever_chegadas_no_ponto
 from .coletor import (
     coletar_ao_vivo,
     coletar_replay,
@@ -60,6 +60,8 @@ def get_relogio() -> RelogioPlataforma:
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
+    get_rede()
+    _get_previsor()
     if frota_ao_vivo.habilitada():
         frota_ao_vivo.frota()  # começa a baixar a rede inteira já na subida
     get_relogio().iniciar_background()
