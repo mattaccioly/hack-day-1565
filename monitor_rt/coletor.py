@@ -179,7 +179,18 @@ def coletar_ao_vivo(
     id_veiculo: str | None = None,
     janela_min: int = 6,
 ) -> tuple[float, dict[str, list[dict[str, Any]]], dict[str, Any]]:
-    """Coleta janela deslizante dos últimos N minutos na API ao vivo da SMTR."""
+    """Coleta janela deslizante dos últimos N minutos na API ao vivo da SMTR.
+
+    Com a frota ao vivo ligada (padrão), lê da janela em memória que a thread de fundo mantém
+    para a rede inteira; só cai na coleta por consulta enquanto a frota ainda não baixou o
+    primeiro minuto (ou com FROTA_AO_VIVO=0)."""
+    from . import frota_ao_vivo
+
+    if frota_ao_vivo.habilitada():
+        fr = frota_ao_vivo.frota()
+        if fr.pronta or fr.esperar_pronta(float(os.environ.get("FROTA_ESPERA_S", "2"))):
+            return fr.snapshot(servico=servico, modo=modo, id_veiculo=id_veiculo, janela_min=janela_min)
+
     agora = time.time()
     minuto_base = int(agora // 60) * 60
     todos: list[dict[str, Any]] = []
@@ -190,8 +201,9 @@ def coletar_ao_vivo(
     janela = max(1, min(janela_min, 15))
     max_paginas = 4 if (servico or id_veiculo) else 2
 
-    for offset in range(janela):
-        minuto_iso = None if offset == 0 else to_iso_utc(minuto_base - offset * 60)
+    # O minuto corrente vem vazio na SMTR ("providers pending"): começa pelo último fechado.
+    for offset in range(1, janela + 1):
+        minuto_iso = to_iso_utc(minuto_base - offset * 60)
         try:
             m_ts, regs = _fetch_minuto_smtr(
                 minuto_iso=minuto_iso,
@@ -200,8 +212,8 @@ def coletar_ao_vivo(
                 id_veiculo=id_veiculo,
                 max_paginas=max_paginas,
             )
-            if offset == 0:
-                max_ts = max(m_ts + 59.0, agora)
+            if offset == 1:
+                max_ts = m_ts + 60.0
             todos.extend(regs)
         except Exception as exc:
             erros.append(f"offset={offset}: {exc}")

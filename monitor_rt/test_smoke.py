@@ -5,9 +5,15 @@ Uso:
 """
 from __future__ import annotations
 
-from fastapi.testclient import TestClient
+import os
 
-from .api import app
+# offline: o teste roda no replay do caso adicional, sem a frota ao vivo da SMTR
+os.environ.setdefault("RELOGIO_FONTE_PADRAO", "caso-adicional")
+os.environ.setdefault("FROTA_AO_VIVO", "0")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from .api import app  # noqa: E402
 
 
 def run() -> None:

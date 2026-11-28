@@ -127,7 +127,8 @@
       <span id="fonte"></span>
       <button class="btn contorno" id="b-avancar" title="Avança o relógio simulado em 1 minuto: os detectores rodam e o agente tria o que aparecer">+1 min</button>
       <button class="btn contorno" id="b-play">Reproduzir</button>
-      <select id="cenario" aria-label="Cenário do replay" title="Troca o replay que alimenta as duas telas e recomeça do início">
+      <select id="cenario" aria-label="Cenário" title="Ao vivo: a rede inteira pela API da SMTR, um ciclo por minuto. Replay: troca o cenário que alimenta as duas telas e recomeça do início">
+        <option value="ao_vivo">Ao vivo: rede inteira (SMTR)</option>
         <option value="caso-adicional">Cenário: linha 371, sábado 10h10</option>
         <option value="linha-483">Cenário: caso crítico na linha 483, 11h03</option>
       </select>
@@ -197,6 +198,7 @@ const ACOES_CALAR = [["aceitar","Concordar","btn"],["rejeitar","Avisar mesmo ass
 const ROTULO_EDICAO = {ajustar:"Texto final do aviso", corrigir:"Texto corrigido do aviso", outra:"O que foi feito (fica registrado)", rejeitar:"Texto do aviso que vai para o passageiro"};
 // O replay tem cerca de 1 h. Cada cenário recomeça do ponto em que há o que mostrar.
 const CENARIOS = {
+  "ao_vivo": {fonte:"ao_vivo"},
   "caso-adicional": {fonte:"caso-adicional", hora_utc:"2026-01-03T13:10:00Z"},
   "linha-483": {fonte:"linha-483", hora_utc:"2026-11-21T14:03:00Z"},
 };
@@ -204,7 +206,7 @@ let fila = {criticos:[], subiram:[], revisar:[]};
 const abertos = new Set();
 let rodando = false;
 let calarAberto = false;
-let fonteAtual = "caso-adicional";
+let fonteAtual = "ao_vivo";
 
 function acoesDoCartao(c, lista){ return lista === "subiram" && c.recomendacao === "nao_avisar" ? ACOES_CALAR : ACOES[lista]; }
 
@@ -507,12 +509,17 @@ document.body.addEventListener("click", ev => {
   if (b.dataset.cancela){ const d = b.closest(".detalhe"); d.querySelector("textarea").classList.add("oculto"); d.querySelector(".acoes").classList.add("oculto"); }
 });
 
+let cicloVivo = null;
 async function relogio(){
   try{
+    api("/health").then(h => { cicloVivo = h.ultimo_ciclo_ao_vivo || null; }).catch(() => {});
     const r = await api("/relogio");
     $("#hora").textContent = r.agora_rio;
     const sim = r.fonte && r.fonte !== "ao_vivo";
-    $("#fonte").innerHTML = sim ? `<span class="simulado">SIMULADO</span> replay ${esc(r.fonte)}` : "ao vivo";
+    $("#fonte").innerHTML = sim ? `<span class="simulado">SIMULADO</span> replay ${esc(r.fonte)}` : `<b>ao vivo</b>${cicloVivo ? ` · ${cicloVivo.linhas_analisadas} linhas, ${cicloVivo.eventos_novos} eventos novos no último minuto` : ""}`;
+    // ao vivo o laço roda sozinho a cada minuto: +1 min força um ciclo agora; Recomeçar não se aplica
+    $("#b-avancar").title = sim ? "Avança o relógio simulado em 1 minuto: os detectores rodam e o agente tria o que aparecer" : "Roda os detectores na rede inteira agora e o agente tria o que aparecer";
+    $("#b-recomecar").classList.toggle("oculto", !sim);
     rodando = !!r.rodando; $("#b-play").textContent = rodando ? "Pausar" : "Reproduzir";
     fonteAtual = r.fonte || fonteAtual;
     if (CENARIOS[fonteAtual] && document.activeElement !== $("#cenario")) $("#cenario").value = fonteAtual;
@@ -544,7 +551,7 @@ $("#b-play").onclick = async () => { try{ await api("/relogio", {method:"POST", 
 $("#cenario").onchange = async () => {
   const s = $("#cenario");
   if (!operador()){ s.value = fonteAtual; return; }
-  try{ await recomecar(s.value); s.blur(); aviso("Cenário trocado. Clique em +1 min para o agente triar."); await tudo(true); }
+  try{ await recomecar(s.value); s.blur(); aviso(s.value === "ao_vivo" ? "Ao vivo: a rede inteira passa pelos detectores a cada minuto e o agente tria o que aparecer." : "Cenário trocado. Clique em +1 min para o agente triar."); await tudo(true); }
   catch(e){ aviso("Não foi possível trocar o cenário: " + e.message); s.value = fonteAtual; }
 };
 $("#b-recomecar").onclick = async () => {

@@ -20,6 +20,8 @@ import tempfile
 _TMP = tempfile.mkdtemp(prefix="triagem-fluxo-")
 os.environ["TRIAGEM_DB"] = os.path.join(_TMP, "triagem.db")  # antes de importar triagem.db
 os.environ.pop("TRIAGEM_FONTE", None)
+os.environ.setdefault("RELOGIO_FONTE_PADRAO", "caso-adicional")  # offline, sem a frota ao vivo
+os.environ.setdefault("FROTA_AO_VIVO", "0")
 
 from fastapi.testclient import TestClient  # noqa: E402
 

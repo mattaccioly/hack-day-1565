@@ -12,10 +12,16 @@
 - Bônus, feed GTFS-realtime de Vehicle Positions: `/gtfs-rt/vehicle-positions` (protobuf) e `/gtfs-rt/vehicle-positions.json`
 
 ## Exemplo de uso
+**Ao vivo, na rede inteira (padrão).** O servidor baixa da API da SMTR, uma vez por minuto, a frota inteira de ônibus, BRT e VLT (cerca de 3.400 veículos em 390 linhas num sábado à tarde). A cada minuto novo, os detectores rodam em todas as linhas com veículo na rua (cerca de 350, em 6 s) e o agente de triagem avalia as situações novas de maior confiança.
+- Abra `/passageiro/` no celular e permita a localização. O app acha o ponto mais perto de você, mostra as próximas chegadas de **todas as linhas** desse ponto, com faixa de incerteza (o selo "modelo" marca as previsões do HistGB), e o agente calcula a hora de sair para a primeira linha que dá tempo de pegar a pé. Toque numa chegada para o agente acompanhar aquela linha; busque um destino no topo para comparar as linhas que chegam lá.
+- Abra `/gestao/`: o cenário vem em **Ao vivo: rede inteira**, e a fila recebe os cartões triados pelo agente sozinha, a cada minuto. **+1 min** força um ciclo na hora.
+- O estado da coleta está em `/health` (`frota_ao_vivo` e `ultimo_ciclo_ao_vivo`).
+
+**Replay dos casos do desafio.** Para mostrar um caso conhecido, troque o **Cenário** na Gestão:
 1. Abra `/gestao/`, escreva seu nome em **Operador** e clique em **+1 min**. O relógio simulado (replay do caso adicional, com rótulo SIMULADO) avança, os detectores encontram ocorrências e o agente de triagem avalia cada uma (o botão mostra "Agente triando…" por alguns segundos) e manda os cartões para a fila.
 2. Num cartão da linha 371, clique em **ver o raciocínio** para ver as ferramentas que o agente chamou, a justificativa e por que o caso chegou até você. Clique em **Publicar** (ou **Ajustar** para mudar o texto). A decisão fica registrada.
 3. Logo abaixo ficam as ocorrências em que **o agente sugere não avisar** (um comboio sem buraco atrás não muda a espera de ninguém). Abra a lista e escolha **Concordar** ou **Avisar mesmo assim**, que publica o texto que você escrever. As duas respostas contam na concordância entre o agente e a operação.
-4. Abra `/passageiro/` no celular. A rotina de exemplo (371 do ponto Albano até a Praça Seca) já vem carregada: a tela **Ponto** mostra as próximas chegadas com minutos e faixa de incerteza; a barra de baixo mostra a hora de sair de casa e a chance de pegar o ônibus, calculadas pelo agente do passageiro; o alerta publicado no passo 2 aparece no topo.
+4. Abra `/passageiro/` e, em **Rotina**, toque em "Usar o exemplo da demo" (371 do ponto Albano até a Praça Seca): a tela **Ponto** mostra as próximas chegadas com minutos e faixa de incerteza; a barra de baixo mostra a hora de sair de casa e a chance de pegar o ônibus, calculadas pelo agente do passageiro; o alerta publicado no passo 2 aparece no topo.
 5. Em **Rotas**, veja a linha do tempo (sair de casa, embarque), as linhas alternativas que chegam ao mesmo destino e, em **Como o agente decidiu**, as ferramentas que ele chamou. Em **Alertas**, o botão "o ônibus não passou" manda um aviso anônimo para a operação.
 6. De volta à Gestão, troque o **Cenário** para **caso crítico na linha 483** e clique em **+1 min**. Aparece um caso crítico real do replay: veículo parado com o sentido inteiro lento. O agente não publica nem decide: ele traz a situação, o envio proposto (agente de trânsito), o local e o aviso pronto, e quem decide é você (**Enviar**, **Outra ação** ou **Não enviar**).
 7. **Baixar decisoes.csv** entrega as suas decisões no formato pedido pela Prefeitura. Em **Modos do agente**, passar um tipo para *supervisionado* faz o agente publicar sozinho os alertas de confiança alta e mandar para **Publicados para revisar**.
@@ -77,13 +83,15 @@ Deploy: `infra/Dockerfile` no Railway, acompanhando a `main` (ver `infra/README.
 
 Sem `ANTHROPIC_API_KEY` o sistema continua de pé: a triagem sobe para o operador com o texto da regra e a marca "sem triagem", e o agente do passageiro responde pela regra, dizendo isso na tela.
 
+Variáveis do modo ao vivo: `RELOGIO_FONTE_PADRAO` (`ao_vivo` por padrão; um replay, como `caso-adicional`, para a demo offline), `FROTA_AO_VIVO=0` (desliga o coletor da rede inteira), `TRIAGEM_MAX_NOVOS_AO_VIVO` (situações novas triadas pelo modelo por minuto ao vivo, padrão 6; cada uma é uma chamada ao modelo).
+
 ### Como testar
 ```bash
 python3 -m monitor_rt.test_smoke   # rotas da plataforma, relógio, catálogo de ferramentas e feed GTFS-realtime
 python3 -m triagem.test_fluxo      # o fluxo inteiro: relógio → detectores → triagem → fila → decisão → aviso
                                    # → agente do passageiro → modos → caso crítico → decisoes.csv
 ```
-Os dois rodam sem rede e sem chave (no teste de fluxo a triagem é uma regra fixa). Os agentes de verdade são conferidos pelo exemplo de uso acima, com a chave no `.env`.
+Os dois rodam sem rede e sem chave (fixam `RELOGIO_FONTE_PADRAO=caso-adicional` e `FROTA_AO_VIVO=0`) (no teste de fluxo a triagem é uma regra fixa). Os agentes de verdade são conferidos pelo exemplo de uso acima, com a chave no `.env`.
 
 ## O que veio pronto
 - Dados, GTFS, scripts de linha de base e de avaliação: [builders-day-rio](https://github.com/mattaccioly/builders-day-rio) (SMTR, Prefeitura do Rio de Janeiro)

@@ -178,6 +178,7 @@
             <div><label for="r-folga">Folga (min)</label><input id="r-folga" type="number" min="0" max="15" value="2"></div>
           </div>
           <div style="margin-top:18px"><button class="btn grande" type="submit">Salvar rotina</button></div>
+          <div style="margin-top:8px;text-align:center"><button type="button" class="btn contorno" id="btn-perto">Usar o ponto mais perto de mim (automático)</button></div>
           <div style="margin-top:8px;text-align:center"><button type="button" class="btn texto" id="btn-exemplo">Usar o exemplo da demo (371 até a Praça Seca)</button></div>
         </form>
       </div>
@@ -191,9 +192,12 @@
 <script src="../assets/mapa.js"></script>
 <script>
 const EXEMPLO = {nome:"Casa → Praça Seca", servico:"371", stop_embarque:"4124O00003C0", stop_destino:"4124O00004C0", caminhada_min:4, folga_min:2};
-let rotina = guardado("jachego.rotina") || {...EXEMPLO};
+// Sem rotina salva, o app parte de onde a pessoa está: ponto mais próximo, todas as linhas dele,
+// e uma rotina automática (rotina.auto) com a primeira linha que dá tempo de pegar a pé.
+let rotina = guardado("jachego.rotina") || null;
 let ultimaDecisao = null;
-let pontoFoco = rotina.stop_embarque;       // ponto cujas chegadas aparecem em "Agora"
+let pontoFoco = rotina?.stop_embarque || null; // ponto cujas chegadas aparecem em "Agora"
+let linhaEscolhida = null;                   // linha tocada pela pessoa na lista de chegadas (rotina automática)
 let pontoFocoInfo = null;                    // {stop_id, stop_name, lat, lon}
 let embarqueInfo = null, destinoInfo = null; // coordenadas dos pontos da rotina
 let voce = null;                             // localização do aparelho
@@ -204,7 +208,8 @@ let geo = null;                              // módulos de web/src/geo (busca d
 import("../src/geo/index.js").then(m => { geo = m; }).catch(() => {});
 
 // ---------- mapa ----------
-const mapa = criarMapa("mapa", { centro: [-22.9018, -43.3549], zoom: 15 });
+const CENTRO_RIO = [-22.9035, -43.1910]; // Centro (Central do Brasil), usado sem localização
+const mapa = criarMapa("mapa", { centro: CENTRO_RIO, zoom: 15 });
 const camLinha = L.layerGroup().addTo(mapa);
 const camOpcao = L.layerGroup().addTo(mapa);
 const camPontos = L.layerGroup().addTo(mapa);
@@ -232,7 +237,7 @@ function desenharMarcos(){
 
 // a linha da rotina: traçado no sentido do embarque, paradas e ônibus ao vivo/replay
 async function desenharLinhaRotina(){
-  if (opcaoAtiva) return; // uma opção de rota está na tela
+  if (opcaoAtiva || !rotina) return; // uma opção de rota está na tela
   try{
     const d = await dadosLinha(rotina.servico, true);
     camLinha.clearLayers();
@@ -295,23 +300,25 @@ function abrir(t){
 
 // ---------- AGORA ----------
 async function carregarPonto(){
+  if (!pontoFoco){ $("#chegadas").innerHTML = `<p class="vazio">Procurando o ponto mais perto de você…</p>`; return; }
   try{
     const r = await api(`/rt/ponto/${encodeURIComponent(pontoFoco)}`);
     pontoFocoInfo = {stop_id: r.stop_id, stop_name: r.stop_name, lat: r.lat, lon: r.lon};
-    if (r.stop_id === rotina.stop_embarque) embarqueInfo = pontoFocoInfo;
+    if (r.stop_id === rotina?.stop_embarque) embarqueInfo = pontoFocoInfo;
     $("#ponto-nome").textContent = r.stop_name || pontoFoco;
-    $("#ponto-sub").innerHTML = `${r.stop_id === rotina.stop_embarque ? "Seu ponto de embarque · " : ""}atualizado ${hhmm(r.referencia_utc)} · linhas ${esc((r.linhas_no_ponto || []).slice(0, 6).join(", "))}`;
+    $("#ponto-sub").innerHTML = `${r.stop_id === rotina?.stop_embarque ? (rotina.auto ? "Ponto mais perto de você · " : "Seu ponto de embarque · ") : ""}atualizado ${hhmm(r.referencia_utc)} · linhas ${esc((r.linhas_no_ponto || []).slice(0, 6).join(", "))}`;
     const ch = (r.proximas_chegadas || []).slice(0, 8);
     $("#chegadas").innerHTML = ch.length ? ch.map(c => `
-      <div class="chegada" data-veiculo="${esc(c.id_veiculo)}" data-servico="${esc(c.servico)}" title="Ver este ônibus no mapa">
+      <div class="chegada" data-veiculo="${esc(c.id_veiculo)}" data-servico="${esc(c.servico)}" title="Ver este ônibus no mapa e acompanhar esta linha">
         ${letreiro(c.servico, c.destino)}
         <div class="min">${Math.max(0, Math.round(c.eta_min))}<small>MIN</small></div>
-        <div>${statusTransito(c.status_transito)} <span class="faixa-min">· entre ${Math.max(0, Math.round(c.eta_min - c.margem_min))} e ${Math.round(c.eta_min + c.margem_min)} min</span></div>
+        <div>${statusTransito(c.status_transito)} <span class="faixa-min">· entre ${Math.max(0, Math.round(c.eta_min - c.margem_min))} e ${Math.round(c.eta_min + c.margem_min)} min${String(c.fonte_previsao || "").startsWith("HistGB") ? " · modelo" : ""}</span></div>
       </div>`).join("") : `<p class="vazio">Nenhum veículo previsto neste ponto nos próximos minutos.</p>`;
     desenharMarcos();
   }catch(e){ $("#chegadas").innerHTML = `<p class="vazio erro">Não foi possível consultar o ponto agora (${esc(e.message)}).</p>`; }
 }
 async function carregarPontosDaRotina(){
+  if (!rotina){ embarqueInfo = destinoInfo = null; desenharMarcos(); return; }
   const ids = [rotina.stop_embarque, rotina.stop_destino].filter(Boolean);
   const rs = await Promise.all(ids.map(id => api(`/rt/ponto/${encodeURIComponent(id)}?servico=${encodeURIComponent(rotina.servico)}`).catch(() => null)));
   if (rs[0]) embarqueInfo = {stop_id: rs[0].stop_id, stop_name: rs[0].stop_name, lat: rs[0].lat, lon: rs[0].lon};
@@ -325,6 +332,11 @@ $("#b-ver-ponto").onclick = () => { if (pontoFocoInfo) mapa.flyTo([pontoFocoInfo
 $("#chegadas").addEventListener("click", async ev => {
   const el = ev.target.closest(".chegada"); if (!el) return;
   veiculoFoco = el.dataset.veiculo;
+  if (rotina?.auto && el.dataset.servico !== rotina.servico && pontoFoco === rotina.stop_embarque){
+    linhaEscolhida = el.dataset.servico; rotina = {...rotina, servico: linhaEscolhida};
+    aviso(`O agente agora acompanha a linha ${linhaEscolhida} neste ponto.`);
+    perguntarAgente(); desenharLinhaRotina();
+  }
   try{
     const d = await dadosLinha(el.dataset.servico);
     const v = acharVeiculo(d, veiculoFoco);
@@ -336,12 +348,19 @@ $("#chegadas").addEventListener("click", async ev => {
 
 // ---------- AGENTE DO PASSAGEIRO ----------
 async function perguntarAgente(){
+  if (!rotina){
+    $("#ag-rotina").textContent = "Perto de você";
+    $("#ag-grande").textContent = voce ? "Sem ônibus a caminho" : "Onde você está?";
+    $("#ag-chance").textContent = "";
+    $("#ag-texto").textContent = voce ? "Nenhum veículo com GPS a caminho dos pontos perto de você agora." : "Toque em ◎ para usar sua localização, ou mova o mapa até o seu ponto.";
+    return;
+  }
   try{
     const d = await api("/agente/passageiro", {method:"POST", body:{rotina:{
-      servico: rotina.servico, stop_embarque: rotina.stop_embarque, stop_destino: rotina.stop_destino || null,
+      servico: rotina.servico, stop_embarque: rotina.stop_embarque, stop_destino: rotina.stop_destino || null, // (rotina.auto fica só na tela)
       caminhada_min: +rotina.caminhada_min || 0, folga_min: +rotina.folga_min || 0}}});
     ultimaDecisao = d;
-    $("#ag-rotina").textContent = `${rotina.nome || "Rotina"} · linha ${rotina.servico}`;
+    $("#ag-rotina").textContent = rotina.auto ? `Ponto mais perto · linha ${rotina.servico} · ${rotina.caminhada_min} min a pé` : `${rotina.nome || "Rotina"} · linha ${rotina.servico}`;
     if (d.sair_em_min != null){
       $("#ag-grande").textContent = d.sair_em_min < 1 ? "Saia agora" : `Saia em ${Math.round(d.sair_em_min)} min`;
       $("#ag-chance").innerHTML = `${Math.round((d.chance_de_pegar || 0) * 100)}%<small>chance de pegar</small>`;
@@ -363,6 +382,7 @@ function carregarRotas(){
   if (destinoBusca) renderOpcoes(); else { preencherRotina(); carregarAlternativasRotina(); }
 }
 function preencherRotina(){
+  if (!rotina) return;
   const d = ultimaDecisao || {};
   const s = rotina.servico;
   $("#rota-titulo").textContent = d.aviso ? `Linha ${s}: ${rotuloTipo(d.aviso.tipo)}` : (d.sair_em_min != null ? `Saia em ${Math.round(d.sair_em_min)} min` : `Linha ${s}`);
@@ -381,7 +401,7 @@ function preencherRotina(){
 }
 async function carregarAlternativasRotina(){
   const box = $("#rota-opcoes");
-  if (!rotina.stop_destino){ box.innerHTML = `<p class="vazio">Busque um destino no topo para ver as linhas que chegam lá.</p>`; return; }
+  if (!rotina?.stop_destino){ box.innerHTML = `<p class="vazio">Busque um destino no topo para ver as linhas que chegam lá.</p>`; return; }
   try{
     const r = await api(`/rt/linha/${encodeURIComponent(rotina.servico)}/alternativas?stop_id=${encodeURIComponent(rotina.stop_embarque)}&stop_id_destino=${encodeURIComponent(rotina.stop_destino)}&limite=4`);
     const alts = (r.alternativas || []).filter(a => a.confere_destino).slice(0, 4);
@@ -513,9 +533,9 @@ document.addEventListener("click", async ev => {
   }
 });
 
-$("#btn-naopassou").onclick = () => naoPassou(rotina.servico);
+$("#btn-naopassou").onclick = () => rotina && naoPassou(rotina.servico);
 async function naoPassou(servico){
-  try{ await api("/feedback", {method:"POST", body:{servico, stop_id: rotina.stop_embarque, tipo:"nao_passou", enviado_em: new Date().toISOString()}}); aviso("Obrigado. A operação recebeu seu aviso, sem identificar você."); }
+  try{ await api("/feedback", {method:"POST", body:{servico, stop_id: rotina?.stop_embarque || pontoFoco, tipo:"nao_passou", enviado_em: new Date().toISOString()}}); aviso("Obrigado. A operação recebeu seu aviso, sem identificar você."); }
   catch(e){ aviso("Não foi possível enviar agora."); }
 }
 
@@ -523,19 +543,20 @@ async function naoPassou(servico){
 async function carregarAvisos(){
   const box = $("#lista-avisos");
   try{
-    const lista = await api(`/avisos?servico=${encodeURIComponent(rotina.servico)}`);
+    const lista = await api(rotina ? `/avisos?servico=${encodeURIComponent(rotina.servico)}` : "/avisos");
     box.innerHTML = lista.length ? lista.map(a => `<div class="aviso">
         ${letreiro(a.servico, rotuloTipo(a.tipo))}
         <p>${esc(a.texto)}</p>
         <div class="sub">${a.selo === "confirmado" ? '<span class="selo confirmado">Confirmado</span>' : '<span class="selo automatico">Automático</span>'} ${a.simulado ? '<span class="simulado">SIMULADO</span>' : ""} · publicado ${hhmm(a.publicado_em)}${a.proximo_onibus_min != null ? ` · próximo em ${a.proximo_onibus_min} min` : ""}</div>
         <div class="linha-acoes"><button class="btn texto" data-naopassou="${esc(a.servico)}">O ônibus não passou</button></div>
-      </div>`).join("") : `<p class="vazio">Nenhum alerta publicado para a linha ${esc(rotina.servico)} agora. Tudo normal.</p>`;
+      </div>`).join("") : `<p class="vazio">Nenhum alerta publicado${rotina ? ` para a linha ${esc(rotina.servico)}` : ""} agora. Tudo normal.</p>`;
     box.querySelectorAll("[data-naopassou]").forEach(b => b.onclick = () => naoPassou(b.dataset.naopassou));
   }catch(e){ box.innerHTML = `<p class="vazio">Os alertas da Secretaria ainda não estão disponíveis neste servidor.</p>`; }
 }
 
 // ---------- ROTINA ----------
 function preencherForm(){
+  if (!rotina || rotina.auto){ ["#r-nome","#r-dest"].forEach(i => $(i).value = ""); $("#r-servico").value = rotina?.servico || ""; $("#r-emb").value = rotina?.stop_embarque || ""; $("#r-cam").value = rotina?.caminhada_min ?? 4; $("#r-folga").value = rotina?.folga_min ?? 2; return; }
   $("#r-nome").value = rotina.nome || ""; $("#r-servico").value = rotina.servico; $("#r-emb").value = rotina.stop_embarque;
   $("#r-dest").value = rotina.stop_destino || ""; $("#r-cam").value = rotina.caminhada_min; $("#r-folga").value = rotina.folga_min;
 }
@@ -546,24 +567,65 @@ $("#form-rotina").onsubmit = ev => {
   guardar("jachego.rotina", rotina); pontoFoco = rotina.stop_embarque; primeiraVista = true;
   aviso("Rotina salva neste aparelho."); atualizar(); abrir("agora");
 };
+$("#btn-perto").onclick = () => { try{ localStorage.removeItem("jachego.rotina"); }catch(_){} rotina = null; linhaEscolhida = null; pontoFoco = null; primeiraVista = true; abrir("agora"); localizar(true); };
 $("#btn-exemplo").onclick = () => { rotina = {...EXEMPLO}; guardar("jachego.rotina", rotina); pontoFoco = rotina.stop_embarque; primeiraVista = true; preencherForm(); atualizar(); aviso("Exemplo da demo carregado."); };
 
-// localização do aparelho
-$("#b-local").onclick = () => {
-  if (!navigator.geolocation){ aviso("Localização indisponível neste aparelho."); return; }
-  navigator.geolocation.getCurrentPosition(p => {
-    voce = {lat: p.coords.latitude, lon: p.coords.longitude};
-    desenharMarcos(); mapa.flyTo([voce.lat, voce.lon], 16);
-  }, () => aviso("Permissão de localização negada."), {enableHighAccuracy: true, timeout: 8000});
-};
+// localização do aparelho → ponto mais próximo com veículo a caminho → rotina automática
+function localizar(avisarErro){
+  return new Promise(res => {
+    if (!navigator.geolocation){ if (avisarErro) aviso("Localização indisponível neste aparelho."); return res(false); }
+    navigator.geolocation.getCurrentPosition(p => {
+      voce = {lat: p.coords.latitude, lon: p.coords.longitude};
+      desenharMarcos(); mapa.flyTo([voce.lat, voce.lon], 16);
+      if (!rotina || rotina.auto){ rotina = null; pontoFoco = null; }
+      atualizar(); res(true);
+    }, () => { if (avisarErro) aviso("Sem permissão de localização: usando o centro do mapa."); if (!rotina) atualizar(); res(false); },
+    {enableHighAccuracy: true, timeout: 8000, maximumAge: 60000});
+  });
+}
+$("#b-local").onclick = () => localizar(true);
 
-async function atualizar(){
+// Rotina automática: dos pontos a até ~600 m, o mais perto que tem veículo a caminho; a linha é a
+// primeira que chega depois do tempo de caminhada (ou a que a pessoa tocou na lista).
+async function montarRotinaAuto(){
+  const o = voce || {lat: mapa.getCenter().lat, lon: mapa.getCenter().lng};
+  let pts = [];
+  try{ pts = (await api(`/rt/pontos-proximos?lat=${o.lat.toFixed(5)}&lon=${o.lon.toFixed(5)}&raio=600&limite=6`)).pontos || []; }catch(_){ return false; }
+  if (!pts.length){ pontoFoco = null; return false; }
+  const anterior = rotina?.stop_embarque;
+  const seguir = !pontoFoco || pontoFoco === anterior; // a pessoa não escolheu outro ponto
+  if (seguir) pontoFoco = pts[0].stop_id;
+  for (const p of pts.slice(0, 4)){
+    let r = null;
+    try{ r = await api(`/rt/ponto/${encodeURIComponent(p.stop_id)}`); }catch(_){ continue; }
+    const cam = Math.max(1, Math.round((p.dist_m ?? 0) / 75)); // ~4,5 km/h
+    const ch = r.proximas_chegadas || [];
+    const alvo = (linhaEscolhida && ch.find(c => c.servico === linhaEscolhida)) || ch.find(c => c.eta_min - (c.margem_min || 0) >= cam) || ch.find(c => c.eta_min >= cam) || ch[0];
+    if (!alvo) continue;
+    rotina = {nome: "Perto de você", servico: alvo.servico, stop_embarque: p.stop_id, stop_destino: null, caminhada_min: cam, folga_min: 0, auto: true};
+    if (seguir) pontoFoco = p.stop_id;
+    return true;
+  }
+  return false;
+}
+
+// uma atualização por vez: a da localização e a do relógio de 20 s não se misturam
+let atualizando = null, deNovo = false;
+function atualizar(){
+  if (atualizando){ deNovo = true; return atualizando; }
+  atualizando = (async () => { do { deNovo = false; await atualizarUmaVez(); } while (deNovo); })()
+    .finally(() => { atualizando = null; });
+  return atualizando;
+}
+async function atualizarUmaVez(){
+  if (!rotina || rotina.auto){ await montarRotinaAuto(); }
   relogioTopo($("#relogio")).then(r => { if (r) $("#relogio").innerHTML = `<b>${esc(r.agora_rio)}</b> ${r.fonte && r.fonte !== "ao_vivo" ? '<span class="simulado">SIMULADO</span>' : "ao vivo"}`; });
   await carregarPontosDaRotina();
   await Promise.all([carregarPonto(), perguntarAgente(), desenharLinhaRotina()]);
   if ($("#t-rotas").classList.contains("ativa") && !destinoBusca) carregarAlternativasRotina();
 }
-atualizar();
+// começa pela localização; sem permissão (ou enquanto ela não vem), pelo centro do mapa
+if (rotina) atualizar(); else localizar(false); // sem permissão, localizar() cai no centro do mapa
 setInterval(atualizar, 20000);
 </script>
 </body>

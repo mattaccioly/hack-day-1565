@@ -42,6 +42,7 @@ from .contexto import (
 from .gtfs_index import DATA_DIR, IndiceRedeRT
 from .gtfs_rt import codificar_feed, montar_feed
 from .relogio import RelogioPlataforma
+from . import frota_ao_vivo
 
 logger = logging.getLogger("monitor_rt.api")
 
@@ -59,6 +60,8 @@ def get_relogio() -> RelogioPlataforma:
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
+    if frota_ao_vivo.habilitada():
+        frota_ao_vivo.frota()  # começa a baixar a rede inteira já na subida
     get_relogio().iniciar_background()
     try:
         yield
@@ -164,6 +167,9 @@ def health() -> dict[str, Any]:
         "gtfs_shapes": len(rede.shapes),
         "trechos_historicos_calibrados": len(rede.med_trecho),
         "modais_suportados": ["onibus", "brt", "vlt"],
+        "fonte": get_relogio().fonte,
+        "frota_ao_vivo": frota_ao_vivo.frota().estado() if frota_ao_vivo.habilitada() else {"ativo": False},
+        "ultimo_ciclo_ao_vivo": get_relogio().ultimo_ciclo_ao_vivo,
     }
 
 
@@ -512,7 +518,9 @@ def chegadas_no_ponto(
     if stop_id not in rede.stops:
         raise HTTPException(status_code=404, detail=f"stop_id '{stop_id}' não encontrado no GTFS.")
 
-    linhas_alvo = [servico] if servico else rede.servicos_por_stop.get(stop_id, [])[:5]
+    # todas as linhas do ponto: ao vivo a frota já está em memória, a consulta é barata
+    limite_linhas = None if fonte_eff == "ao_vivo" else 5
+    linhas_alvo = [servico] if servico else rede.servicos_por_stop.get(stop_id, [])[:limite_linhas]
     if not linhas_alvo:
         raise HTTPException(status_code=404, detail=f"Nenhuma linha associada ao stop_id '{stop_id}'.")
 

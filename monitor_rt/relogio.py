@@ -52,7 +52,8 @@ class RelogioPlataforma:
             0.5,
             float(intervalo_real_s if intervalo_real_s is not None else os.environ.get("RELOGIO_INTERVALO_S", "4.0")),
         )
-        self.fonte: str = fonte_inicial or os.environ.get("RELOGIO_FONTE_PADRAO", "caso-adicional")
+        # Padrão: a rede inteira ao vivo (API SMTR). Os replays do desafio seguem como cenários.
+        self.fonte: str = fonte_inicial or os.environ.get("RELOGIO_FONTE_PADRAO", "ao_vivo")
         self.rodando: bool = False
         self.t_inicio: float = 0.0
         self.t_fim: float = 0.0
@@ -63,6 +64,8 @@ class RelogioPlataforma:
         self._task: asyncio.Task[Any] | None = None
         self._ultimo_tick_wall: float = 0.0
         self._ultimo_resultado_ponte: dict[str, Any] | None = None
+        self._ultimo_minuto_ao_vivo: float = 0.0  # minuto da frota já passado pelos detectores
+        self.ultimo_ciclo_ao_vivo: dict[str, Any] | None = None
 
         self._configurar_fonte(self.fonte)
 
@@ -77,6 +80,9 @@ class RelogioPlataforma:
             self.t_fim = float("inf")
             self.agora_ts = agora
             self.servicos_fonte = []
+            self._ultimo_minuto_ao_vivo = 0.0
+            # ao vivo o laço roda sozinho a cada minuto novo da frota (RELOGIO_AO_VIVO_AUTO=0 desliga)
+            self.rodando = os.environ.get("RELOGIO_AO_VIVO_AUTO", "1") != "0"
             return
 
         caminho = _resolver_arquivo_replay(self.data_dir, fonte)
@@ -106,11 +112,63 @@ class RelogioPlataforma:
         ts = time.time() if self.fonte == "ao_vivo" else self.agora_ts
         return to_iso_utc(ts)
 
+    def _executar_minuto_ao_vivo(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        """Detectores sobre TODAS as linhas com veículo na rua agora (frota ao vivo da SMTR)."""
+        from . import frota_ao_vivo
+
+        agora_utc = to_iso_utc(time.time())
+        if not frota_ao_vivo.habilitada():
+            return [], notificar_triagem([], agora_utc)
+        fr = frota_ao_vivo.frota()
+        if not fr.pronta:
+            return [], notificar_triagem([], agora_utc)
+        rede: IndiceRedeRT = self._get_rede()
+        t0 = time.time()
+        minuto = fr.referencia()
+        # Só linhas que existem no GTFS (ou o VLT): a SMTR manda "servico" vazio, "0" e códigos de
+        # garagem, que não têm traçado e custam caro na inferência.
+        servicos = [s for s in fr.servicos_ativos() if s in rede.servicos_info or s.upper().startswith("VLT")]
+        novos: list[dict[str, Any]] = []
+        por_tipo: dict[str, int] = {}
+        for svc in servicos:
+            try:
+                t_ref, por_v, meta = fr.snapshot(servico=svc, janela_min=10)
+                if not por_v:
+                    continue
+                res = analisar_servico(rede=rede, servico=svc, por_veiculo=por_v, t_ref=t_ref,
+                                       meta_coleta=meta, incluir_tracado=False)
+            except Exception:
+                logger.exception("detectores ao vivo falharam na linha %s", svc)
+                continue
+            for ev in res.get("eventos", []):
+                eid = ev.get("id_evento")
+                if eid and eid not in self._eventos_enviados:
+                    self._eventos_enviados.add(eid)
+                    novos.append(ev)
+                    por_tipo[ev.get("tipo", "?")] = por_tipo.get(ev.get("tipo", "?"), 0) + 1
+        if len(self._eventos_enviados) > 50000:
+            self._eventos_enviados.clear()
+        t_det = time.time() - t0
+        agora_utc = to_iso_utc(time.time())
+        ponte = notificar_triagem(novos, agora_utc)
+        self._ultimo_resultado_ponte = ponte
+        self._ultimo_minuto_ao_vivo = minuto
+        self.ultimo_ciclo_ao_vivo = {
+            "agora_utc": agora_utc,
+            "minuto_gps_utc": to_iso_utc(minuto - 60.0),
+            "linhas_analisadas": len(servicos),
+            "eventos_novos": len(novos),
+            "eventos_por_tipo": por_tipo,
+            "detectores_s": round(t_det, 1),
+            "total_s": round(time.time() - t0, 1),
+        }
+        logger.info("ciclo ao vivo: %s", self.ultimo_ciclo_ao_vivo)
+        return novos, ponte
+
     def _executar_minuto_sync(self, ts_alvo: float) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         agora_utc = to_iso_utc(ts_alvo)
         if self.fonte == "ao_vivo":
-            ponte = notificar_triagem([], agora_utc)
-            return [], ponte
+            return self._executar_minuto_ao_vivo()
 
         rede: IndiceRedeRT = self._get_rede()
         servicos = self.servicos_fonte or ["371"]
@@ -151,7 +209,8 @@ class RelogioPlataforma:
             for _ in range(passos):
                 if self.fonte == "ao_vivo":
                     self.agora_ts = time.time()
-                    _, _ = await asyncio.to_thread(self._executar_minuto_sync, self.agora_ts)
+                    novos, _ = await asyncio.to_thread(self._executar_minuto_sync, self.agora_ts)
+                    total_novos += len(novos)
                     break
                 if self.agora_ts >= self.t_fim:
                     self.rodando = False
@@ -191,6 +250,15 @@ class RelogioPlataforma:
             try:
                 await asyncio.sleep(0.25)
                 if not self.rodando:
+                    continue
+                if self.fonte == "ao_vivo":
+                    # um ciclo por minuto novo que a frota ao vivo baixou
+                    from . import frota_ao_vivo
+
+                    if frota_ao_vivo.habilitada():
+                        fr = frota_ao_vivo.frota()
+                        if fr.pronta and fr.referencia() > self._ultimo_minuto_ao_vivo and not self._lock.locked():
+                            await self.avancar(1)
                     continue
                 if (time.monotonic() - self._ultimo_tick_wall) >= self.intervalo_real_s:
                     await self.avancar(1)

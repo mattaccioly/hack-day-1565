@@ -23,6 +23,9 @@ PARALELO = int(os.environ.get("TRIAGEM_PARALELO", "4"))
 # fonte for a rede inteira (caso principal: centenas de eventos por minuto). O que passa do teto
 # não abre situação: volta como candidato no minuto seguinte, se ainda estiver acontecendo.
 MAX_NOVOS = int(os.environ.get("TRIAGEM_MAX_NOVOS", "24"))
+# Ao vivo o laço roda o dia todo sobre a rede inteira (centenas de eventos por minuto): teto menor,
+# os de maior confiança primeiro. Cada situação triada é uma chamada ao modelo.
+MAX_NOVOS_AO_VIVO = int(os.environ.get("TRIAGEM_MAX_NOVOS_AO_VIVO", "6"))
 
 
 def _triar(evento: dict, agora_utc: str) -> dict:
@@ -99,11 +102,12 @@ def processar(eventos: list[dict], agora_utc: str) -> None:
 
     # os de maior confiança do detector primeiro; o que passa do teto fica para o próximo minuto
     candidatos.sort(key=lambda c: -float(c[1].get("confianca") or 0))
-    if len(candidatos) > MAX_NOVOS:
+    teto = MAX_NOVOS_AO_VIVO if _ultima_fonte == "ao_vivo" else MAX_NOVOS
+    if len(candidatos) > teto:
         log.warning("%d situações novas em %s: triando as %d de maior confiança, o resto fica para o "
-                    "próximo minuto", len(candidatos), agora_utc, MAX_NOVOS)
+                    "próximo minuto", len(candidatos), agora_utc, teto)
     novos: list[dict] = []
-    for chave, ev in candidatos[:max(1, MAX_NOVOS)]:
+    for chave, ev in candidatos[:max(1, teto)]:
         try:
             ciclo.abrir_situacao(ev, agora_utc)
             novos.append(ev)
