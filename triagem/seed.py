@@ -5,6 +5,7 @@ Uso: python3 -m triagem.seed   (limpa o banco antes; rodar 2x dá o mesmo estado
 from __future__ import annotations
 
 import json
+import os
 
 from . import db
 
@@ -40,6 +41,9 @@ FERRAMENTAS = [
 
 
 def semear() -> dict:
+    if db.USA_PG and "supabase" in db.DATABASE_URL and os.environ.get("SEED_CONFIRMAR_SUPABASE") != "1":
+        raise SystemExit("seed apaga o banco: DATABASE_URL aponta para o Supabase. "
+                         "Rode sem DATABASE_URL ou com SEED_CONFIRMAR_SUPABASE=1.")
     db.limpar()
     db.definir_agora("2026-01-03T14:10:00Z")
     for ev in EVENTOS:

@@ -10,5 +10,6 @@
 | 15:00 | Um buraco de intervalo é uma situação por linha e sentido, não por ponto | O detector reemite o mesmo buraco a cada minuto com outro ponto: abria triagem, cartão e alerta novos por minuto e encerrava o alerta publicado em 2 min | Matheus (com Claude) |
 | 15:00 | Quando o relógio volta no tempo ou troca de fonte, a triagem abre nova rodada (encerra alertas, tira da fila os cartões sem decisão, libera os eventos); as decisões ficam | O replay dura cerca de 1 h; depois de rodar uma vez nenhum cartão novo aparecia e o fluxo principal parava no link público | Matheus (com Claude) |
 | 15:00 | As ferramentas do agente de triagem seguem a fonte do `/relogio` | O caso crítico real está na `linha-483`; antes exigia reiniciar o servidor com `TRIAGEM_FONTE` | Matheus (com Claude) |
+| 15:40 | Deploy: telas na Vercel (`web/`, rewrite de tudo para o Railway), API e agentes no Railway, banco no Supabase via `DATABASE_URL` (Session pooler). `triagem/db.py` de `main` ganha o caminho PostgreSQL (SQLite segue sem a variável); a autenticação da `frente/supabase` continua fora. Passo a passo em `infra/README.md` | Mesma origem para as telas (sem CORS nem chave no navegador), dados persistem fora do container, e o jurado testa sem login | Matheus (com Claude) |
 | | Stack: | | |
 | | Branches: PR por frente ou push direto em main | | |
