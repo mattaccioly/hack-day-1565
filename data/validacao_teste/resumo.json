@@ -1,0 +1,103 @@
+{
+  "gerado_em_utc": "2026-11-28T14:46:35Z",
+  "fonte_api": "https://its.mobilidade.rio/v1/geolocalizacao/veiculos",
+  "janela_utc": [
+    "2026-11-28T14:23:00Z",
+    "2026-11-28T14:37:00Z"
+  ],
+  "total_minutos": 15,
+  "instantes_feita_em_utc": [
+    "2026-11-28T14:27:00Z",
+    "2026-11-28T14:29:00Z"
+  ],
+  "estrategia_split": "disjunto por veículo e linha (50/50 estratificado por modal: onibus, brt, vlt)",
+  "splits": {
+    "validacao": {
+      "gps": {
+        "onibus": {
+          "registros": 103215,
+          "veiculos": 1798,
+          "linhas": 260
+        },
+        "brt": {
+          "registros": 13403,
+          "veiculos": 486,
+          "linhas": 22
+        },
+        "vlt": {
+          "registros": 2775,
+          "veiculos": 13,
+          "linhas": 3
+        }
+      },
+      "chegadas_observadas_total": 1106,
+      "chegadas_observadas_por_modo": {
+        "brt": 278,
+        "onibus": 828
+      },
+      "pedidos_previsao_total": 5931,
+      "pedidos_previsao_por_modo": {
+        "brt": 1149,
+        "onibus": 4782
+      },
+      "stats_projecao": {
+        "brt_no_trajeto": 5370,
+        "brt_sem_shape_gtfs": 2832,
+        "brt_fora_do_trajeto": 108,
+        "vlt_sem_gtfs": 2775,
+        "onibus_sem_shape_gtfs": 53264,
+        "onibus_no_trajeto": 12625,
+        "onibus_fora_do_trajeto": 2998
+      },
+      "arquivos": {
+        "gps": "data/validacao_teste/validacao/gps.jsonl.gz",
+        "pedidos": "data/validacao_teste/validacao/pedidos-de-previsao.csv",
+        "chegadas": "data/validacao_teste/validacao/chegadas-observadas.csv"
+      }
+    },
+    "teste": {
+      "gps": {
+        "onibus": {
+          "registros": 102247,
+          "veiculos": 1714,
+          "linhas": 270
+        },
+        "brt": {
+          "registros": 11425,
+          "veiculos": 375,
+          "linhas": 21
+        },
+        "vlt": {
+          "registros": 1666,
+          "veiculos": 6,
+          "linhas": 4
+        }
+      },
+      "chegadas_observadas_total": 1337,
+      "chegadas_observadas_por_modo": {
+        "brt": 360,
+        "onibus": 977
+      },
+      "pedidos_previsao_total": 6854,
+      "pedidos_previsao_por_modo": {
+        "brt": 1547,
+        "onibus": 5307
+      },
+      "stats_projecao": {
+        "brt_no_trajeto": 5613,
+        "brt_fora_do_trajeto": 330,
+        "brt_sem_shape_gtfs": 1939,
+        "vlt_sem_gtfs": 1666,
+        "onibus_fora_do_trajeto": 3756,
+        "onibus_no_trajeto": 14924,
+        "onibus_sem_shape_gtfs": 49033
+      },
+      "arquivos": {
+        "gps": "data/validacao_teste/teste/gps.jsonl.gz",
+        "pedidos": "data/validacao_teste/teste/pedidos-de-previsao.csv",
+        "chegadas": "data/validacao_teste/teste/chegadas-observadas.csv"
+      }
+    }
+  },
+  "veiculos_disjuntos_verificado": true
+}
