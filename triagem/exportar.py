@@ -66,13 +66,17 @@ def linhas() -> list[dict]:
         cartao = db.get_cartao(d["id_cartao"], interno=True) or {}
         triagem = db.get_triagem(id_evento) or {}
         alerta = db.get_alerta(cartao["id_alerta"]) if cartao.get("id_alerta") else None
+        recomendacao = cartao.get("recomendacao") or triagem.get("recomendacao") or ""
+        # No "não avisar" o agente não sugere texto (como em modelo-decisoes.csv). O cartão guarda a
+        # descrição do detector só para o operador ler na tela; ela não é sugestão do agente.
+        sugerido = "" if recomendacao == "nao_avisar" else (cartao.get("texto_sugerido") or "")
         out.append({
             "id_evento": id_evento,
             "avaliado_em": triagem.get("avaliado_em") or cartao.get("criado_em") or "",
             "modelo_triagem": triagem.get("modelo_triagem") or MODELO_SEM_TRIAGEM,
             "confianca_triagem": _conf(cartao.get("confianca_triagem", triagem.get("confianca_triagem"))),
-            "recomendacao": cartao.get("recomendacao") or triagem.get("recomendacao") or "",
-            "texto_sugerido": cartao.get("texto_sugerido") or "",
+            "recomendacao": recomendacao,
+            "texto_sugerido": sugerido,
             "justificativa": cartao.get("justificativa") or triagem.get("justificativa") or "",
             "decisao_humana": d["decisao_humana"],
             "operador": d["operador"],

@@ -187,6 +187,9 @@ def run() -> None:
         assert {l["decisao_humana"] for l in linhas} == {"aceitou", "rejeitou"}
         assert all(l["operador"] == "Teste" and l["modelo_triagem"] == "regra-de-teste" for l in linhas)
         assert critico["id_evento"] not in {l["id_evento"] for l in linhas}
+        calou = [l for l in linhas if l["recomendacao"] == "nao_avisar"]
+        assert calou and all(l["texto_sugerido"] == "" for l in calou), "no 'não avisar' o agente não sugere texto"
+        assert any(l["texto_final"] for l in calou if l["decisao_humana"] == "rejeitou"), "texto do operador que discordou"
         r = c.get("/decisoes.csv")  # o mesmo conteúdo, baixável pelo link público
         assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
         corpo = r.text.splitlines()

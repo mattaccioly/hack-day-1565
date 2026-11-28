@@ -23,6 +23,10 @@ Use o minuto 14:04 e não dê zoom na trajetória do veículo. Diga "o detector 
 
 ## Como reproduzir (pelo link público)
 
+Pela tela: em `/gestao/`, escolha o **Cenário: caso crítico na linha 483, 11h03** e clique em **+1 min**.
+O cartão aparece em **Casos críticos** com a situação, o envio proposto, o local e o aviso pronto.
+Pela API, o mesmo caminho:
+
 1. Pausar e posicionar o relógio um minuto antes:
    ```bash
    curl -X POST $URL/relogio -H 'content-type: application/json' -d '{"acao":"pausar"}'
@@ -41,7 +45,8 @@ Use o minuto 14:04 e não dê zoom na trajetória do veículo. Diga "o detector 
 4. Na tela do operador, **Enviar** (ou `POST /decisao` com `{"id_cartao":"ct-…","acao":"enviar","operador":"…"}`):
    o alerta sai em `/avisos?servico=483` com selo `confirmado` e a decisão vai para `acoes`.
    O sistema registra; não despacha ninguém.
-5. Para mostrar a recorrência: `resetar` em 14:08Z e avançar até 14:09 ou 14:10. O cartão novo traz o
+5. Para mostrar a recorrência: sem voltar o relógio, avance de 14:04 até 14:09 ou 14:10 (voltar o relógio
+   abre nova rodada e o cartão de 14:04 reaparece em vez de virar caso parecido). O cartão novo traz o
    caso de 14:04 em `casos_parecidos` (decisão, operador, quanto durou) e origem `casos_parecidos`.
    (Às 14:05 a situação ainda é a mesma do 14:04: atualiza, não abre cartão novo.)
 6. `python3 -m triagem.exportar_acoes --saida triagem/acoes.csv` gera o registro das ações.
@@ -49,8 +54,10 @@ Use o minuto 14:04 e não dê zoom na trajetória do veículo. Diga "o detector 
 Observações:
 - O caso vai para `criticos` em qualquer modo, inclusive autônomo; "aceitar" num cartão crítico dá 422.
 - A decisão de um crítico não entra no `decisoes.csv` (só em `acoes`).
-- `criticos.py` usa a fonte do `/relogio`. O agente de triagem usa `TRIAGEM_FONTE` (padrão `caso-adicional`):
-  para o agente consultar a linha-483 certa, rode o servidor com `TRIAGEM_FONTE=linha-483` na demo.
+- `criticos.py` e as ferramentas do agente de triagem usam a fonte do `/relogio`: trocar o cenário basta,
+  não precisa reiniciar o servidor. `TRIAGEM_FONTE`, se definida, fixa a fonte (só para o teste de mão do agente).
+- Trocar de cenário (ou voltar o relógio) abre uma nova rodada: os alertas da rodada anterior encerram e os
+  cartões sem decisão saem da fila. As decisões e as ações já registradas ficam.
 
 ## Reserva SIMULADA (só se o replay falhar)
 

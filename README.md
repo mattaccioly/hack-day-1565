@@ -8,12 +8,19 @@
 - App do passageiro (celular): `/passageiro/`
 - Já Chego Gestão, painel da Secretaria: `/gestao/`
 - APIs e ferramentas dos agentes: `/docs`
+- Decisões registradas, no formato da entrega: `/decisoes.csv`
+- Bônus, feed GTFS-realtime de Vehicle Positions: `/gtfs-rt/vehicle-positions` (protobuf) e `/gtfs-rt/vehicle-positions.json`
 
 ## Exemplo de uso
-1. Abra `/gestao/`, escreva seu nome em **Operador** e clique em **+1 min**. O relógio simulado (replay do caso adicional, com rótulo SIMULADO) avança, os detectores encontram ocorrências e o agente de triagem manda os cartões para a fila.
-2. Num cartão da linha 371, clique em **ver o raciocínio** para ver as ferramentas que o agente chamou e a justificativa. Clique em **Publicar** (ou **Ajustar** para mudar o texto). A decisão fica registrada.
-3. Abra `/passageiro/` no celular. A rotina de exemplo (371 do ponto Albano até a Praça Seca) já vem carregada: a tela **Ponto** mostra as próximas chegadas com minutos e faixa de incerteza; a barra de baixo mostra a hora de sair de casa e a chance de pegar o ônibus, calculadas pelo agente do passageiro; o alerta publicado no passo 2 aparece no topo.
-4. Em **Rotas**, veja a linha do tempo (sair de casa, embarque) e as linhas alternativas que chegam ao mesmo destino. Em **Alertas**, o botão "o ônibus não passou" manda um aviso anônimo para a operação.
+1. Abra `/gestao/`, escreva seu nome em **Operador** e clique em **+1 min**. O relógio simulado (replay do caso adicional, com rótulo SIMULADO) avança, os detectores encontram ocorrências e o agente de triagem avalia cada uma (o botão mostra "Agente triando…" por alguns segundos) e manda os cartões para a fila.
+2. Num cartão da linha 371, clique em **ver o raciocínio** para ver as ferramentas que o agente chamou, a justificativa e por que o caso chegou até você. Clique em **Publicar** (ou **Ajustar** para mudar o texto). A decisão fica registrada.
+3. Logo abaixo ficam as ocorrências em que **o agente sugere não avisar** (um comboio sem buraco atrás não muda a espera de ninguém). Abra a lista e escolha **Concordar** ou **Avisar mesmo assim**, que publica o texto que você escrever. As duas respostas contam na concordância entre o agente e a operação.
+4. Abra `/passageiro/` no celular. A rotina de exemplo (371 do ponto Albano até a Praça Seca) já vem carregada: a tela **Ponto** mostra as próximas chegadas com minutos e faixa de incerteza; a barra de baixo mostra a hora de sair de casa e a chance de pegar o ônibus, calculadas pelo agente do passageiro; o alerta publicado no passo 2 aparece no topo.
+5. Em **Rotas**, veja a linha do tempo (sair de casa, embarque), as linhas alternativas que chegam ao mesmo destino e, em **Como o agente decidiu**, as ferramentas que ele chamou. Em **Alertas**, o botão "o ônibus não passou" manda um aviso anônimo para a operação.
+6. De volta à Gestão, troque o **Cenário** para **caso crítico na linha 483** e clique em **+1 min**. Aparece um caso crítico real do replay: veículo parado com o sentido inteiro lento. O agente não publica nem decide: ele traz a situação, o envio proposto (agente de trânsito), o local e o aviso pronto, e quem decide é você (**Enviar**, **Outra ação** ou **Não enviar**).
+7. **Baixar decisoes.csv** entrega as suas decisões no formato pedido pela Prefeitura. Em **Modos do agente**, passar um tipo para *supervisionado* faz o agente publicar sozinho os alertas de confiança alta e mandar para **Publicados para revisar**.
+
+O replay tem cerca de 1 hora de dados. Quando acaba, **+1 min** recomeça do início; o botão **Recomeçar** faz o mesmo a qualquer momento. As decisões já tomadas continuam registradas.
 
 Pela API: `curl -X POST <link>/agente/passageiro -H 'content-type: application/json' -d '{"rotina":{"servico":"371","stop_embarque":"4124O00003C0","stop_destino":"4124O00004C0","caminhada_min":4,"folga_min":2}}'`
 
@@ -34,6 +41,8 @@ Meta da Prefeitura: 90% das previsões com erro de até 2 minutos.
 Modelos treinados com 07 e 14/11; 21/11 só usado no teste final (cego). Até 5 min o modelo já supera a meta de 90%; a linha 867 chega a 92,8%. O que falta para a meta está no horizonte de 10 a 20 min, onde mais histórico de sábados deve ajudar.
 
 Detalhes, protocolo de validação e comparação de 10 modelos: [modelagem/README.md](modelagem/README.md).
+
+No app ao vivo, cada previsão diz de onde veio no campo `fonte_previsao` de `/previsoes`: o HistGB, com faixa P10 a P90, quando o GPS do veículo traz um traçado que existe no GTFS; o tempo típico por trecho (v1), com o traçado inferido, quando não traz. É o caso do sentido Praça Seca da linha 371, usado na rotina de exemplo.
 
 ## O problema
 No Rio, quem pega ônibus não sabe quando ele chega de verdade: a tabela não bate com a rua, a viagem que não saiu não é avisada e a Secretaria descobre os problemas depois do passageiro. Os dados de GPS da frota existem, mas não viram informação útil, nem para quem espera no ponto, nem para quem opera.
@@ -63,6 +72,16 @@ pip install -r monitor_rt/requirements.txt anthropic
 uvicorn monitor_rt.api:app --port 8001   # abre em http://localhost:8001
 ```
 Deploy: `infra/Dockerfile` no Railway, acompanhando a `main` (ver `infra/README.md`).
+
+Sem `ANTHROPIC_API_KEY` o sistema continua de pé: a triagem sobe para o operador com o texto da regra e a marca "sem triagem", e o agente do passageiro responde pela regra, dizendo isso na tela.
+
+### Como testar
+```bash
+python3 -m monitor_rt.test_smoke   # rotas da plataforma, relógio, catálogo de ferramentas e feed GTFS-realtime
+python3 -m triagem.test_fluxo      # o fluxo inteiro: relógio → detectores → triagem → fila → decisão → aviso
+                                   # → agente do passageiro → modos → caso crítico → decisoes.csv
+```
+Os dois rodam sem rede e sem chave (no teste de fluxo a triagem é uma regra fixa). Os agentes de verdade são conferidos pelo exemplo de uso acima, com a chave no `.env`.
 
 ## O que veio pronto
 - Dados, GTFS, scripts de linha de base e de avaliação: [builders-day-rio](https://github.com/mattaccioly/builders-day-rio) (SMTR, Prefeitura do Rio de Janeiro)
