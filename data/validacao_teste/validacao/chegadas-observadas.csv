@@ -1,0 +1,1107 @@
+id_veiculo,modo,servico,shape_id,direction_id,destino,stop_sequence,stop_id,stop_name,chegada_observada
+902131,brt,10,e4px,0,Terminal Alvorada,10,4132BO0010X1,Gláucio Gil,2026-11-28T14:28:27Z
+902131,brt,10,e4px,0,Terminal Alvorada,11,4132BO0013X1,Salvador Allende,2026-11-28T14:31:02Z
+902153,brt,10,v2bf,1,Estação Santa Cruz,4,5151BO0003U2,Mato Alto,2026-11-28T14:27:04Z
+902153,brt,10,v2bf,1,Estação Santa Cruz,5,5151BO0002U2,Magarça,2026-11-28T14:31:48Z
+902153,brt,10,v2bf,1,Estação Santa Cruz,6,5151BO0001U2,Terminal Pingo d'Água,2026-11-28T14:37:00Z
+902155,brt,10,v2bf,1,Estação Santa Cruz,10,5149BO0003U2,Gastão Rangel,2026-11-28T14:24:32Z
+902155,brt,10,v2bf,1,Estação Santa Cruz,11,5149BO0002U2,General Olímpio,2026-11-28T14:26:39Z
+902162,brt,10,e4px,0,Terminal Alvorada,1,5149BO0002U1,General Olímpio,2026-11-28T14:28:18Z
+902162,brt,10,e4px,0,Terminal Alvorada,2,5149BO0003U1,Gastão Rangel,2026-11-28T14:32:22Z
+902162,brt,10,e4px,0,Terminal Alvorada,3,5149BO0004U1,Cajueiros,2026-11-28T14:33:47Z
+902166,brt,10,v2bf,1,Estação Santa Cruz,3,4132BO0005X2,Recreio Shopping,2026-11-28T14:26:06Z
+902188,brt,10,v2bf,1,Estação Santa Cruz,1,4132BO0013X2,Salvador Allende,2026-11-28T14:25:36Z
+902188,brt,10,v2bf,1,Estação Santa Cruz,2,4132BO0010X2,Gláucio Gil,2026-11-28T14:29:05Z
+902188,brt,10,v2bf,1,Estação Santa Cruz,3,4132BO0005X2,Recreio Shopping,2026-11-28T14:33:36Z
+902191,brt,10,e4px,0,Terminal Alvorada,10,4132BO0010X1,Gláucio Gil,2026-11-28T14:27:02Z
+902191,brt,10,e4px,0,Terminal Alvorada,11,4132BO0013X1,Salvador Allende,2026-11-28T14:32:53Z
+902196,brt,10,e4px,0,Terminal Alvorada,9,4132BO0005X1,Recreio Shopping,2026-11-28T14:34:35Z
+902201,brt,10,v2bf,1,Estação Santa Cruz,7,5149BO0007U2,Vendas de Varanda,2026-11-28T14:23:23Z
+902201,brt,10,v2bf,1,Estação Santa Cruz,8,5149BO0006U2,Santa Veridiana,2026-11-28T14:26:26Z
+902204,brt,10,v2bf,1,Estação Santa Cruz,6,5151BO0001U2,Terminal Pingo d'Água,2026-11-28T14:26:24Z
+902204,brt,10,v2bf,1,Estação Santa Cruz,7,5149BO0007U2,Vendas de Varanda,2026-11-28T14:29:11Z
+902204,brt,10,v2bf,1,Estação Santa Cruz,8,5149BO0006U2,Santa Veridiana,2026-11-28T14:31:48Z
+902213,brt,10,e4px,0,Terminal Alvorada,12,4wez,Terminal Alvorada :: Plataforma A19,2026-11-28T14:32:33Z
+902244,brt,10,e4px,0,Terminal Alvorada,2,5149BO0003U1,Gastão Rangel,2026-11-28T14:27:17Z
+902244,brt,10,e4px,0,Terminal Alvorada,3,5149BO0004U1,Cajueiros,2026-11-28T14:29:07Z
+902247,brt,10,e4px,0,Terminal Alvorada,12,4wez,Terminal Alvorada :: Plataforma A19,2026-11-28T14:24:17Z
+902261,brt,10,v2bf,1,Estação Santa Cruz,4,5151BO0003U2,Mato Alto,2026-11-28T14:33:47Z
+902289,brt,10,e4px,0,Terminal Alvorada,6,5151BO0001U1,Terminal Pingo d'Água,2026-11-28T14:24:16Z
+902289,brt,10,e4px,0,Terminal Alvorada,7,5151BO0002U1,Magarça,2026-11-28T14:27:30Z
+902289,brt,10,e4px,0,Terminal Alvorada,8,5151BO0003X1,Mato Alto,2026-11-28T14:33:27Z
+902292,brt,10,e4px,0,Terminal Alvorada,8,5151BO0003X1,Mato Alto,2026-11-28T14:25:35Z
+902183,brt,13,mhki,1,Terminal Mato Alto,0,0kfe,Terminal Alvorada :: Plataforma A12,2026-11-28T14:26:57Z
+902128,brt,15,qga2,1,Terminal Curral Falso,9,5149O00123C0,Terminal Curral Falso :: Linha 15,2026-11-28T14:33:51Z
+902134,brt,15,qga2,1,Terminal Curral Falso,4,5151BO0003U2,Mato Alto,2026-11-28T14:25:36Z
+902134,brt,15,qga2,1,Terminal Curral Falso,5,5151BO0002U2,Magarça,2026-11-28T14:31:35Z
+902134,brt,15,qga2,1,Terminal Curral Falso,6,5151BO0001U2,Terminal Pingo d'Água,2026-11-28T14:36:07Z
+902157,brt,15,tbpx,0,Terminal Alvorada,4,5151BO0002U1,Magarça,2026-11-28T14:25:43Z
+902157,brt,15,tbpx,0,Terminal Alvorada,5,5151BO0003X1,Mato Alto,2026-11-28T14:31:40Z
+902163,brt,15,tbpx,0,Terminal Alvorada,7,4132BO0010X1,Gláucio Gil,2026-11-28T14:24:31Z
+902163,brt,15,tbpx,0,Terminal Alvorada,8,4132BO0013X1,Salvador Allende,2026-11-28T14:28:16Z
+902180,brt,15,tbpx,0,Terminal Alvorada,6,4132BO0005X1,Recreio Shopping,2026-11-28T14:30:49Z
+902180,brt,15,tbpx,0,Terminal Alvorada,7,4132BO0010X1,Gláucio Gil,2026-11-28T14:37:36Z
+902246,brt,15,tbpx,0,Terminal Alvorada,1,5149BO0006U1,Santa Veridiana,2026-11-28T14:36:47Z
+901001,brt,22,csy6,1,Terminal Alvorada,1,4128BO0018U2,Bosque Marapendi,2026-11-28T14:26:14Z
+901001,brt,22,csy6,1,Terminal Alvorada,2,4128BO0016U2,Afrânio Costa - Teatro Nathalia Timberg,2026-11-28T14:29:19Z
+901001,brt,22,csy6,1,Terminal Alvorada,3,4128BO0176U2,Parque das Rosas,2026-11-28T14:33:45Z
+901001,brt,22,csy6,1,Terminal Alvorada,4,4128BO0011U2,Barra Shopping - Parador,2026-11-28T14:36:02Z
+901003,brt,22,ivlc,0,Terminal Jardim Oceânico,1,4128BO0011U1,Barra Shopping - Parador,2026-11-28T14:25:30Z
+901003,brt,22,ivlc,0,Terminal Jardim Oceânico,2,4128BO0013U1,Parque das Rosas,2026-11-28T14:28:08Z
+901003,brt,22,ivlc,0,Terminal Jardim Oceânico,3,4128BO0014U1,Ricardo Marinho,2026-11-28T14:29:29Z
+901003,brt,22,ivlc,0,Terminal Jardim Oceânico,4,4128BO0015U1,Riviera,2026-11-28T14:31:01Z
+901003,brt,22,ivlc,0,Terminal Jardim Oceânico,5,4128BO0016U1,Afrânio Costa - Teatro Nathalia Timberg,2026-11-28T14:32:27Z
+901003,brt,22,ivlc,0,Terminal Jardim Oceânico,6,4128BO0017U1,Paulo Malta Rezende,2026-11-28T14:33:41Z
+901003,brt,22,ivlc,0,Terminal Jardim Oceânico,7,4128BO0018U1,Bosque Marapendi,2026-11-28T14:35:49Z
+901024,brt,22,ivlc,0,Terminal Jardim Oceânico,1,4128BO0011U1,Barra Shopping - Parador,2026-11-28T14:31:00Z
+901024,brt,22,ivlc,0,Terminal Jardim Oceânico,2,4128BO0013U1,Parque das Rosas,2026-11-28T14:33:10Z
+901024,brt,22,ivlc,0,Terminal Jardim Oceânico,3,4128BO0014U1,Ricardo Marinho,2026-11-28T14:34:28Z
+901024,brt,22,ivlc,0,Terminal Jardim Oceânico,4,4128BO0015U1,Riviera,2026-11-28T14:36:07Z
+901024,brt,22,ivlc,0,Terminal Jardim Oceânico,5,4128BO0016U1,Afrânio Costa - Teatro Nathalia Timberg,2026-11-28T14:37:29Z
+901027,brt,22,csy6,1,Terminal Alvorada,3,4128BO0176U2,Parque das Rosas,2026-11-28T14:23:45Z
+901027,brt,22,csy6,1,Terminal Alvorada,4,4128BO0011U2,Barra Shopping - Parador,2026-11-28T14:26:03Z
+901049,brt,22,csy6,1,Terminal Alvorada,1,4128BO0018U2,Bosque Marapendi,2026-11-28T14:36:26Z
+901099,brt,22,ivlc,0,Terminal Jardim Oceânico,4,4128BO0015U1,Riviera,2026-11-28T14:23:38Z
+901099,brt,22,ivlc,0,Terminal Jardim Oceânico,5,4128BO0016U1,Afrânio Costa - Teatro Nathalia Timberg,2026-11-28T14:24:54Z
+901099,brt,22,ivlc,0,Terminal Jardim Oceânico,6,4128BO0017U1,Paulo Malta Rezende,2026-11-28T14:26:15Z
+901099,brt,22,ivlc,0,Terminal Jardim Oceânico,7,4128BO0018U1,Bosque Marapendi,2026-11-28T14:27:29Z
+901099,brt,22,ivlc,0,Terminal Jardim Oceânico,8,4128BO0019P1,Terminal Jardim Oceânico :: Plataforma B,2026-11-28T14:30:05Z
+901100,brt,28,2prh,1,Terminal Pingo d'Água,16,5151O00079C9,Cabuís,2026-11-28T14:34:16Z
+901104,brt,28,sgno,0,Terminal Curral Falso,3,5151O00155C9,Brisa II,2026-11-28T14:23:34Z
+901104,brt,28,sgno,0,Terminal Curral Falso,4,5151O00329C9,Brisa I,2026-11-28T14:25:43Z
+901104,brt,28,sgno,0,Terminal Curral Falso,5,5150O00036C9,Santa Anastácia,2026-11-28T14:27:41Z
+901104,brt,28,sgno,0,Terminal Curral Falso,6,5150O00021C9,Antônio Gomes de Oliveira,2026-11-28T14:30:17Z
+901104,brt,28,sgno,0,Terminal Curral Falso,7,5150O00114C9,Paranabi,2026-11-28T14:32:38Z
+901104,brt,28,sgno,0,Terminal Curral Falso,8,mi2o,Atílio Pifer,2026-11-28T14:34:26Z
+901113,brt,28,2prh,1,Terminal Pingo d'Água,0,nj6d,Terminal Curral Falso :: Linha 28,2026-11-28T14:30:02Z
+901122,brt,28,sgno,0,Terminal Curral Falso,16,5149O00186C0,Largo do Aarão,2026-11-28T14:24:17Z
+901122,brt,28,sgno,0,Terminal Curral Falso,17,5149O00188C0,Cruz das Almas,2026-11-28T14:26:54Z
+901127,brt,28,2prh,1,Terminal Pingo d'Água,2,5149O00279C9,Largo do Aarão,2026-11-28T14:24:04Z
+901127,brt,28,2prh,1,Terminal Pingo d'Água,3,5150O00003C0,Nova Sepetiba I,2026-11-28T14:26:52Z
+901127,brt,28,2prh,1,Terminal Pingo d'Água,4,5150O00005C9,Nova Sepetiba II,2026-11-28T14:28:56Z
+901127,brt,28,2prh,1,Terminal Pingo d'Água,5,5150O00009C9,Balneário Globo,2026-11-28T14:34:01Z
+901127,brt,28,2prh,1,Terminal Pingo d'Água,6,5150O00059C9,Largo do Piaí,2026-11-28T14:35:29Z
+901129,brt,28,sgno,0,Terminal Curral Falso,10,5150O00084C9,José Fernandes,2026-11-28T14:23:53Z
+901129,brt,28,sgno,0,Terminal Curral Falso,11,5150O00025C9,Justo de Morais,2026-11-28T14:25:45Z
+901129,brt,28,sgno,0,Terminal Curral Falso,12,5150O00027C9,Largo do Piaí,2026-11-28T14:27:04Z
+901129,brt,28,sgno,0,Terminal Curral Falso,13,5150O00030C9,Balneário Globo,2026-11-28T14:29:00Z
+901129,brt,28,sgno,0,Terminal Curral Falso,14,5150O00033C9,Nova Sepetiba II,2026-11-28T14:32:10Z
+901129,brt,28,sgno,0,Terminal Curral Falso,15,5150O00103C0,Nova Sepetiba I,2026-11-28T14:34:38Z
+901129,brt,28,sgno,0,Terminal Curral Falso,16,5149O00186C0,Largo do Aarão,2026-11-28T14:36:56Z
+901132,brt,28,sgno,0,Terminal Curral Falso,1,5151O00114C9,Jardim Guaratiba,2026-11-28T14:29:33Z
+901132,brt,28,sgno,0,Terminal Curral Falso,2,5151O00078C0,Cabuís,2026-11-28T14:33:46Z
+901144,brt,28,2prh,1,Terminal Pingo d'Água,8,5150O00064C9,José Fernandes,2026-11-28T14:23:19Z
+901144,brt,28,2prh,1,Terminal Pingo d'Água,9,5150O00077C9,UPA Sepetiba,2026-11-28T14:25:40Z
+901144,brt,28,2prh,1,Terminal Pingo d'Água,10,buj2,Atílio Pifer,2026-11-28T14:28:39Z
+901144,brt,28,2prh,1,Terminal Pingo d'Água,11,5150O00115C9,Paranabi,2026-11-28T14:30:41Z
+901144,brt,28,2prh,1,Terminal Pingo d'Água,12,5150O00019C9,Antônio Gomes de Oliveira,2026-11-28T14:32:37Z
+901144,brt,28,2prh,1,Terminal Pingo d'Água,13,5150O00070C0,Santa Anastácia,2026-11-28T14:35:01Z
+901147,brt,28,2prh,1,Terminal Pingo d'Água,1,5149O00170C9,Cruz das Almas,2026-11-28T14:36:01Z
+902065,brt,40,rdr3,1,Terminal Madureira,0,sh6z,Terminal Alvorada :: Plataforma B5,2026-11-28T14:23:19Z
+902024,brt,46,4fxk,0,Terminal Alvorada,5,4124BC0002X2,Praça Seca,2026-11-28T14:25:34Z
+902024,brt,46,4fxk,0,Terminal Alvorada,6,4123BC0001X2,Tanque,2026-11-28T14:29:55Z
+902024,brt,46,4fxk,0,Terminal Alvorada,7,4122BC0192X2,Taquara,2026-11-28T14:34:24Z
+902036,brt,46,b4ei,1,Estação Penha,6,3083BC0001U1,Campinho,2026-11-28T14:27:40Z
+902036,brt,46,b4ei,1,Estação Penha,7,3083BC0003X1,Madureira - Manaceia,2026-11-28T14:29:57Z
+902036,brt,46,b4ei,1,Estação Penha,8,3083BC0004U1,Mercadão de Madureira,2026-11-28T14:34:26Z
+902039,brt,46,b4ei,1,Estação Penha,4,4123BC0001X1,Tanque,2026-11-28T14:27:00Z
+902039,brt,46,b4ei,1,Estação Penha,5,4124BC0002X1,Praça Seca,2026-11-28T14:31:44Z
+902044,brt,46,4fxk,0,Terminal Alvorada,9,4128BC0004X2,Rio 2,2026-11-28T14:29:39Z
+902057,brt,46,b4ei,1,Estação Penha,2,4122BC0002X0,Santa Efigênia,2026-11-28T14:23:21Z
+902057,brt,46,b4ei,1,Estação Penha,3,4122BC0198X1,Taquara,2026-11-28T14:28:04Z
+902057,brt,46,b4ei,1,Estação Penha,4,4123BC0001X1,Tanque,2026-11-28T14:31:24Z
+902057,brt,46,b4ei,1,Estação Penha,5,4124BC0002X1,Praça Seca,2026-11-28T14:34:54Z
+902066,brt,46,4fxk,0,Terminal Alvorada,2,3083BC0004U2,Mercadão de Madureira,2026-11-28T14:30:22Z
+902066,brt,46,4fxk,0,Terminal Alvorada,3,3083BC0003X2,Madureira - Manaceia,2026-11-28T14:32:56Z
+902066,brt,46,4fxk,0,Terminal Alvorada,4,3083BC0001U2,Campinho,2026-11-28T14:34:55Z
+902067,brt,46,b4ei,1,Estação Penha,9,3073BC0002X1,Vicente de Carvalho,2026-11-28T14:24:23Z
+902071,brt,46,b4ei,1,Estação Penha,8,3083BC0004U1,Mercadão de Madureira,2026-11-28T14:23:01Z
+902071,brt,46,b4ei,1,Estação Penha,9,3073BC0002X1,Vicente de Carvalho,2026-11-28T14:32:26Z
+902118,brt,46,4fxk,0,Terminal Alvorada,3,3083BC0003X2,Madureira - Manaceia,2026-11-28T14:23:45Z
+902118,brt,46,4fxk,0,Terminal Alvorada,4,3083BC0001U2,Campinho,2026-11-28T14:26:47Z
+902118,brt,46,4fxk,0,Terminal Alvorada,5,4124BC0002X2,Praça Seca,2026-11-28T14:34:15Z
+902440,brt,46,4fxk,0,Terminal Alvorada,1,3073BC0002X2,Vicente de Carvalho,2026-11-28T14:32:57Z
+902010,brt,50,4bir,1,Terminal Centro Olímpico,11,4128BC0003U1,Via Parque,2026-11-28T14:23:57Z
+902010,brt,50,4bir,1,Terminal Centro Olímpico,12,4115BC0001U1,Centro Metropolitano,2026-11-28T14:26:15Z
+902010,brt,50,4bir,1,Terminal Centro Olímpico,13,4115BC0002U1,Rede Sarah,2026-11-28T14:28:43Z
+902010,brt,50,4bir,1,Terminal Centro Olímpico,14,4128BC0004U1,Rio 2,2026-11-28T14:31:10Z
+902010,brt,50,4bir,1,Terminal Centro Olímpico,15,4128BC0005U2,Parque Olímpico,2026-11-28T14:34:56Z
+902016,brt,50,4bir,1,Terminal Centro Olímpico,1,4128BO0018U2,Bosque Marapendi,2026-11-28T14:31:29Z
+902016,brt,50,4bir,1,Terminal Centro Olímpico,2,4128BO0017U2,Paulo Malta Rezende,2026-11-28T14:32:54Z
+902016,brt,50,4bir,1,Terminal Centro Olímpico,3,4128BO0016U2,Afrânio Costa - Teatro Nathalia Timberg,2026-11-28T14:34:15Z
+902016,brt,50,4bir,1,Terminal Centro Olímpico,4,4128BO0015U2,Riviera,2026-11-28T14:36:17Z
+902016,brt,50,4bir,1,Terminal Centro Olímpico,5,4128BO0014U2,Ricardo Marinho,2026-11-28T14:37:26Z
+902019,brt,50,xh8z,0,Jardim Oceânico,1,4128BC0005U1,Parque Olímpico,2026-11-28T14:32:20Z
+902019,brt,50,xh8z,0,Jardim Oceânico,2,4128BC0004U2,Rio 2,2026-11-28T14:34:10Z
+902019,brt,50,xh8z,0,Jardim Oceânico,3,4115BC0002U2,Rede Sarah,2026-11-28T14:36:07Z
+E902007,brt,50,xh8z,0,Jardim Oceânico,15,4128BO0017U1,Paulo Malta Rezende,2026-11-28T14:23:50Z
+E902007,brt,50,xh8z,0,Jardim Oceânico,16,4128BO0018U1,Bosque Marapendi,2026-11-28T14:24:48Z
+E902007,brt,50,xh8z,0,Jardim Oceânico,17,4128BO0019P1,Terminal Jardim Oceânico :: Plataforma B,2026-11-28T14:27:37Z
+E902009,brt,50,xh8z,0,Jardim Oceânico,4,4115BC0001U2,Centro Metropolitano,2026-11-28T14:24:09Z
+E902009,brt,50,xh8z,0,Jardim Oceânico,5,4128BC0003U2,Via Parque,2026-11-28T14:26:33Z
+E902009,brt,50,xh8z,0,Jardim Oceânico,6,4128BC0002U2,Aeroporto de Jacarepaguá,2026-11-28T14:27:52Z
+E902009,brt,50,xh8z,0,Jardim Oceânico,7,4128BC0001U2,Lourenço Jorge,2026-11-28T14:29:05Z
+E902009,brt,50,xh8z,0,Jardim Oceânico,8,tiy6,Terminal Alvorada :: Plataforma B13,2026-11-28T14:31:15Z
+E902009,brt,50,xh8z,0,Jardim Oceânico,9,bam4,Terminal Alvorada :: Plataforma A10,2026-11-28T14:32:52Z
+E902009,brt,50,xh8z,0,Jardim Oceânico,10,4128BO0011U1,Barra Shopping - Parador,2026-11-28T14:34:53Z
+E902009,brt,50,xh8z,0,Jardim Oceânico,11,4128BO0013U1,Parque das Rosas,2026-11-28T14:36:25Z
+901007,brt,51,6mtl,1,Terminal Deodoro,1,4132BL0002U1,Catedral do Recreio,2026-11-28T14:32:21Z
+901007,brt,51,6mtl,1,Terminal Deodoro,2,4132BL0003U1,Tapebuias,2026-11-28T14:33:39Z
+901007,brt,51,6mtl,1,Terminal Deodoro,3,4128BL0001U1,Ilha Pura,2026-11-28T14:36:04Z
+901013,brt,51,6mtl,1,Terminal Deodoro,11,4115BL0005U1,Colônia - Museu Bispo do Rosário,2026-11-28T14:23:30Z
+901013,brt,51,6mtl,1,Terminal Deodoro,12,4115BL0006U1,Outeiro Santo,2026-11-28T14:26:00Z
+901013,brt,51,6mtl,1,Terminal Deodoro,13,4122BL0001U2,Boiúna,2026-11-28T14:28:17Z
+901013,brt,51,6mtl,1,Terminal Deodoro,14,5137BL0001X1,Marechal Fontenelle,2026-11-28T14:33:42Z
+901013,brt,51,6mtl,1,Terminal Deodoro,15,5135BL0002U1,Padre João Chribbin,2026-11-28T14:35:20Z
+901013,brt,51,6mtl,1,Terminal Deodoro,16,5138BL0001U1,São José de Magalhães Bastos,2026-11-28T14:37:30Z
+901043,brt,51,6mtl,1,Terminal Deodoro,3,4128BL0001U1,Ilha Pura,2026-11-28T14:24:31Z
+901043,brt,51,6mtl,1,Terminal Deodoro,4,4128BL0002U1,Olof Palme,2026-11-28T14:26:02Z
+901043,brt,51,6mtl,1,Terminal Deodoro,5,4128BL0003U1,Riocentro,2026-11-28T14:28:00Z
+901043,brt,51,6mtl,1,Terminal Deodoro,6,4115BL0001X1,Morro do Outeiro,2026-11-28T14:29:18Z
+901043,brt,51,6mtl,1,Terminal Deodoro,7,4115BL0002U1,Minha Praia,2026-11-28T14:30:32Z
+901043,brt,51,6mtl,1,Terminal Deodoro,8,4115BL0003U1,Asa Branca,2026-11-28T14:31:36Z
+901043,brt,51,6mtl,1,Terminal Deodoro,9,4119BL0001U1,Leila Diniz,2026-11-28T14:33:38Z
+901043,brt,51,6mtl,1,Terminal Deodoro,10,4115BL0004U1,Ventura,2026-11-28T14:34:36Z
+901043,brt,51,6mtl,1,Terminal Deodoro,11,4115BL0005U1,Colônia - Museu Bispo do Rosário,2026-11-28T14:36:01Z
+901053,brt,51,rr22,0,Terminal Recreio,4,5137BL0001X2,Marechal Fontenelle,2026-11-28T14:24:37Z
+901053,brt,51,rr22,0,Terminal Recreio,5,4122BL0001U1,Boiuna,2026-11-28T14:29:08Z
+901053,brt,51,rr22,0,Terminal Recreio,6,4115BL0006U2,Outeiro Santo,2026-11-28T14:31:21Z
+901053,brt,51,rr22,0,Terminal Recreio,7,4115BL0005U2,Colônia - Museu Bispo do Rosário,2026-11-28T14:33:33Z
+901053,brt,51,rr22,0,Terminal Recreio,8,4115BL0004U2,Ventura,2026-11-28T14:34:55Z
+901053,brt,51,rr22,0,Terminal Recreio,9,4119BL0001U2,Leila Diniz,2026-11-28T14:36:13Z
+901054,brt,51,rr22,0,Terminal Recreio,1,5135BL0003U2,Vila Militar,2026-11-28T14:33:13Z
+901054,brt,51,rr22,0,Terminal Recreio,2,5138BL0001U2,São José de Magalhães Bastos,2026-11-28T14:35:07Z
+901054,brt,51,rr22,0,Terminal Recreio,3,5135BL0002U2,Padre João Chribbin,2026-11-28T14:37:06Z
+901061,brt,51,czs8,0,Terminal Recreio,7,4115BL0001X2,Morro do Outeiro,2026-11-28T14:24:37Z
+901061,brt,51,czs8,0,Terminal Recreio,8,4128BL0003U2,Riocentro,2026-11-28T14:26:22Z
+901061,brt,51,czs8,0,Terminal Recreio,9,4128BL0001U2,Ilha Pura,2026-11-28T14:29:31Z
+901061,brt,51,czs8,0,Terminal Recreio,10,4132BL0003U2,Tapebuias,2026-11-28T14:32:25Z
+901061,brt,51,rr22,0,Terminal Recreio,18,4132BL0001P2,Terminal Paralímpico Recreio :: Plataforma B,2026-11-28T14:35:11Z
+901062,brt,51,rr22,0,Terminal Recreio,1,5135BL0003U2,Vila Militar,2026-11-28T14:25:17Z
+901062,brt,51,rr22,0,Terminal Recreio,2,5138BL0001U2,São José de Magalhães Bastos,2026-11-28T14:27:30Z
+901062,brt,51,rr22,0,Terminal Recreio,3,5135BL0002U2,Padre João Chribbin,2026-11-28T14:29:47Z
+901062,brt,51,rr22,0,Terminal Recreio,4,5137BL0001X2,Marechal Fontenelle,2026-11-28T14:32:09Z
+901062,brt,51,rr22,0,Terminal Recreio,5,4122BL0001U1,Boiuna,2026-11-28T14:36:42Z
+901066,brt,51,rr22,0,Terminal Recreio,6,4115BL0006U2,Outeiro Santo,2026-11-28T14:24:41Z
+901066,brt,51,rr22,0,Terminal Recreio,7,4115BL0005U2,Colônia - Museu Bispo do Rosário,2026-11-28T14:27:08Z
+901066,brt,51,rr22,0,Terminal Recreio,8,4115BL0004U2,Ventura,2026-11-28T14:28:49Z
+901066,brt,51,rr22,0,Terminal Recreio,9,4119BL0001U2,Leila Diniz,2026-11-28T14:29:59Z
+901066,brt,51,rr22,0,Terminal Recreio,10,4115BL0003U2,Asa Branca,2026-11-28T14:32:12Z
+901066,brt,51,rr22,0,Terminal Recreio,11,4115BL0002U2,Minha Praia,2026-11-28T14:33:33Z
+901066,brt,51,rr22,0,Terminal Recreio,12,4115BL0001X2,Morro do Outeiro,2026-11-28T14:34:48Z
+901066,brt,51,rr22,0,Terminal Recreio,13,4128BL0003U2,Riocentro,2026-11-28T14:36:37Z
+901075,brt,51,6mtl,1,Terminal Deodoro,14,5137BL0001X1,Marechal Fontenelle,2026-11-28T14:24:32Z
+901075,brt,51,6mtl,1,Terminal Deodoro,15,5135BL0002U1,Padre João Chribbin,2026-11-28T14:26:04Z
+901075,brt,51,6mtl,1,Terminal Deodoro,16,5138BL0001U1,São José de Magalhães Bastos,2026-11-28T14:28:03Z
+901075,brt,51,6mtl,1,Terminal Deodoro,17,5135BL0003U1,Vila Militar,2026-11-28T14:30:02Z
+901083,brt,51,6mtl,1,Terminal Deodoro,6,4115BL0001X1,Morro do Outeiro,2026-11-28T14:24:26Z
+901083,brt,51,6mtl,1,Terminal Deodoro,7,4115BL0002U1,Minha Praia,2026-11-28T14:26:09Z
+901083,brt,51,6mtl,1,Terminal Deodoro,8,4115BL0003U1,Asa Branca,2026-11-28T14:27:10Z
+901083,brt,51,6mtl,1,Terminal Deodoro,9,4119BL0001U1,Leila Diniz,2026-11-28T14:29:26Z
+901083,brt,51,6mtl,1,Terminal Deodoro,10,4115BL0004U1,Ventura,2026-11-28T14:31:06Z
+901083,brt,51,6mtl,1,Terminal Deodoro,11,4115BL0005U1,Colônia - Museu Bispo do Rosário,2026-11-28T14:32:34Z
+901083,brt,51,6mtl,1,Terminal Deodoro,12,4115BL0006U1,Outeiro Santo,2026-11-28T14:34:56Z
+901083,brt,51,6mtl,1,Terminal Deodoro,13,4122BL0001U2,Boiúna,2026-11-28T14:37:27Z
+901093,brt,51,czs8,0,Terminal Recreio,10,4132BL0003U2,Tapebuias,2026-11-28T14:24:23Z
+901005,brt,53,ggo7,0,Terminal Alvorada,3,4115B00246P0,Terminal Centro Olímpico :: Plataforma B,2026-11-28T14:23:17Z
+901005,brt,53,ggo7,0,Terminal Alvorada,4,4128BC0004X2,Rio 2,2026-11-28T14:26:40Z
+901005,brt,53,ggo7,0,Terminal Alvorada,5,4128BC0003U2,Via Parque,2026-11-28T14:32:18Z
+901005,brt,53,ggo7,0,Terminal Alvorada,6,5bt4,Terminal Alvorada :: Plataforma B11,2026-11-28T14:37:22Z
+901047,brt,53,gn0s,1,Terminal Sulacap,1,4128BC0003U1,Via Parque,2026-11-28T14:33:39Z
+901072,brt,53,gn0s,1,Terminal Sulacap,5,5137BL0001X1,Marechal Fontenelle,2026-11-28T14:28:31Z
+901072,brt,53,ggo7,0,Terminal Alvorada,1,5137BL0001X2,Marechal Fontenelle,2026-11-28T14:37:07Z
+901078,brt,53,ggo7,0,Terminal Alvorada,1,5137BL0001X2,Marechal Fontenelle,2026-11-28T14:26:24Z
+902497,brt,70,5xgw,1,Terminal Margaridas,1,1010BB0118U1,INTO,2026-11-28T14:31:35Z
+902497,brt,70,5xgw,1,Terminal Margaridas,2,1010BB0125U1,Vasco da Gama,2026-11-28T14:33:52Z
+902497,brt,70,5xgw,1,Terminal Margaridas,3,3039BB0037U1,Benfica,2026-11-28T14:36:06Z
+902505,brt,70,5xgw,1,Terminal Margaridas,1,1010BB0118U1,INTO,2026-11-28T14:23:54Z
+902505,brt,70,5xgw,1,Terminal Margaridas,2,1010BB0125U1,Vasco da Gama,2026-11-28T14:26:06Z
+902505,brt,70,5xgw,1,Terminal Margaridas,3,3039BB0037U1,Benfica,2026-11-28T14:28:10Z
+902505,brt,70,5xgw,1,Terminal Margaridas,4,3039BB0028U1,Fiocruz,2026-11-28T14:30:17Z
+902505,brt,70,5xgw,1,Terminal Margaridas,5,3040BB0059U1,Hospital de Bonsucesso - CPOR,2026-11-28T14:32:02Z
+902505,brt,70,5xgw,1,Terminal Margaridas,6,3040BB0065U1,Baixa do Sapateiro,2026-11-28T14:33:13Z
+902505,brt,70,5xgw,1,Terminal Margaridas,7,3041BB0074U1,Rubens Vaz,2026-11-28T14:34:30Z
+902505,brt,70,5xgw,1,Terminal Margaridas,8,3041BB0072U1,Piscinão de Ramos,2026-11-28T14:36:26Z
+902507,brt,70,5xgw,1,Terminal Margaridas,13,3047BB0043U2,Vigário Geral - Praça Dois,2026-11-28T14:23:06Z
+902507,brt,70,5xgw,1,Terminal Margaridas,14,n7vj,Terminal Margaridas :: Linhas BRT,2026-11-28T14:28:13Z
+902513,brt,70,5xgw,1,Terminal Margaridas,6,3040BB0065U1,Baixa do Sapateiro,2026-11-28T14:23:35Z
+902513,brt,70,5xgw,1,Terminal Margaridas,7,3041BB0074U1,Rubens Vaz,2026-11-28T14:25:23Z
+902513,brt,70,5xgw,1,Terminal Margaridas,8,3041BB0072U1,Piscinão de Ramos,2026-11-28T14:27:07Z
+902513,brt,70,5xgw,1,Terminal Margaridas,9,3042BB0117U1,Marinha Mercante,2026-11-28T14:29:02Z
+902513,brt,70,5xgw,1,Terminal Margaridas,10,3043BB0124U1,Lobo Júnior,2026-11-28T14:31:19Z
+902513,brt,70,5xgw,1,Terminal Margaridas,11,3045BB0068U1,Mercado São Sebastião,2026-11-28T14:33:39Z
+902513,brt,70,5xgw,1,Terminal Margaridas,12,3046BB0073U1,Cidade Alta,2026-11-28T14:35:16Z
+902513,brt,70,5xgw,1,Terminal Margaridas,13,3047BB0043U2,Vigário Geral - Praça Dois,2026-11-28T14:37:31Z
+902519,brt,70,5xgw,1,Terminal Margaridas,9,3042BB0117U1,Marinha Mercante,2026-11-28T14:23:40Z
+902519,brt,70,5xgw,1,Terminal Margaridas,10,3043BB0124U1,Lobo Júnior,2026-11-28T14:25:47Z
+902519,brt,70,5xgw,1,Terminal Margaridas,11,3045BB0068U1,Mercado São Sebastião,2026-11-28T14:28:30Z
+902519,brt,70,5xgw,1,Terminal Margaridas,12,3046BB0073U1,Cidade Alta,2026-11-28T14:30:23Z
+902519,brt,70,5xgw,1,Terminal Margaridas,13,3047BB0043U2,Vigário Geral - Praça Dois,2026-11-28T14:32:52Z
+902519,brt,70,5xgw,1,Terminal Margaridas,14,n7vj,Terminal Margaridas :: Linhas BRT,2026-11-28T14:37:24Z
+902522,brt,70,pzx5,0,Terminal Gentileza,1,3047BB0042U1,Vigário Geral - Praça Dois,2026-11-28T14:30:37Z
+902522,brt,70,pzx5,0,Terminal Gentileza,2,3046BB0074U2,Cidade Alta,2026-11-28T14:32:39Z
+902522,brt,70,pzx5,0,Terminal Gentileza,3,3045BB0069U2,Mercado São Sebastião,2026-11-28T14:34:41Z
+902522,brt,70,pzx5,0,Terminal Gentileza,4,3043BB0123U2,Lobo Júnior,2026-11-28T14:37:02Z
+902530,brt,70,pzx5,0,Terminal Gentileza,12,1010BB0124U2,Vasco da Gama,2026-11-28T14:24:08Z
+902530,brt,70,pzx5,0,Terminal Gentileza,13,1010BB0117U2,INTO,2026-11-28T14:26:12Z
+902530,brt,70,pzx5,0,Terminal Gentileza,14,1010BB0128P2,Terminal Gentileza :: Plataforma F3,2026-11-28T14:28:58Z
+902531,brt,70,pzx5,0,Terminal Gentileza,8,3040BB0066U2,Baixa do Sapateiro,2026-11-28T14:23:54Z
+902531,brt,70,pzx5,0,Terminal Gentileza,9,3040BB0058U2,Hospital de Bonsucesso - CPOR,2026-11-28T14:25:06Z
+902531,brt,70,pzx5,0,Terminal Gentileza,10,3039BB0027U2,Fiocruz,2026-11-28T14:27:02Z
+902531,brt,70,pzx5,0,Terminal Gentileza,11,3039BB0036U2,Benfica,2026-11-28T14:29:10Z
+902531,brt,70,pzx5,0,Terminal Gentileza,12,1010BB0124U2,Vasco da Gama,2026-11-28T14:31:15Z
+902531,brt,70,pzx5,0,Terminal Gentileza,13,1010BB0117U2,INTO,2026-11-28T14:33:05Z
+902531,brt,70,pzx5,0,Terminal Gentileza,14,1010BB0128P2,Terminal Gentileza :: Plataforma F3,2026-11-28T14:35:55Z
+902532,brt,70,pzx5,0,Terminal Gentileza,2,3046BB0074U2,Cidade Alta,2026-11-28T14:23:46Z
+902532,brt,70,pzx5,0,Terminal Gentileza,3,3045BB0069U2,Mercado São Sebastião,2026-11-28T14:26:08Z
+902532,brt,70,pzx5,0,Terminal Gentileza,4,3043BB0123U2,Lobo Júnior,2026-11-28T14:28:35Z
+902532,brt,70,pzx5,0,Terminal Gentileza,5,3042BB0116U2,Marinha Mercante,2026-11-28T14:30:50Z
+902532,brt,70,pzx5,0,Terminal Gentileza,6,3041BB0071U2,Piscinão de Ramos,2026-11-28T14:32:35Z
+902532,brt,70,pzx5,0,Terminal Gentileza,7,3041BB0075U2,Rubens Vaz,2026-11-28T14:34:34Z
+902532,brt,70,pzx5,0,Terminal Gentileza,8,3040BB0066U2,Baixa do Sapateiro,2026-11-28T14:36:15Z
+902532,brt,70,pzx5,0,Terminal Gentileza,9,3040BB0058U2,Hospital de Bonsucesso - CPOR,2026-11-28T14:37:24Z
+902437,brt,90,8nd5,1,Terminal Aroldo Melodia,2,1010BB0125U1,Vasco da Gama,2026-11-28T14:24:18Z
+902437,brt,90,8nd5,1,Terminal Aroldo Melodia,3,3039BB0037U1,Benfica,2026-11-28T14:26:17Z
+902437,brt,90,8nd5,1,Terminal Aroldo Melodia,4,3039BB0028U1,Fiocruz,2026-11-28T14:27:58Z
+902437,brt,90,8nd5,1,Terminal Aroldo Melodia,5,3040BB0059U1,Hospital de Bonsucesso - CPOR,2026-11-28T14:29:42Z
+902437,brt,90,8nd5,1,Terminal Aroldo Melodia,6,3040BB0065U1,Baixa do Sapateiro,2026-11-28T14:30:40Z
+902437,brt,90,8nd5,1,Terminal Aroldo Melodia,7,3157BC0001U1,Maré,2026-11-28T14:35:08Z
+902438,brt,90,w3rb,0,Terminal Gentileza,1,3157BC0001U2,Maré,2026-11-28T14:27:59Z
+902438,brt,90,w3rb,0,Terminal Gentileza,2,3040BB0066U2,Baixa do Sapateiro,2026-11-28T14:33:22Z
+902438,brt,90,w3rb,0,Terminal Gentileza,3,3040BB0058U2,Hospital de Bonsucesso - CPOR,2026-11-28T14:34:36Z
+902438,brt,90,w3rb,0,Terminal Gentileza,4,3039BB0027U2,Fiocruz,2026-11-28T14:36:29Z
+902441,brt,90,w3rb,0,Terminal Gentileza,4,3039BB0027U2,Fiocruz,2026-11-28T14:24:22Z
+902441,brt,90,w3rb,0,Terminal Gentileza,5,3039BB0036U2,Benfica,2026-11-28T14:26:14Z
+902441,brt,90,w3rb,0,Terminal Gentileza,6,1010BB0124U2,Vasco da Gama,2026-11-28T14:28:22Z
+902441,brt,90,w3rb,0,Terminal Gentileza,7,1010BB0117U2,INTO,2026-11-28T14:30:20Z
+902444,brt,90,8nd5,1,Terminal Aroldo Melodia,1,1010BB0118U1,INTO,2026-11-28T14:32:46Z
+902444,brt,90,8nd5,1,Terminal Aroldo Melodia,2,1010BB0125U1,Vasco da Gama,2026-11-28T14:35:19Z
+902444,brt,90,8nd5,1,Terminal Aroldo Melodia,3,3039BB0037U1,Benfica,2026-11-28T14:37:20Z
+A72181,onibus,006,wu1v,1,Silvestre,16,1014O00074C0,"Joaquim Murtinho, 964",2026-11-28T14:23:03Z
+A72181,onibus,006,wu1v,1,Silvestre,17,1014O00096C0,Largo do Curvelo,2026-11-28T14:23:13Z
+A72181,onibus,006,wu1v,1,Silvestre,18,1014O00019C0,Santa Cristina,2026-11-28T14:23:49Z
+A72181,onibus,006,wu1v,1,Silvestre,36,1014O00087C0,Professor Mauriti Santos,2026-11-28T14:35:24Z
+A72181,onibus,006,wu1v,1,Silvestre,37,1014O00113C0,"Almirante Alexandrino, 5286",2026-11-28T14:36:04Z
+A72058,onibus,007,tdv7,1,Silvestre,20,1014O00077C0,7ª Delegacia Policial,2026-11-28T14:23:16Z
+A72169,onibus,007,6dqy,0,Central do Brasil,14,1014O00038C0,7ª Delegacia Policial,2026-11-28T14:32:01Z
+A72169,onibus,007,6dqy,0,Central do Brasil,18,1014O00005C0,"Joaquim Murtinho, 900",2026-11-28T14:36:48Z
+A72143,onibus,010,01o6,0,Circular,0,1005O00071C0,Ponto Final: Bairro de Fátima :: Nossa Senhora de Fátima,2026-11-28T14:24:46Z
+A71517,onibus,100,ffdt,0,Central,22,1005O00249S0,"BRS 1,2,3,4,5,I: Ouvidor",2026-11-28T14:23:05Z
+A71517,onibus,100,ffdt,0,Central,25,1005O00159S0,"BRS 1,2,3: Tomé de Sousa",2026-11-28T14:28:12Z
+A71559,onibus,100,hq21,1,Metrô General Osório,25,2025O00020S0,"BRS 1,2,3,I: General Osório",2026-11-28T14:25:53Z
+A48075,onibus,117,o7sz,0,Cosme Velho,8,2019O00025C0,Santuário São Judas Tadeu,2026-11-28T14:23:14Z
+A72053,onibus,117,o7sz,0,Cosme Velho,8,2019O00025C0,Santuário São Judas Tadeu,2026-11-28T14:36:11Z
+A29006,onibus,157,3tih,0,Rodoviária,56,1002O00001C0,Livramento,2026-11-28T14:24:19Z
+A29007,onibus,157,3tih,0,Rodoviária,65,ynyf,Ponto Final: Santo Cristo :: Cidade de Lima,2026-11-28T14:28:51Z
+A48002,onibus,162,68m6,0,Alto Gávea,15,2029O00025C0,Ponto Final: Alto Gávea :: Parque da Cidade,2026-11-28T14:34:20Z
+A48082,onibus,169,vb4w,0,General Osório,17,2024O00032S0,"BRS 1,3,I: Júlio de Castilhos",2026-11-28T14:31:17Z
+A48082,onibus,169,vb4w,0,General Osório,18,2025O00001S0,BRS 1: Canning,2026-11-28T14:33:17Z
+A48082,onibus,169,vb4w,0,General Osório,19,2025O00020S0,"BRS 1,2,3,I: General Osório",2026-11-28T14:34:05Z
+A71504,onibus,169,vb4w,0,General Osório,10,2024O00041S0,"BRS 1,3,I: República do Peru",2026-11-28T14:23:49Z
+A71504,onibus,169,vb4w,0,General Osório,14,2024O00030S0,"BRS 1,3,I: Barão de Ipanema",2026-11-28T14:29:13Z
+A71504,onibus,169,vb4w,0,General Osório,16,2024O00045S0,"BRS 1,3,I: Sousa Lima",2026-11-28T14:32:44Z
+A48037,onibus,202,bvj2,0,Castelo,19,1005O00376S2,"BRS 1,4: Passos",2026-11-28T14:23:47Z
+A48064,onibus,202,bvj2,0,Castelo,11,1014O00093C0,Padre Miguelinho,2026-11-28T14:26:10Z
+A48151,onibus,202,bvj2,0,Castelo,27,1005O00262C0,Ponto Regulador: Castelo :: Linhas Área Central,2026-11-28T14:30:33Z
+D87779,onibus,2336,83td,0,Castelo,36,2032O00028C0,Estação Barão de Mauá :: Pista Central,2026-11-28T14:36:17Z
+D87779,onibus,2336,83td,0,Castelo,37,1008O00022S0,"BRS 1,2,3,4,5,I: Cidade Nova",2026-11-28T14:37:33Z
+D87833,onibus,2336,83td,0,Castelo,2,5144O00048C9,Santa Branca,2026-11-28T14:30:39Z
+D87833,onibus,2336,83td,0,Castelo,3,5144O00049C9,Areinhas,2026-11-28T14:34:02Z
+D87833,onibus,2336,83td,0,Castelo,4,5144O00050C9,Emaús,2026-11-28T14:35:50Z
+B71046,onibus,238,8u77,0,Castelo,75,1005O00214C0,Henrique Valadares,2026-11-28T14:34:24Z
+B25512,onibus,249,w0m5,0,Carioca,3,3069O00023C0,Joaquim Soares,2026-11-28T14:21:25Z
+B25512,onibus,249,w0m5,0,Carioca,4,3069O00024C0,Botelho,2026-11-28T14:22:09Z
+B25544,onibus,249,w0m5,0,Carioca,20,3063O00032C2,Barão de São Borja,2026-11-28T14:21:30Z
+B25544,onibus,249,w0m5,0,Carioca,21,3063O00033C2,José Veríssimo,2026-11-28T14:22:48Z
+B25554,onibus,249,w0m5,0,Carioca,26,3062O00003S1,"BRS 3,4,5,6: Padre Roma",2026-11-28T14:23:41Z
+B25554,onibus,249,w0m5,0,Carioca,31,3060O00001S0,"BRS 3,4,5,6: Alzira Valdetaro",2026-11-28T14:27:53Z
+B25558,onibus,249,jk1l,1,Água Santa,48,3069O00057C9,Amorim,2026-11-28T14:36:46Z
+B32700,onibus,265,yq9b,0,Castelo,85,1005O00239C0,Igreja de Santa Luzia,2026-11-28T14:23:38Z
+C27123,onibus,265,yq9b,0,Castelo,38,3071O00005C2,João Ribeiro,2026-11-28T14:33:33Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,88,4128O00001C0,Condomínio Barra Sul,2026-11-28T14:22:59Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,89,4128O00002C0,Pedra de Itaúna,2026-11-28T14:23:36Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,90,4128O00003C0,Luiz Aranha,2026-11-28T14:24:09Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,91,4128O00005C0,Estação Golfe Olímpico,2026-11-28T14:24:41Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,92,4128O00006C0,Riomar,2026-11-28T14:25:25Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,93,4128O00007C0,João Saldanha,2026-11-28T14:26:47Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,94,4128O00008C0,Vogue Square,2026-11-28T14:27:30Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,95,4128O00010C0,Hélio Pellegrino,2026-11-28T14:28:00Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,96,4128O00011C0,Estação Américas Park,2026-11-28T14:28:24Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,97,4128O00012C0,RioDesign Barra,2026-11-28T14:29:00Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,98,4128O00013C0,Novo Leblon,2026-11-28T14:30:04Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,99,4128O00015C0,Estação Bosque da Barra,2026-11-28T14:31:21Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,100,4128O00016C0,Raymundo Magalhães Jr.,2026-11-28T14:31:55Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,101,4128O00018C0,BarraShopping,2026-11-28T14:34:31Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,102,4128O00020C0,Estação Parque das Rosas,2026-11-28T14:35:57Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,103,4128O00021C0,Parque das Rosas,2026-11-28T14:36:26Z
+D86758,onibus,2803,kq0s,0,Barra da Tijuca,104,4128O00023C0,Jornalista Ricardo Marinho,2026-11-28T14:37:22Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,37,5144O00132C0,Geraldo,2026-11-28T14:24:20Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,38,5144O00134C0,Coriolano,2026-11-28T14:24:46Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,39,5144O00417C0,ParkShopping Campo Grande,2026-11-28T14:25:49Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,40,5144O00634C9,Aguinaldo dos Santos,2026-11-28T14:26:27Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,41,5144O00138C0,Escola Municipal Raymundo Corrêa,2026-11-28T14:26:41Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,42,5144O00139C9,Mato Alto,2026-11-28T14:26:54Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,43,5144O00140C9,Campo Formoso,2026-11-28T14:27:21Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,44,5144O00199C0,Vila Jurari,2026-11-28T14:28:31Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,46,5144O00470C0,Daniel Santos,2026-11-28T14:29:58Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,47,5144O00471C0,Mato Alto,2026-11-28T14:30:18Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,48,5144O00472C0,Clínica da Família Agenor de Miranda Araújo Neto,2026-11-28T14:30:41Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,49,5151O00001C9,Escola Municipal Jonatas Serrano,2026-11-28T14:31:47Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,50,5151O00126C9,Areal,2026-11-28T14:32:14Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,51,5151O00127C0,General Pessoa Cavalcanti,2026-11-28T14:32:50Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,52,5151O00128C9,Granja Avícola Pastoril,2026-11-28T14:33:21Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,53,5151O00065C9,Treze de Julho,2026-11-28T14:33:56Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,54,5151O00063C9,Aterrado do Rio,2026-11-28T14:34:23Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,55,5151O00129C9,Morro Cavado,2026-11-28T14:34:47Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,56,5151O00131C9,Anastácio,2026-11-28T14:35:36Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,57,5151O00132C9,Agostinho de Castro,2026-11-28T14:36:37Z
+D86762,onibus,2803,kq0s,0,Barra da Tijuca,58,5151O00133C0,Julia Mota,2026-11-28T14:37:20Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,4,5141O00005C9,Quiabo,2026-11-28T14:23:28Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,5,5141O00006C9,Quafá,2026-11-28T14:23:58Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,6,5141O00069C0,Brasil,2026-11-28T14:24:47Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,7,5141O00070C0,Kennedy,2026-11-28T14:25:02Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,8,5141O00071C0,João Vieira,2026-11-28T14:25:20Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,9,5143O00019C0,Quafá,2026-11-28T14:26:15Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,10,5143O00020C0,Alexandre Amaral,2026-11-28T14:27:37Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,11,5143O00022C0,Teixeira Campos,2026-11-28T14:29:04Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,12,5143O00023C0,Itaquê,2026-11-28T14:29:36Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,13,5143O00024C0,Ivan Pessoa,2026-11-28T14:29:54Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,14,5143O00026C0,Arceburgo,2026-11-28T14:31:08Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,15,5144O00157C0,Doutor Juvenal Murtinho,2026-11-28T14:33:48Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,16,5144O00158C0,Clínica da Família Maria José Papera de Azevedo,2026-11-28T14:34:13Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,17,5144O00159C0,Alemanha,2026-11-28T14:34:32Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,18,5144O00160C0,Maria do Carmo Castro,2026-11-28T14:34:58Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,19,5144O00161C0,Campina Grande,2026-11-28T14:35:38Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,20,5144O00163C0,Carlos Delgado de Carvalho,2026-11-28T14:36:23Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,21,5144O00164C0,Paulo Sérgio,2026-11-28T14:36:37Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,22,5144O00165C0,Escola Municipal Visconde do Rio Branco,2026-11-28T14:36:59Z
+D86765,onibus,2803,kq0s,0,Barra da Tijuca,23,5144O00166C0,Alves Pinheiro,2026-11-28T14:37:16Z
+B32574,onibus,298,u3rq,0,Castelo,58,3065O00004C0,Estevão Silva,2026-11-28T14:23:07Z
+C50139,onibus,301,3lx5,0,Terminal Alvorada,5,2032O00008S9,"BRS 1,2,3,4,5,6,I: Matoso",2026-11-28T14:30:41Z
+C50139,onibus,301,3lx5,0,Terminal Alvorada,11,2033O00042S9,"BRS 1,2,5,6,7,I: Conselheiro Zenha",2026-11-28T14:37:41Z
+C50144,onibus,301,3lx5,0,Terminal Alvorada,29,2034O00012C0,Doutor Catrambi,2026-11-28T14:26:15Z
+C50144,onibus,301,3lx5,0,Terminal Alvorada,36,2034O00018C0,Curva do Violão,2026-11-28T14:33:07Z
+C50147,onibus,301,3lx5,0,Terminal Alvorada,52,4127O00066C0,"Furnas, 3800",2026-11-28T14:30:49Z
+C50152,onibus,301,3lx5,0,Terminal Alvorada,70,4128O00091C0,VillageMall,2026-11-28T14:23:53Z
+C47618,onibus,306,mvvp,0,Castelo,47,4115O00160C2,Urubus,2026-11-28T14:17:32Z
+C47618,onibus,306,mvvp,0,Castelo,48,3062O00026C2,Cotia,2026-11-28T14:18:55Z
+C47618,onibus,306,mvvp,0,Castelo,49,3062O00002C0,Dona Francisca,2026-11-28T14:19:35Z
+C47618,onibus,306,mvvp,0,Castelo,50,3061O00045C2,Barro Preto,2026-11-28T14:20:05Z
+C47618,onibus,306,mvvp,0,Castelo,51,3061O00037C2,Encontro,2026-11-28T14:21:36Z
+C47618,onibus,306,mvvp,0,Castelo,52,2038O00073C0,Marechal Jofre,2026-11-28T14:22:37Z
+C47618,onibus,306,mvvp,0,Castelo,53,2038O00074C0,Barão do Bom Retiro,2026-11-28T14:22:51Z
+C47618,onibus,306,mvvp,0,Castelo,54,2038O00095C0,Praça Malvino Reis,2026-11-28T14:23:02Z
+B58058,onibus,313,rp0h,0,Praça Tiradentes,53,1008O00005S0,"BRS 4,5: Praça Onze",2026-11-28T14:21:42Z
+B58058,onibus,313,rp0h,0,Praça Tiradentes,54,1008O00019S0,"BRS 1,4,I: Praça Onze",2026-11-28T14:22:07Z
+B58088,onibus,313,rp0h,0,Praça Tiradentes,19,3041O00054C0,Doutor Noguchi,2026-11-28T14:20:57Z
+B58088,onibus,313,rp0h,0,Praça Tiradentes,20,3040O00010C0,Piumbi,2026-11-28T14:21:27Z
+B58088,onibus,313,rp0h,0,Praça Tiradentes,21,3040O00011C0,Democráticos,2026-11-28T14:22:27Z
+B58088,onibus,313,rp0h,0,Praça Tiradentes,25,3050O00012C1,Colégio Santa Mônica,2026-11-28T14:26:53Z
+B28503,onibus,321,23wj,0,Castelo,19,3103O00022C0,Jorge Veiga,2026-11-28T14:25:45Z
+B28551,onibus,321,23wj,0,Castelo,51,1005O00239C0,Igreja de Santa Luzia,2026-11-28T14:34:50Z
+B28567,onibus,321,23wj,0,Castelo,4,3097OY0019C9,Praça Engenheiro Gabriel de Novaes,2026-11-28T14:29:28Z
+B28567,onibus,321,23wj,0,Castelo,5,3097OY0012C9,Governador Martim de Sá,2026-11-28T14:29:58Z
+B28567,onibus,321,23wj,0,Castelo,6,3097OY0013C9,Lélio de Souza,2026-11-28T14:30:44Z
+B28567,onibus,321,23wj,0,Castelo,10,3101O00028C0,Professor Hilarião da Rocha,2026-11-28T14:35:18Z
+B28570,onibus,321,23wj,0,Castelo,32,3105O00003C0,Edson Abdalla Saad,2026-11-28T14:27:04Z
+B28576,onibus,324,pp88,0,Candelária,0,3091O00010P0,Terminal da Ribeira :: Plataforma B,2026-11-28T14:21:41Z
+B28620,onibus,324,pp88,0,Candelária,47,1158O00010C0,Santo Antônio,2026-11-28T14:23:32Z
+B28620,onibus,324,pp88,0,Candelária,57,1005O00025S0,"BRS 3,4: Central",2026-11-28T14:33:59Z
+B32598,onibus,342,vb1g,0,Castelo,65,1005O00034S9,Debret,2026-11-28T14:23:56Z
+C30008,onibus,343,nyir,0,Candelária,66,1008O00005S0,"BRS 4,5: Praça Onze",2026-11-28T14:23:36Z
+C30242,onibus,343,nyir,0,Candelária,60,tsbj,Aires Pinto,2026-11-28T14:37:22Z
+C47494,onibus,348,1v5q,0,Candelária,36,tsbj,Aires Pinto,2026-11-28T14:23:27Z
+C47494,onibus,348,1v5q,0,Candelária,37,1010O00047C0,Monsenhor Manuel Gomes,2026-11-28T14:24:10Z
+C47569,onibus,353,wg7g,0,Terminal Gentileza,97,2035O00079C0,Sergipe,2026-11-28T14:23:30Z
+C47685,onibus,353,wg7g,0,Terminal Gentileza,17,4121O00043C0,Ana Silva,2026-11-28T14:22:51Z
+B27063,onibus,355,h1hq,0,Praça Tiradentes,58,3040O00015C0,Linha Amarela - Saída 9,2026-11-28T14:24:23Z
+B27063,onibus,355,h1hq,0,Praça Tiradentes,60,3039O00038C0,Refinaria de Manguinhos,2026-11-28T14:26:56Z
+B27063,onibus,355,h1hq,0,Praça Tiradentes,61,3039O00009C0,Parque Vitória,2026-11-28T14:27:09Z
+B27063,onibus,355,h1hq,0,Praça Tiradentes,62,1158O00001C0,Bela,2026-11-28T14:28:07Z
+B27063,onibus,355,h1hq,0,Praça Tiradentes,63,1010O00037C0,Igrejinha,2026-11-28T14:30:53Z
+B11555,onibus,363,wf1d,0,Candelária,25,3082O00023C0,Iguaiba,2026-11-28T14:24:21Z
+B11555,onibus,363,wf1d,0,Candelária,33,3069O00050C0,Almeida Nogueira,2026-11-28T14:28:53Z
+B11556,onibus,363,wf1d,0,Candelária,77,2035O00059C0,Estação São Cristóvão :: Sul,2026-11-28T14:28:33Z
+B11557,onibus,363,wf1d,0,Candelária,9,4124O00060C0,Anália Franco,2026-11-28T14:23:10Z
+B11557,onibus,363,wf1d,0,Candelária,13,4125O00027C0,Praça do Valqueire,2026-11-28T14:28:16Z
+B11557,onibus,363,wf1d,0,Candelária,14,3089O00011C0,Crisântemos,2026-11-28T14:28:43Z
+B11591,onibus,363,wf1d,0,Candelária,8,4125O00038C0,Praça das Mães,2026-11-28T14:36:33Z
+B11593,onibus,363,wf1d,0,Candelária,51,3063O00077C2,Miracema,2026-11-28T14:26:15Z
+B11593,onibus,363,wf1d,0,Candelária,55,3061O00024S0,"BRS 3,4,5,6: Maria Antônia",2026-11-28T14:28:50Z
+C47593,onibus,368,7dpo,0,Candelária,80,2035O00002S0,"BRS 5,6: Santa Luíza",2026-11-28T14:27:18Z
+C47593,onibus,368,7dpo,0,Candelária,86,2032O00021C0,Praça da Bandeira :: Pista Central,2026-11-28T14:33:15Z
+C51535,onibus,371,n2a4,0,Praça da República,74,1005O00232S0,"BRS 1,2,5: Praça da República II",2026-11-28T14:22:55Z
+C51535,onibus,371,n2a4,0,Praça da República,75,1005O00234C0,"Ponto Final: Praça da República :: Linhas 371, 383, SN624 e SV391",2026-11-28T14:23:17Z
+C51542,onibus,371,n2a4,0,Praça da República,66,2032O00028C0,Estação Barão de Mauá :: Pista Central,2026-11-28T14:23:30Z
+C51542,onibus,371,n2a4,0,Praça da República,74,1005O00232S0,"BRS 1,2,5: Praça da República II",2026-11-28T14:34:52Z
+C51543,onibus,371,n2a4,0,Praça da República,74,1005O00232S0,"BRS 1,2,5: Praça da República II",2026-11-28T14:26:25Z
+C51569,onibus,371,n2a4,0,Praça da República,23,3079O00040C2,Manuel Murtinho,2026-11-28T14:23:10Z
+C51569,onibus,371,n2a4,0,Praça da República,24,3079O00042C2,Lima Barreto,2026-11-28T14:24:23Z
+C51569,onibus,371,n2a4,0,Praça da República,25,3069O00057C2,Souza Cerqueira,2026-11-28T14:26:03Z
+C51569,onibus,371,n2a4,0,Praça da República,26,3069O00058C2,Bernardino de Campos,2026-11-28T14:27:29Z
+C51569,onibus,371,n2a4,0,Praça da República,28,3070O00001C2,Carlos de Oliveira,2026-11-28T14:30:17Z
+C51569,onibus,371,n2a4,0,Praça da República,30,3071O00004C2,Francisca Vidal,2026-11-28T14:31:20Z
+C51569,onibus,371,n2a4,0,Praça da República,32,3071O00006C2,Mário Carpenter,2026-11-28T14:33:25Z
+C51569,onibus,371,n2a4,0,Praça da República,33,3066O00003C2,Henrique de Holanda Amado,2026-11-28T14:34:27Z
+C51569,onibus,371,n2a4,0,Praça da República,34,3064O00002C0,Gonzaga de Campos,2026-11-28T14:37:36Z
+C51574,onibus,371,n2a4,0,Praça da República,72,1005O00197C0,"BRS 2,3,5,I: Luis de Camões",2026-11-28T14:23:48Z
+B32741,onibus,384,oyun,0,Passeio,37,5134O00002C0,Conjunto Habitacional Presidente Getúlio Vargas,2026-11-28T14:28:57Z
+B32741,onibus,384,oyun,0,Passeio,43,3106O00011C9,Leocádio Figueiredo,2026-11-28T14:35:13Z
+B32513,onibus,399,42sa,1,Pavuna,82,3114O00019C0,Vila Rio do Pau,2026-11-28T14:23:06Z
+B32513,onibus,399,42sa,1,Pavuna,87,3114O00069C0,Honório Hermeto,2026-11-28T14:27:27Z
+B32604,onibus,399,5fzx,0,Passeio,88,1005O00258C0,CAIXA Cultural - BNDES,2026-11-28T14:22:53Z
+B32604,onibus,399,5fzx,0,Passeio,89,1005O00259C0,Catedral Metropolitana,2026-11-28T14:22:59Z
+A72046,onibus,422,n6im,0,Cosme Velho,65,2019O00026C0,Pires de Almeida,2026-11-28T14:23:21Z
+A72046,onibus,422,n6im,0,Cosme Velho,66,2019O00027C0,Marechal Pires Ferreira,2026-11-28T14:23:51Z
+A72056,onibus,422,4e7e,1,Grajaú,75,3062O00020C0,Dona Romana,2026-11-28T14:29:35Z
+A72068,onibus,422,n6im,0,Cosme Velho,54,2018O00029C0,Bento Lisboa,2026-11-28T14:31:08Z
+A72098,onibus,422,n6im,0,Cosme Velho,32,2033O00022S0,"BRS 2,3,4: Moraes e Silva",2026-11-28T14:17:09Z
+A72098,onibus,422,n6im,0,Cosme Velho,33,2033O00244S2,"BRS 2,3,4: Almirante Cóchrane",2026-11-28T14:18:43Z
+A72098,onibus,422,n6im,0,Cosme Velho,34,2033O00045S0,"BRS 1,2,3,6,I: Pereira de Siqueira",2026-11-28T14:19:21Z
+A72098,onibus,422,n6im,0,Cosme Velho,35,2033O00237C0,Heitor Beltrão,2026-11-28T14:20:53Z
+A72098,onibus,422,n6im,0,Cosme Velho,36,2033O00239C0,Campos Sales,2026-11-28T14:22:04Z
+A72098,onibus,422,n6im,0,Cosme Velho,37,2032O00018C0,Barão de Iguatemi,2026-11-28T14:22:41Z
+A72194,onibus,422,n6im,0,Cosme Velho,44,1005O00193S9,"BRS 1,2: Alfândega",2026-11-28T14:21:40Z
+A72194,onibus,422,n6im,0,Cosme Velho,45,1005O00194S9,"BRS 1,2: Sete de Setembro",2026-11-28T14:22:49Z
+A72194,onibus,422,n6im,0,Cosme Velho,51,2016O00051C9,Praça Edson Cortes :: Pista Central,2026-11-28T14:27:45Z
+A72194,onibus,422,n6im,0,Cosme Velho,58,2018O00033C0,Largo do Machado (Linhas via Rua das Laranjeiras),2026-11-28T14:33:06Z
+A48116,onibus,453,zr3e,0,Metrô Siqueira Campos,53,2024O00105C0,Metrô Siqueira Campos,2026-11-28T14:23:17Z
+A48116,onibus,453,zr3e,0,Metrô Siqueira Campos,53,2024O00105C0,Metrô Siqueira Campos,2026-11-28T14:31:19Z
+A48116,onibus,453,zr3e,0,Metrô Siqueira Campos,54,2024O00106C0,Tenente Marones de Gusmão,2026-11-28T14:31:20Z
+A48116,onibus,453,zr3e,0,Metrô Siqueira Campos,55,2024O00107C0,Figueiredo Magalhães,2026-11-28T14:31:36Z
+A48116,onibus,453,zr3e,0,Metrô Siqueira Campos,53,2024O00105C0,Metrô Siqueira Campos,2026-11-28T14:31:50Z
+A48116,onibus,453,zr3e,0,Metrô Siqueira Campos,54,2024O00106C0,Tenente Marones de Gusmão,2026-11-28T14:31:55Z
+A48116,onibus,453,zr3e,0,Metrô Siqueira Campos,55,2024O00107C0,Figueiredo Magalhães,2026-11-28T14:32:01Z
+A50082,onibus,453,zr3e,0,Metrô Siqueira Campos,51,2024O00042S0,BRS 2: Figueiredo Magalhães,2026-11-28T14:36:58Z
+A50189,onibus,453,zr3e,0,Metrô Siqueira Campos,1,2036O00001S9,"BRS 2,6,7: José Vicente",2026-11-28T14:35:35Z
+A50189,onibus,453,zr3e,0,Metrô Siqueira Campos,2,2036O00002S9,"BRS 2,6,7: Viana Drummond",2026-11-28T14:36:42Z
+B71068,onibus,455,hsso,0,Copacabana,18,2035O00043S0,"BRS 3,4,I: Mará",2026-11-28T14:26:13Z
+B71068,onibus,455,hsso,0,Copacabana,20,2035O00041S0,"BRS 2,3,4: Jaceguai",2026-11-28T14:30:00Z
+B71068,onibus,455,hsso,0,Copacabana,21,2033O00022S0,"BRS 2,3,4: Moraes e Silva",2026-11-28T14:32:56Z
+B71068,onibus,455,hsso,0,Copacabana,22,2033O00244S2,"BRS 2,3,4: Almirante Cóchrane",2026-11-28T14:34:32Z
+B71068,onibus,455,hsso,0,Copacabana,23,2033O00045S0,"BRS 1,2,3,6,I: Pereira de Siqueira",2026-11-28T14:35:59Z
+B71074,onibus,455,hsso,0,Copacabana,46,2024O00026S0,"BRS 1,2,3,I: Duvivier",2026-11-28T14:21:27Z
+B71074,onibus,455,hsso,0,Copacabana,47,2024O00041S0,"BRS 1,3,I: República do Peru",2026-11-28T14:22:43Z
+B71015,onibus,456,O0456AAA0AIDU01,0,Copacabana,51,2024O00043S0,"BRS 1,3,I: Raimundo Corrêa",2026-11-28T14:23:01Z
+B71015,onibus,456,O0456AAA0AIDU01,0,Copacabana,52,2024O00030S0,"BRS 1,3,I: Barão de Ipanema",2026-11-28T14:24:28Z
+B71015,onibus,456,O0456AAA0AIDU01,0,Copacabana,53,2024O00093S0,"BRS 1,3,I: Xavier da Silveira",2026-11-28T14:24:59Z
+B71015,onibus,456,O0456AAA0AIDU01,0,Copacabana,54,2024O00045S0,"BRS 1,3,I: Sousa Lima",2026-11-28T14:26:02Z
+B71015,onibus,456,O0456AAA0AIDU01,0,Copacabana,55,2024O00032S0,"BRS 1,3,I: Júlio de Castilhos",2026-11-28T14:27:57Z
+B71062,onibus,456,O0456AAA0AIDU01,0,Copacabana,38,1006O00015C0,Itapiru,2026-11-28T14:22:44Z
+A29010,onibus,457,wqyu,0,Copacabana,61,2024O00045S0,"BRS 1,3,I: Sousa Lima",2026-11-28T14:23:58Z
+B32529,onibus,457,wqyu,0,Copacabana,60,2024O00093S0,"BRS 1,3,I: Xavier da Silveira",2026-11-28T14:22:57Z
+B32529,onibus,457,wqyu,0,Copacabana,61,2024O00045S0,"BRS 1,3,I: Sousa Lima",2026-11-28T14:23:32Z
+B32529,onibus,457,wqyu,0,Copacabana,63,2024O00033C0,Ponto Final: Copacabana :: Linhas: 455 e 456,2026-11-28T14:26:18Z
+B71043,onibus,457,wqyu,0,Copacabana,46,2017O00053C0,Fluminense Football Club,2026-11-28T14:23:00Z
+B71043,onibus,457,wqyu,0,Copacabana,53,2020O00132C0,Shopping RioSul,2026-11-28T14:31:46Z
+B71043,onibus,457,wqyu,0,Copacabana,55,2024O00041S0,"BRS 1,3,I: República do Peru",2026-11-28T14:35:24Z
+B71043,onibus,457,wqyu,0,Copacabana,56,2024O00028S0,"BRS 1,3,I: Hilário de Gouveia",2026-11-28T14:35:43Z
+B71078,onibus,457,wqyu,0,Copacabana,32,wdbf,"BRS 3,4,5,6: Senador Jaguaribe",2026-11-28T14:21:36Z
+B71078,onibus,457,wqyu,0,Copacabana,33,3057O00005S0,"BRS 3,4,5,6: Souza Dantas",2026-11-28T14:22:02Z
+A29041,onibus,472,1lr2,0,Leme,57,2023O00017C0,Martim Afonso,2026-11-28T14:23:24Z
+A29182,onibus,472,1lr2,0,Leme,57,2023O00017C0,Martim Afonso,2026-11-28T14:33:33Z
+A29163,onibus,474,fpsr,0,Copacabana,9,1012O00039C0,Itapoã,2026-11-28T14:23:27Z
+A29163,onibus,474,fpsr,0,Copacabana,10,1012O00035C9,Abdon Milanez,2026-11-28T14:24:05Z
+A29163,onibus,474,fpsr,0,Copacabana,11,1012O00036C9,Largo do Pedregulho,2026-11-28T14:24:48Z
+A29163,onibus,474,fpsr,0,Copacabana,12,1011O00012C9,Chantecler,2026-11-28T14:25:36Z
+A29163,onibus,474,fpsr,0,Copacabana,13,1010O00066C0,Desembargador Frederico Sussekind,2026-11-28T14:26:08Z
+A29163,onibus,474,fpsr,0,Copacabana,14,1010O00067C9,São Luiz Gonzaga,2026-11-28T14:26:35Z
+A29163,onibus,474,fpsr,0,Copacabana,15,1010O00068C9,Emancipação,2026-11-28T14:27:04Z
+A29163,onibus,474,fpsr,0,Copacabana,16,1010O00070C9,Largo da Cancela,2026-11-28T14:28:40Z
+A29163,onibus,474,fpsr,0,Copacabana,17,1010O00110C0,Avenida do Exército :: Sentido Zona Sul,2026-11-28T14:29:30Z
+A29163,onibus,474,fpsr,0,Copacabana,18,1010O00057C0,Centro de Tradições Nordestinas - Acesso Luiz Gonzaga,2026-11-28T14:31:15Z
+A29163,onibus,474,fpsr,0,Copacabana,19,1010O00071C0,São Cristóvão,2026-11-28T14:32:54Z
+A29163,onibus,474,fpsr,0,Copacabana,20,1010O00075C0,Fonseca Teles,2026-11-28T14:33:27Z
+A29163,onibus,474,fpsr,0,Copacabana,21,1010O00079C0,Figueira de Melo,2026-11-28T14:36:15Z
+A29163,onibus,474,fpsr,0,Copacabana,22,1010O00080C0,Gotemburgo,2026-11-28T14:37:25Z
+A29057,onibus,475,60xl,0,Circular,26,2035O00078C0,Estação São Cristóvão :: Sul,2026-11-28T14:34:30Z
+A29057,onibus,475,60xl,0,Circular,27,2035O00049C0,Ponto Final: São Cristovão :: Linhas 460 e 461,2026-11-28T14:34:47Z
+B31010,onibus,485,yyzu,0,General Osório,42,2025O00012S0,"BRS 3,I: Apollo Onze",2026-11-28T14:31:40Z
+B31010,onibus,485,yyzu,0,General Osório,43,2025O00020S0,"BRS 1,2,3,I: General Osório",2026-11-28T14:32:09Z
+A72060,onibus,507,b119,0,Largo do Machado,1,2019O00014C0,"Almirante Alexandrino, 5272",2026-11-28T14:34:49Z
+A72060,onibus,507,b119,0,Largo do Machado,2,1014O00114C0,Professor Mauriti Santos,2026-11-28T14:35:35Z
+A72060,onibus,507,b119,0,Largo do Machado,3,1014O00054C0,Dom Joaquim Mamede,2026-11-28T14:36:56Z
+A72107,onibus,507,b119,0,Largo do Machado,8,1014O00058C0,Doutor Júlio Otoni,2026-11-28T14:24:06Z
+A72107,onibus,507,b119,0,Largo do Machado,11,2017O00005C0,Consulado do Sri Lanka,2026-11-28T14:31:27Z
+A72107,onibus,507,b119,0,Largo do Machado,12,20dz,Laranjeiras,2026-11-28T14:33:03Z
+A72107,onibus,507,b119,0,Largo do Machado,13,2017O00043C0,Soares Cabral,2026-11-28T14:35:27Z
+A72163,onibus,507,b119,0,Largo do Machado,14,2017O00048C0,Senador Corrêa,2026-11-28T14:23:45Z
+A48018,onibus,539,ckvb,0,Leme,41,2024O00035C2,BRS 2: Sá Ferreira,2026-11-28T14:29:28Z
+A48018,onibus,539,ckvb,0,Leme,43,2024O00097S0,BRS 2: Barão de Ipanema,2026-11-28T14:32:12Z
+A71619,onibus,539,ckvb,0,Leme,10,2154O00020C0,Dois,2026-11-28T14:31:18Z
+A71627,onibus,539,9ftt,1,Rocinha,50,2031O00003C0,Povina Cavalcanti,2026-11-28T14:37:14Z
+A71627,onibus,539,9ftt,1,Rocinha,51,2031O00004C0,Ponto Final: São Conrado :: Avenida Prefeito Mendes de Moraes,2026-11-28T14:37:37Z
+A71629,onibus,539,ckvb,0,Leme,43,2024O00097S0,BRS 2: Barão de Ipanema,2026-11-28T14:23:25Z
+A71629,onibus,539,ckvb,0,Leme,44,2024O00009S0,BRS 2: Raimundo Corrêa,2026-11-28T14:24:24Z
+A71629,onibus,539,ckvb,0,Leme,45,2024O00037S0,BRS 2: Figueiredo Magalhães,2026-11-28T14:25:34Z
+A71629,onibus,539,ckvb,0,Leme,46,2024O00016S0,BRS 2: Hilário de Gouveia,2026-11-28T14:27:52Z
+A71629,onibus,539,ckvb,0,Leme,47,2024O00004S0,BRS 2: República do Peru,2026-11-28T14:28:43Z
+A71629,onibus,539,ckvb,0,Leme,48,2024O00039S0,BRS 2: Rodolfo Dantas,2026-11-28T14:30:00Z
+A71629,onibus,539,ckvb,0,Leme,49,2024O00119C0,Atlântica,2026-11-28T14:33:01Z
+A71629,onibus,539,ckvb,0,Leme,50,2024O00109C0,Princesa Isabel,2026-11-28T14:34:04Z
+A71629,onibus,539,ckvb,0,Leme,51,2023O00015C0,Anchieta,2026-11-28T14:34:42Z
+A71629,onibus,539,ckvb,0,Leme,52,2023O00016C0,Aurelino Leal,2026-11-28T14:35:18Z
+A71629,onibus,539,ckvb,0,Leme,53,2023O00017C0,Martim Afonso,2026-11-28T14:35:45Z
+A71629,onibus,539,ckvb,0,Leme,54,2023O00020C0,Ponto Final: Leme (Praça Almirante Julio de Noronha),2026-11-28T14:36:39Z
+C30090,onibus,550,ozzj,0,Gávea,58,2031O00001C0,Praça de São Conrado,2026-11-28T14:34:04Z
+C30191,onibus,550,ozzj,0,Gávea,61,2031O00008C0,Almirante Álvaro Alberto,2026-11-28T14:23:06Z
+C30192,onibus,550,ozzj,0,Gávea,24,atod,Rio das Pedras Shopping,2026-11-28T14:32:16Z
+C30192,onibus,550,ozzj,0,Gávea,25,4115O00146C0,Escola Municipal Claudio Besserman Vianna,2026-11-28T14:33:33Z
+C30343,onibus,550,iu4f,1,Cidade de Deus,65,4118O00007C0,UPA Cuidade de Deus,2026-11-28T14:34:46Z
+C30362,onibus,550,ozzj,0,Gávea,15,4116O00029C0,José Eulálio,2026-11-28T14:13:53Z
+C30362,onibus,550,ozzj,0,Gávea,16,4116O00030C0,Galiléia,2026-11-28T14:15:16Z
+C30362,onibus,550,ozzj,0,Gávea,17,4116O00036C0,ParkJacarepaguá,2026-11-28T14:16:09Z
+C30362,onibus,550,ozzj,0,Gávea,18,4116O00025C0,Cândido Mota Filho,2026-11-28T14:16:30Z
+C30362,onibus,550,ozzj,0,Gávea,19,4116O00026C0,Lagoa Santa,2026-11-28T14:16:56Z
+C30362,onibus,550,ozzj,0,Gávea,20,4116O00027C0,Jardim Clarice,2026-11-28T14:17:34Z
+C30365,onibus,550,ozzj,0,Gávea,4,4118O00011C0,Condomínio Village das Figueiras,2026-11-28T14:22:46Z
+C47713,onibus,552,q4sb,0,Rio Sul,61,2020O00099C0,Engenheiro Bernardo Saião,2026-11-28T14:32:17Z
+C47469,onibus,553,fl98,0,Rio Sul,32,4128O00016C0,Raymundo Magalhães Jr.,2026-11-28T14:29:25Z
+C47692,onibus,553,fl98,0,Rio Sul,64,2025O00029C0,Maria Quitéria,2026-11-28T14:22:14Z
+C47506,onibus,554,c3ay,0,Rio Sul,20,4131O00079C0,Escola de Equitação Haras Pégasus,2026-11-28T14:20:02Z
+C47510,onibus,554,c3ay,0,Rio Sul,114,2020O00099C0,Engenheiro Bernardo Saião,2026-11-28T14:34:34Z
+C47510,onibus,554,c3ay,0,Rio Sul,115,bdmz,Ponto Final: Rio Sul :: Linha 554,2026-11-28T14:35:13Z
+C30042,onibus,565,ooka,0,Gávea,53,2026O00053C0,Ponto Final: Gávea :: Linhas para Zona Oeste,2026-11-28T14:23:30Z
+C47768,onibus,600,v5ag,0,Saens Peña,16,4122O00300P1,Terminal Bandeira Brasil (Taquara) :: Plat. Leste,2026-11-28T14:22:53Z
+A50083,onibus,603,au9u,0,Metrô Saens Peña,4,r9y3,Embaixador Ramon Carcano,2026-11-28T14:23:26Z
+A50083,onibus,603,au9u,0,Metrô Saens Peña,5,2033O00252C0,Livreiro Francisco Alves,2026-11-28T14:23:48Z
+C47574,onibus,607,0tap,1,Cascadura,78,3082O00057C0,Estação Cascadura :: Sul,2026-11-28T14:37:08Z
+C47723,onibus,614,ewfe,1,Metrô Del Castilho,8,3053O00023C0,Clínica da Família Sergio Nicolau Amin,2026-11-28T14:23:22Z
+B58017,onibus,621,or3g,0,Circular,99,3040O00009C0,Uranos,2026-11-28T14:25:43Z
+B58017,onibus,621,or3g,0,Circular,101,3040O00051C1,Álvaro do Cabo,2026-11-28T14:27:28Z
+B58017,onibus,621,or3g,0,Circular,104,3156O00006C0,Jehovan Costa,2026-11-28T14:29:55Z
+B58017,onibus,621,or3g,0,Circular,106,3156O00013C0,Vila Olímpica do Itararé,2026-11-28T14:34:07Z
+B58017,onibus,621,or3g,0,Circular,107,3041O00067C0,Itararé,2026-11-28T14:34:39Z
+B58017,onibus,621,or3g,0,Circular,109,3041O00056C2,Diomedes Trota,2026-11-28T14:36:34Z
+B58103,onibus,621,or3g,0,Circular,47,2033O00135C0,Pinto de Figueiredo,2026-11-28T14:23:02Z
+B58103,onibus,621,or3g,0,Circular,55,2038O00068C0,Botucatu,2026-11-28T14:34:09Z
+B58114,onibus,621,or3g,0,Circular,46,2033O00122S9,"BRS 1,6: Saens Peña II",2026-11-28T14:26:58Z
+B58114,onibus,621,or3g,0,Circular,48,2mms,Antônio Basílio,2026-11-28T14:29:13Z
+B58114,onibus,621,or3g,0,Circular,49,2036O00062C0,Gonzaga Bastos,2026-11-28T14:30:05Z
+B58114,onibus,621,or3g,0,Circular,50,2037O00031C0,Agostinho Menezes,2026-11-28T14:31:27Z
+B58114,onibus,621,or3g,0,Circular,52,2037O00028C0,Ladislau Neto,2026-11-28T14:34:14Z
+B58125,onibus,621,or3g,0,Circular,108,3041O00060C0,GRES Imperatriz Leopoldinense,2026-11-28T14:25:15Z
+B58125,onibus,621,or3g,0,Circular,109,3041O00056C2,Diomedes Trota,2026-11-28T14:26:37Z
+B58125,onibus,621,or3g,0,Circular,117,3043O00037C0,Estação Penha :: Sul,2026-11-28T14:34:47Z
+B58125,onibus,621,or3g,0,Circular,118,3043O00038C0,Penha Shopping,2026-11-28T14:35:36Z
+B58217,onibus,621,or3g,0,Circular,102,3156O00010C1,Mallet,2026-11-28T14:28:00Z
+B58217,onibus,621,or3g,0,Circular,105,3156O00007C0,Arapa,2026-11-28T14:31:38Z
+B58217,onibus,621,or3g,0,Circular,106,3156O00013C0,Vila Olímpica do Itararé,2026-11-28T14:35:05Z
+B58217,onibus,621,or3g,0,Circular,108,3041O00060C0,GRES Imperatriz Leopoldinense,2026-11-28T14:36:58Z
+B58010,onibus,623,8e13,0,Saens Peña,51,2036O00092C0,Torres Homem,2026-11-28T14:24:09Z
+B58010,onibus,623,8e13,0,Saens Peña,54,2036O00004S9,"BRS 2,6,7: Barão de São Francisco 1",2026-11-28T14:28:14Z
+B58010,onibus,623,8e13,0,Saens Peña,59,2036O00094C0,Maxwell,2026-11-28T14:34:49Z
+B58033,onibus,623,8e13,0,Saens Peña,3,3043O00117C2,João de Deus,2026-11-28T14:26:35Z
+B58050,onibus,623,8e13,0,Saens Peña,40,3063O00029C0,Tenente Costa,2026-11-28T14:22:42Z
+B58050,onibus,623,8e13,0,Saens Peña,44,3063O00070C0,Estação Silva Freire :: Norte,2026-11-28T14:31:58Z
+B58050,onibus,623,8e13,0,Saens Peña,45,3063O00071C0,Marquês de Leão,2026-11-28T14:32:26Z
+B58073,onibus,623,8e13,0,Saens Peña,20,3053O00003C0,Darke de Mattos,2026-11-28T14:24:44Z
+B58073,onibus,623,8e13,0,Saens Peña,23,3053O00010C1,Van Gogh,2026-11-28T14:27:34Z
+B58073,onibus,623,8e13,0,Saens Peña,24,3053O00011C1,Gauguin,2026-11-28T14:29:05Z
+B58073,onibus,623,8e13,0,Saens Peña,25,3053O00012C1,Itamaracá,2026-11-28T14:29:27Z
+B58073,onibus,623,8e13,0,Saens Peña,27,3065O00044C1,Vasco da Gama,2026-11-28T14:33:02Z
+B58073,onibus,623,8e13,0,Saens Peña,28,3065O00046C1,Gandavo,2026-11-28T14:34:17Z
+B27006,onibus,629,pttw,0,Saens Peña,59,3054O00005C0,Paróquia São Tiago de inhaúma,2026-11-28T14:25:20Z
+B27006,onibus,629,pttw,0,Saens Peña,60,3054O00019C0,Acari,2026-11-28T14:27:00Z
+B27006,onibus,629,pttw,0,Saens Peña,61,3054O00038C0,Itaóca,2026-11-28T14:27:27Z
+B27006,onibus,629,pttw,0,Saens Peña,62,3054O00008C0,CIEP Coronel Sarmento,2026-11-28T14:27:49Z
+B27006,onibus,629,pttw,0,Saens Peña,65,3054O00010C2,Guadalajara,2026-11-28T14:31:13Z
+B27006,onibus,629,pttw,0,Saens Peña,67,3054O00011C0,Itaóca,2026-11-28T14:33:27Z
+B27006,onibus,629,pttw,0,Saens Peña,70,3053O00005C0,Francisco Medeiros,2026-11-28T14:36:59Z
+B27032,onibus,629,pttw,0,Saens Peña,94,2035O00019S0,"BRS 3,4,5,6: Professor Manoel de Abreu",2026-11-28T14:24:27Z
+B27032,onibus,629,pttw,0,Saens Peña,101,2033O00198C0,Major Ávila,2026-11-28T14:31:39Z
+B27036,onibus,629,pttw,0,Saens Peña,1,3076O00026C9,Horácio Wells,2026-11-28T14:33:15Z
+B27039,onibus,629,pttw,0,Saens Peña,32,3072O00018C1,Escola Pio XII,2026-11-28T14:22:39Z
+B27039,onibus,629,pttw,0,Saens Peña,39,3076O00129C0,Jucari,2026-11-28T14:26:18Z
+B27039,onibus,629,pttw,0,Saens Peña,45,3073O00042C0,Juramento,2026-11-28T14:33:37Z
+B27039,onibus,629,pttw,0,Saens Peña,46,3056O00030C0,Itapuca,2026-11-28T14:34:04Z
+B27043,onibus,629,pttw,0,Saens Peña,8,3076O00033C9,Conjunto Residencial Hannibal Porto,2026-11-28T14:22:41Z
+B27043,onibus,629,pttw,0,Saens Peña,9,3076O00034C9,Água Grande,2026-11-28T14:22:55Z
+B27043,onibus,629,pttw,0,Saens Peña,11,3076O00017C1,Supermercados Guanabara - Irajá,2026-11-28T14:26:21Z
+B27043,onibus,629,pttw,0,Saens Peña,14,3076O00035C9,Hannibal Porto,2026-11-28T14:30:35Z
+B27064,onibus,629,pttw,0,Saens Peña,38,3076O00073C0,Coronel Vieira,2026-11-28T14:23:14Z
+B27064,onibus,629,pttw,0,Saens Peña,42,3073O00039C0,Largo de Vicente de Carvalho,2026-11-28T14:31:37Z
+B27064,onibus,629,pttw,0,Saens Peña,44,3073O00041C0,Tupiniquins,2026-11-28T14:33:47Z
+B27064,onibus,629,pttw,0,Saens Peña,46,3056O00030C0,Itapuca,2026-11-28T14:34:41Z
+B27096,onibus,629,pttw,0,Saens Peña,20,3045O00019C0,Olímpio da Mota,2026-11-28T14:32:06Z
+B27096,onibus,629,pttw,0,Saens Peña,21,3076O00037C0,Monte Santo,2026-11-28T14:32:29Z
+B27096,onibus,629,pttw,0,Saens Peña,22,3076O00039C0,Domingos Caruzo,2026-11-28T14:33:10Z
+B27107,onibus,629,pttw,0,Saens Peña,22,3076O00039C0,Domingos Caruzo,2026-11-28T14:30:04Z
+B27107,onibus,629,pttw,0,Saens Peña,24,3074O00030C1,Padre Roser,2026-11-28T14:32:54Z
+B27107,onibus,629,pttw,0,Saens Peña,25,3074O00031C1,Engenheiro Alberto Rocha,2026-11-28T14:33:45Z
+B27107,onibus,629,pttw,0,Saens Peña,29,3073O00033C1,Carioca Shopping,2026-11-28T14:35:31Z
+B27114,onibus,629,pttw,0,Saens Peña,0,3076O00025C9,Ponto Final: Irajá :: Horácio Wells,2026-11-28T14:26:40Z
+B27114,onibus,629,pttw,0,Saens Peña,5,3076O00030C9,Parque Novo Irajá,2026-11-28T14:28:55Z
+B27114,onibus,629,pttw,0,Saens Peña,7,3076O00032C9,Escola Municipal Tarsila do Amaral,2026-11-28T14:30:20Z
+B27149,onibus,629,pttw,0,Saens Peña,53,3055O00005C0,Moreia,2026-11-28T14:25:11Z
+B27149,onibus,629,pttw,0,Saens Peña,54,3055O00006C0,Augusto de Souza,2026-11-28T14:25:32Z
+B27149,onibus,629,pttw,0,Saens Peña,61,3054O00038C0,Itaóca,2026-11-28T14:30:25Z
+B27149,onibus,629,pttw,0,Saens Peña,62,3054O00008C0,CIEP Coronel Sarmento,2026-11-28T14:30:41Z
+B27150,onibus,629,pttw,0,Saens Peña,86,3058O00004C9,Tavares Ferreira,2026-11-28T14:32:33Z
+B27150,onibus,629,pttw,0,Saens Peña,87,3058O00005C9,Rocha,2026-11-28T14:33:01Z
+B27231,onibus,629,pttw,0,Saens Peña,46,3056O00030C0,Itapuca,2026-11-28T14:30:01Z
+B27231,onibus,629,pttw,0,Saens Peña,53,3055O00005C0,Moreia,2026-11-28T14:36:18Z
+B27237,onibus,629,pttw,0,Saens Peña,59,3054O00005C0,Paróquia São Tiago de inhaúma,2026-11-28T14:26:58Z
+B27237,onibus,629,pttw,0,Saens Peña,61,3054O00038C0,Itaóca,2026-11-28T14:28:51Z
+B27243,onibus,629,pttw,0,Saens Peña,47,3056O00027C0,João Ribeiro,2026-11-28T14:30:54Z
+B27243,onibus,629,pttw,0,Saens Peña,53,3055O00005C0,Moreia,2026-11-28T14:35:52Z
+C27172,onibus,629,pttw,0,Saens Peña,81,3051O00011C0,Cáceres,2026-11-28T14:23:14Z
+C27172,onibus,629,pttw,0,Saens Peña,87,3058O00005C9,Rocha,2026-11-28T14:27:44Z
+C27196,onibus,629,pttw,0,Saens Peña,85,3058O00003C0,Ana Neri,2026-11-28T14:26:17Z
+C27196,onibus,629,pttw,0,Saens Peña,86,3058O00004C9,Tavares Ferreira,2026-11-28T14:26:40Z
+C27196,onibus,629,pttw,0,Saens Peña,87,3058O00005C9,Rocha,2026-11-28T14:27:06Z
+C27196,onibus,629,pttw,0,Saens Peña,90,1012O00039C0,Itapoã,2026-11-28T14:31:40Z
+B27068,onibus,630,4rq4,0,Saens Peña,7,3043O00102C0,Tenente Araquém Batista,2026-11-28T14:23:22Z
+B27068,onibus,630,4rq4,0,Saens Peña,0,3043O00052C0,Ponto Final: IAPI da Penha,2026-11-28T14:28:00Z
+B27068,onibus,630,4rq4,0,Saens Peña,8,3043O00103C0,Curua,2026-11-28T14:34:47Z
+B27068,onibus,630,4rq4,0,Saens Peña,9,3043O00113C0,Praça Marechal Maurício Cardoso,2026-11-28T14:35:03Z
+B27160,onibus,630,4rq4,0,Saens Peña,41,3057O00010C0,Marechal Rondon,2026-11-28T14:24:45Z
+B27160,onibus,630,4rq4,0,Saens Peña,42,2036O00049S0,"BRS 5,6: Luiz de Matos",2026-11-28T14:27:16Z
+B27248,onibus,630,4rq4,0,Saens Peña,52,2036O00058S9,"BRS 2,3,4,5,6,7,I: Souza Franco",2026-11-28T14:23:17Z
+B27248,onibus,630,4rq4,0,Saens Peña,57,2033O00223C0,General Roca,2026-11-28T14:31:26Z
+B44598,onibus,638,ir41,0,Saens Peña,4,3089O00040C0,Estação Prefeito Bento Ribeiro :: Norte,2026-11-28T14:19:47Z
+C44539,onibus,638,ir41,0,Saens Peña,76,2033O00197C0,Pareto,2026-11-28T14:23:26Z
+C44539,onibus,638,ir41,0,Saens Peña,79,2033O00132C0,Ponto Final: Saens Peña :: Rua General Roca,2026-11-28T14:31:05Z
+B11578,onibus,650,zfaz,0,Engenho Novo,43,3056O00015C0,Ferreira de Brito,2026-11-28T14:24:28Z
+B11578,onibus,650,zfaz,0,Engenho Novo,50,3071O00010C0,Luís de Castro,2026-11-28T14:29:15Z
+B32554,onibus,650,zfaz,0,Engenho Novo,65,3063O00002C0,Hospital Municipal Salgado Filho,2026-11-28T14:33:21Z
+B32554,onibus,650,zfaz,0,Engenho Novo,66,3063O00003C0,Estação Méier :: Norte,2026-11-28T14:34:37Z
+B11523,onibus,653,98sl,0,Méier,9,3089O00019C0,Divisória,2026-11-28T14:24:20Z
+B11523,onibus,653,98sl,0,Méier,10,3089O00016C0,Sapopemba,2026-11-28T14:25:11Z
+B11523,onibus,653,98sl,0,Méier,22,3083O00035C0,Quaxima,2026-11-28T14:33:12Z
+B11576,onibus,665,rdsw,0,Saens Peña,81,2033O00246C0,Ponto Final: Saens Peña :: Linha 665,2026-11-28T14:24:49Z
+B11576,onibus,665,rdsw,0,Saens Peña,75,2033O00021S0,"BRS 6,7: Barão de Mesquita",2026-11-28T14:29:03Z
+B11597,onibus,665,rdsw,0,Saens Peña,42,3041O00011C0,Tambaú,2026-11-28T14:33:17Z
+B32585,onibus,665,rdsw,0,Saens Peña,79,2033O00197C0,Pareto,2026-11-28T14:30:59Z
+B32585,onibus,665,rdsw,0,Saens Peña,80,2033O00198C0,Major Ávila,2026-11-28T14:31:37Z
+B58020,onibus,679,pbqn,0,Méier,6,3043O00117C2,João de Deus,2026-11-28T14:36:00Z
+B44551,onibus,685,u6d2,0,Méier,7,3076O00016C9,Hospital Francisco da Silva Teles,2026-11-28T14:22:07Z
+B44585,onibus,685,u6d2,0,Méier,5,3076O00033C9,Conjunto Residencial Hannibal Porto,2026-11-28T14:34:17Z
+C44519,onibus,685,u6d2,0,Méier,79,3063O00050C1,"Estação Méier :: Sul :: 651, 652, 685, 691 e 693",2026-11-28T14:24:27Z
+C44629,onibus,685,u6d2,0,Méier,19,3110O00027C9,Porto Acre,2026-11-28T14:27:28Z
+B32799,onibus,687,owig,0,Méier,61,3065O00025C0,Honório,2026-11-28T14:23:22Z
+B44577,onibus,712,9u3h,0,Irajá,1,3082O00007C0,Palmital,2026-11-28T14:36:36Z
+C44697,onibus,712,9u3h,0,Irajá,27,otxw,Brás de Andrade Melo,2026-11-28T14:23:59Z
+C44697,onibus,712,9u3h,0,Irajá,28,3076O00025C9,Ponto Final: Irajá :: Horácio Wells,2026-11-28T14:25:21Z
+D33153,onibus,731,c6c4e29e-d25d-4f83-83ce-a048a89a2670,0,Marechal Hermes,73,5138O00007C9,Salustiano Silva,2026-11-28T14:23:31Z
+D33153,onibus,731,c6c4e29e-d25d-4f83-83ce-a048a89a2670,0,Marechal Hermes,83,5134O00018C9,Xavier Curado,2026-11-28T14:31:47Z
+D33153,onibus,731,c6c4e29e-d25d-4f83-83ce-a048a89a2670,0,Marechal Hermes,84,3090O00030C9,Montese,2026-11-28T14:33:16Z
+D33153,onibus,731,c6c4e29e-d25d-4f83-83ce-a048a89a2670,0,Marechal Hermes,85,3090O00031C0,Doutor João Soledade,2026-11-28T14:34:06Z
+D33164,onibus,731,c6c4e29e-d25d-4f83-83ce-a048a89a2670,0,Marechal Hermes,53,5140O00063C0,Arlindo da Silva Alves,2026-11-28T14:37:37Z
+D33396,onibus,754,9vn3,0,Terminal Deodoro,20,5148O00029C9,Escola Municipal Dr. José Antônio Ciraudo,2026-11-28T14:34:54Z
+D33351,onibus,756,O0756AAA0AIDU01,0,Metrô Coelho Neto,90,3106O00046C2,Shopping Jardim Guadalupe,2026-11-28T14:23:16Z
+D33351,onibus,756,O0756AAA0AIDU01,0,Metrô Coelho Neto,96,3110O00036C0,Cimbres,2026-11-28T14:29:55Z
+D33351,onibus,756,O0756AAA0AIDU01,0,Metrô Coelho Neto,97,3110O00037C0,Metrô Coelho Neto,2026-11-28T14:31:14Z
+D33393,onibus,756,O0756AAA0AVDU01,1,Santa Cruz,91,5149O00026C9,Estação General Olímpio,2026-11-28T14:23:45Z
+D33397,onibus,756,O0756AAA0AIDU01,0,Metrô Coelho Neto,88,3106O00045C2,Recreio do Pontal,2026-11-28T14:23:22Z
+D33397,onibus,756,O0756AAA0AIDU01,0,Metrô Coelho Neto,96,3110O00036C0,Cimbres,2026-11-28T14:30:10Z
+D33397,onibus,756,O0756AAA0AIDU01,0,Metrô Coelho Neto,97,3110O00037C0,Metrô Coelho Neto,2026-11-28T14:31:47Z
+D33424,onibus,757,pi3q,0,Metrô Coelho Neto,134,3106O00046C2,Shopping Jardim Guadalupe,2026-11-28T14:23:24Z
+D33424,onibus,757,pi3q,0,Metrô Coelho Neto,140,3110O00036C0,Cimbres,2026-11-28T14:28:26Z
+D33424,onibus,757,pi3q,0,Metrô Coelho Neto,142,3110O00038C0,Aratangi,2026-11-28T14:30:24Z
+D33424,onibus,757,pi3q,0,Metrô Coelho Neto,143,3077O00009C0,Iara,2026-11-28T14:30:28Z
+D33424,onibus,757,pi3q,0,Metrô Coelho Neto,144,3077O00046C1,Itaim,2026-11-28T14:30:35Z
+D33424,onibus,757,pi3q,0,Metrô Coelho Neto,145,3077O00028C0,Ibiracoa,2026-11-28T14:30:36Z
+D33424,onibus,757,pi3q,0,Metrô Coelho Neto,146,3077O00029C0,Iara,2026-11-28T14:30:40Z
+C30347,onibus,766,c7e2,0,Freguesia,47,4120O00084C0,Guanumbi,2026-11-28T14:23:27Z
+C30347,onibus,766,c7e2,0,Freguesia,48,4120O00085C0,Pau-Ferro,2026-11-28T14:23:51Z
+C30347,onibus,766,c7e2,0,Freguesia,51,4115O00169C0,"Menezes Côrtes, 2823",2026-11-28T14:25:20Z
+D33280,onibus,770,g9zs,0,Metrô Coelho Neto,20,5162O00021C0,Praça Miami,2026-11-28T14:27:11Z
+D33280,onibus,770,g9zs,0,Metrô Coelho Neto,33,5139O00233C0,Engenho Novo,2026-11-28T14:36:42Z
+D33289,onibus,770,g9zs,0,Metrô Coelho Neto,55,3110O00050C0,Ponto Final: Metrô Coelho Neto,2026-11-28T14:24:45Z
+B27024,onibus,774,i9sp,0,Jardim América,32,3075O00007C9,Estremadura,2026-11-28T14:23:43Z
+B27024,onibus,774,i9sp,0,Jardim América,33,3046O00063C0,Praça São João Berchmans,2026-11-28T14:24:31Z
+B27024,onibus,774,i9sp,0,Jardim América,41,3048O00002C9,São Bartolomeu,2026-11-28T14:30:11Z
+B27042,onibus,774,i9sp,0,Jardim América,5,3083O00083C0,Carvalho de Souza,2026-11-28T14:23:21Z
+B27042,onibus,774,i9sp,0,Jardim América,6,3083O00073C0,Bornéo,2026-11-28T14:23:39Z
+B27042,onibus,774,i9sp,0,Jardim América,8,3083O00086C9,Mercadão de Madureira,2026-11-28T14:25:41Z
+B27042,onibus,774,i9sp,0,Jardim América,10,3083O00062C0,Estação Otaviano,2026-11-28T14:28:58Z
+B27042,onibus,774,i9sp,0,Jardim América,12,3083O00005C9,Joana Resende,2026-11-28T14:30:36Z
+B27042,onibus,774,i9sp,0,Jardim América,16,3084O00002C2,Anajás,2026-11-28T14:33:45Z
+B27042,onibus,774,i9sp,0,Jardim América,17,3076O00001C2,São Canuto,2026-11-28T14:35:24Z
+B27125,onibus,774,i9sp,0,Jardim América,5,3083O00083C0,Carvalho de Souza,2026-11-28T14:35:33Z
+B27125,onibus,774,i9sp,0,Jardim América,6,3083O00073C0,Bornéo,2026-11-28T14:35:50Z
+B27184,onibus,774,i9sp,0,Jardim América,13,3083O00060C9,Estação Vila Queiroz,2026-11-28T14:23:17Z
+B27185,onibus,774,i9sp,0,Jardim América,32,3075O00007C9,Estremadura,2026-11-28T14:24:04Z
+B27185,onibus,774,i9sp,0,Jardim América,37,3047O00026C0,Amadeu Amaral,2026-11-28T14:27:21Z
+B27185,onibus,774,i9sp,0,Jardim América,41,3048O00002C9,São Bartolomeu,2026-11-28T14:30:24Z
+B27074,onibus,775,9vre,0,Madureira,31,3076O00019C9,Major Medeiros,2026-11-28T14:28:27Z
+B27074,onibus,775,9vre,0,Madureira,36,3076O00098C0,Caobi,2026-11-28T14:34:41Z
+B27074,onibus,775,9vre,0,Madureira,37,3076O00077C0,Santo Apiano,2026-11-28T14:36:00Z
+C27058,onibus,775,9vre,0,Madureira,46,3083O00089C0,Mercadão de Madureira,2026-11-28T14:23:38Z
+C27058,onibus,775,9vre,0,Madureira,49,3083O00035C0,Quaxima,2026-11-28T14:31:02Z
+C27058,onibus,775,9vre,0,Madureira,51,3083O00037C0,Intendente Magalhães,2026-11-28T14:32:36Z
+B11518,onibus,778,h8ws,0,Cascadura,34,3083O00025C0,Estação Madureira :: Norte,2026-11-28T14:23:35Z
+B11518,onibus,778,h8ws,0,Cascadura,36,3083O00083C0,Carvalho de Souza,2026-11-28T14:26:07Z
+D33336,onibus,794,p9es,0,Cascadura,7,5141O00172C0,Arimbu,2026-11-28T14:21:43Z
+D33336,onibus,794,p9es,0,Cascadura,8,5141O00173C9,Pirapitinga,2026-11-28T14:22:14Z
+D33336,onibus,794,p9es,0,Cascadura,24,5140O00041C9,Limites,2026-11-28T14:34:43Z
+D33091,onibus,798,muj7,0,Terminal Deodoro,41,5139O00231C0,Belém,2026-11-28T14:23:15Z
+D33091,onibus,798,muj7,0,Terminal Deodoro,42,5139O00232C9,Manaus,2026-11-28T14:23:40Z
+D33091,onibus,798,muj7,0,Terminal Deodoro,46,5134O00003C0,Brasil,2026-11-28T14:32:42Z
+B11552,onibus,799,uuob,0,Bangu,76,5140O00104C0,Acurua,2026-11-28T14:32:24Z
+B11552,onibus,799,uuob,0,Bangu,78,5141O00303C0,Santa Cecília,2026-11-28T14:34:00Z
+B11587,onibus,799,uuob,0,Bangu,44,5136O00010C9,Solar Valqueire,2026-11-28T14:25:05Z
+B11587,onibus,799,uuob,0,Bangu,46,5137O00035C9,Modestino Kanto,2026-11-28T14:26:28Z
+B11587,onibus,799,uuob,0,Bangu,47,5137O00036C9,Eduardo Mendes Gonçalves,2026-11-28T14:27:11Z
+B11587,onibus,799,uuob,0,Bangu,49,5137O00012C9,Marechal Fontenelle,2026-11-28T14:29:28Z
+B11587,onibus,799,uuob,0,Bangu,53,5139O00190C9,Arraial do Cabo,2026-11-28T14:34:36Z
+B11587,onibus,799,uuob,0,Bangu,56,5139O00216C9,Piraquara,2026-11-28T14:37:30Z
+A2-044,onibus,804,O0804AAA0AVDU01,1,Terminal Curral Falso,36,5149O00225C9,Aterrado do Leme,2026-11-28T14:24:36Z
+A2-044,onibus,804,O0804AAA0AVDU01,1,Terminal Curral Falso,39,5149O00178C9,Padre Guilherme Decaminada,2026-11-28T14:27:19Z
+A2-044,onibus,804,O0804AAA0AVDU01,1,Terminal Curral Falso,46,5149O00009C9,Império,2026-11-28T14:37:23Z
+C50059,onibus,810,5d24b6b9-0c35-4068-861e-9cb6af288387,0,Pontal,46,4131O00066C0,Rio Water Planet,2026-11-28T14:21:05Z
+C50059,onibus,810,5d24b6b9-0c35-4068-861e-9cb6af288387,0,Pontal,47,e3ju,Esperança,2026-11-28T14:21:38Z
+C50059,onibus,810,5d24b6b9-0c35-4068-861e-9cb6af288387,0,Pontal,48,4131O00067C0,Sacarrão,2026-11-28T14:22:21Z
+C47891,onibus,817,O0039CAA0AIDU01,0,Vargem Grande,8,4132O00100C0,Wilfred Penha Borges,2026-11-28T14:19:03Z
+C47891,onibus,817,O0039CAA0AIDU01,0,Vargem Grande,9,4132O00116C0,Caeté,2026-11-28T14:19:56Z
+C47891,onibus,817,O0039CAA0AIDU01,0,Vargem Grande,10,4132O00101C0,Condomínio Quintas do Pontal,2026-11-28T14:20:39Z
+C47891,onibus,817,O0039CAA0AIDU01,0,Vargem Grande,11,4132O00117C0,"Pontal, 3561",2026-11-28T14:20:57Z
+C47891,onibus,817,O0039CAA0AIDU01,0,Vargem Grande,12,4132O00109C0,"Pontal, 4160",2026-11-28T14:21:09Z
+C47891,onibus,817,O0039CAA0AIDU01,0,Vargem Grande,13,4132O00118C0,"Pontal, 3840",2026-11-28T14:21:55Z
+C47891,onibus,817,O0039CAA0AIDU01,0,Vargem Grande,14,4132O00104C0,Caité,2026-11-28T14:22:38Z
+A2-007,onibus,825,O0825AAA0AIDU02,0,Jesuítas,49,5149O00224C9,Loteamento Jardim Santa Cruz,2026-11-28T14:23:57Z
+A2-007,onibus,825,O0825AAA0AIDU02,0,Jesuítas,50,5149O00081C9,Sales,2026-11-28T14:24:59Z
+A2-007,onibus,825,O0825AAA0AIDU02,0,Jesuítas,51,5149O00082C9,Padre Guilherme Decaminada,2026-11-28T14:26:10Z
+A2-007,onibus,825,O0825AAA0AIDU02,0,Jesuítas,52,5149O00083C0,Antônio Gomide,2026-11-28T14:27:02Z
+A2-007,onibus,825,O0825AAA0AIDU02,0,Jesuítas,53,5149O00002C0,Antônio Gomide,2026-11-28T14:28:18Z
+A2-007,onibus,825,O0825AAA0AIDU02,0,Jesuítas,54,5149O00179C9,José Pedro Alves,2026-11-28T14:29:20Z
+A2-007,onibus,825,O0825AAA0AIDU02,0,Jesuítas,55,5149O00180C9,Joana D'Arc,2026-11-28T14:30:03Z
+A2-007,onibus,825,O0825AAA0AIDU02,0,Jesuítas,56,5149O00181C9,Bandeirantes,2026-11-28T14:30:38Z
+A2-007,onibus,825,O0825AAA0AIDU02,0,Jesuítas,57,5149O00160C9,Pereira Leite,2026-11-28T14:33:00Z
+A2-007,onibus,825,O0825AAA0AIDU02,0,Jesuítas,58,5149O00309C9,Jardim da Vitória,2026-11-28T14:33:36Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,22,5147O00050C9,Pedro Luiz Oliveira Filho,2026-11-28T14:23:39Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,23,5147O00051C9,Cabo Bastos Cortês,2026-11-28T14:24:10Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,24,5148O00035C9,Pedro Pinto,2026-11-28T14:25:48Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,25,5148O00088C9,Estação Paciência :: Norte,2026-11-28T14:26:17Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,26,5148O00041C9,Murupê,2026-11-28T14:27:18Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,27,5148O00042C9,Sargento Newton Nascimento,2026-11-28T14:27:51Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,28,5148O00128C9,São Plácido,2026-11-28T14:28:29Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,29,5148O00043C9,Clínica da Família Lourenço de Melo,2026-11-28T14:29:08Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,30,5148O00044C9,Jardim Bela Vista II,2026-11-28T14:29:29Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,31,5148O00124C9,Estação Tancredo Neves,2026-11-28T14:30:29Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,32,5148O00076C0,Wilson Sousa Pinheiro,2026-11-28T14:31:26Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,33,5148O00077C9,Devanir José de Carvalho,2026-11-28T14:32:25Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,34,5148O00113C9,José Piauhy Dourado,2026-11-28T14:32:53Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,35,5148O00080C9,Anatalia de Melo Alves,2026-11-28T14:33:39Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,36,m76j,Goularte,2026-11-28T14:34:21Z
+A2-011,onibus,825,O0825AAA0AIDU02,0,Jesuítas,37,5149O00173C9,Carlos Marighella,2026-11-28T14:36:13Z
+A2-013,onibus,825,O0825AAA0AIDU02,0,Jesuítas,1,5144O00408C0,Alfredo de Moraes,2026-11-28T14:26:15Z
+A2-013,onibus,825,O0825AAA0AIDU02,0,Jesuítas,2,5144O00409C9,Jaguaruna,2026-11-28T14:27:13Z
+A2-013,onibus,825,O0825AAA0AIDU02,0,Jesuítas,3,5144O00226C9,Vitor Alves,2026-11-28T14:28:51Z
+A2-013,onibus,825,O0825AAA0AIDU02,0,Jesuítas,4,5144O00039C9,Campo Grande,2026-11-28T14:29:29Z
+A2-013,onibus,825,O0825AAA0AIDU02,0,Jesuítas,5,5144O00227C9,Laudelino Vieira de Campos,2026-11-28T14:30:06Z
+A2-013,onibus,825,O0825AAA0AIDU02,0,Jesuítas,6,5144O00272C9,Campinho,2026-11-28T14:30:36Z
+A2-013,onibus,825,O0825AAA0AIDU02,0,Jesuítas,7,5144O00273C9,Dom Pedrito,2026-11-28T14:31:13Z
+A2-013,onibus,825,O0825AAA0AIDU02,0,Jesuítas,8,5144O00560C9,Levino Fanzeres,2026-11-28T14:32:07Z
+A2-013,onibus,825,O0825AAA0AIDU02,0,Jesuítas,9,5146O00020C9,Estação Benjamin do Monte,2026-11-28T14:32:48Z
+A2-013,onibus,825,O0825AAA0AIDU02,0,Jesuítas,10,5146O00021C9,Murilo Alvarenga,2026-11-28T14:34:03Z
+A2-013,onibus,825,O0825AAA0AIDU02,0,Jesuítas,11,5146O00022C9,Goiabal,2026-11-28T14:34:49Z
+A2-013,onibus,825,O0825AAA0AIDU02,0,Jesuítas,12,5146O00023C9,Filomena,2026-11-28T14:35:43Z
+A2-013,onibus,825,O0825AAA0AIDU02,0,Jesuítas,13,5146O00024C9,Estação Inhoaíba,2026-11-28T14:37:01Z
+A2-019,onibus,825,O0825AAA0AVDU02,1,Campo Grande,50,5144O00276C9,Campinho,2026-11-28T14:23:32Z
+A2-019,onibus,825,O0825AAA0AVDU02,1,Campo Grande,51,5144O00152C9,Praça dos Estudantes,2026-11-28T14:24:07Z
+A2-021,onibus,825,O0825AAA0AVDU02,1,Campo Grande,1,5149O00312C9,Jardim da Vitória,2026-11-28T14:27:22Z
+A2-021,onibus,825,O0825AAA0AVDU02,1,Campo Grande,2,5149O00308C9,Cortume,2026-11-28T14:30:26Z
+A2-021,onibus,825,O0825AAA0AVDU02,1,Campo Grande,3,5149O00161C9,Bandeirantes,2026-11-28T14:31:05Z
+A2-021,onibus,825,O0825AAA0AVDU02,1,Campo Grande,4,5149O00265C9,Sales,2026-11-28T14:35:39Z
+A2-021,onibus,825,O0825AAA0AVDU02,1,Campo Grande,5,5149O00003C9,Loteamento Jardim Santa Cruz,2026-11-28T14:36:21Z
+A2-023,onibus,825,O0825AAA0AIDU02,0,Jesuítas,41,5149O00177C9,Marquês de Barbacena,2026-11-28T14:23:31Z
+A2-023,onibus,825,O0825AAA0AIDU02,0,Jesuítas,42,5149O00102C9,Superintendência,2026-11-28T14:25:13Z
+A2-023,onibus,825,O0825AAA0AIDU02,0,Jesuítas,43,5149O00276C9,Praça Superintendência,2026-11-28T14:25:20Z
+A2-023,onibus,825,O0825AAA0AIDU02,0,Jesuítas,44,5149O00193C9,Estação Santa Cruz :: Norte,2026-11-28T14:26:53Z
+A2-023,onibus,825,O0825AAA0AIDU02,0,Jesuítas,45,5149O00077C9,João XXIII,2026-11-28T14:29:31Z
+A2-023,onibus,825,O0825AAA0AIDU02,0,Jesuítas,46,5149O00078C9,Pedro Sabino dos Santos,2026-11-28T14:30:30Z
+A2-023,onibus,825,O0825AAA0AIDU02,0,Jesuítas,47,5149O00079C9,Loteamento Morro do Ar,2026-11-28T14:31:20Z
+A2-023,onibus,825,O0825AAA0AIDU02,0,Jesuítas,48,5149O00080C9,Condomínio São Bento,2026-11-28T14:31:47Z
+A2-023,onibus,825,O0825AAA0AIDU02,0,Jesuítas,49,5149O00224C9,Loteamento Jardim Santa Cruz,2026-11-28T14:33:07Z
+A2-023,onibus,825,O0825AAA0AIDU02,0,Jesuítas,50,5149O00081C9,Sales,2026-11-28T14:33:43Z
+A2-023,onibus,825,O0825AAA0AIDU02,0,Jesuítas,51,5149O00082C9,Padre Guilherme Decaminada,2026-11-28T14:34:29Z
+A2-023,onibus,825,O0825AAA0AIDU02,0,Jesuítas,52,5149O00083C0,Antônio Gomide,2026-11-28T14:35:09Z
+A2-023,onibus,825,O0825AAA0AIDU02,0,Jesuítas,53,5149O00002C0,Antônio Gomide,2026-11-28T14:36:22Z
+A2-023,onibus,825,O0825AAA0AIDU02,0,Jesuítas,54,5149O00179C9,José Pedro Alves,2026-11-28T14:37:43Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,7,5144O00273C9,Dom Pedrito,2026-11-28T14:23:11Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,8,5144O00560C9,Levino Fanzeres,2026-11-28T14:24:12Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,9,5146O00020C9,Estação Benjamin do Monte,2026-11-28T14:24:47Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,10,5146O00021C9,Murilo Alvarenga,2026-11-28T14:26:07Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,11,5146O00022C9,Goiabal,2026-11-28T14:26:43Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,12,5146O00023C9,Filomena,2026-11-28T14:27:13Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,13,5146O00024C9,Estação Inhoaíba,2026-11-28T14:28:27Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,14,5146O00048C9,Augusto de Castro,2026-11-28T14:29:58Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,15,5146O00049C9,Buranham,2026-11-28T14:30:42Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,16,5147O00052C9,São João,2026-11-28T14:31:00Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,17,5147O00053C9,Bela Vista,2026-11-28T14:32:22Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,18,5147O00054C9,Praça Sofia Moreira,2026-11-28T14:33:17Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,19,5147O00059C9,Praça Igara,2026-11-28T14:35:30Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,20,5147O00085C9,Groselha,2026-11-28T14:36:25Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,21,5147O00049C9,Professor Waldemar Marques Pires,2026-11-28T14:36:38Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,22,5147O00050C9,Pedro Luiz Oliveira Filho,2026-11-28T14:36:58Z
+A2-027,onibus,825,O0825AAA0AIDU02,0,Jesuítas,23,5147O00051C9,Cabo Bastos Cortês,2026-11-28T14:37:32Z
+A2-036,onibus,825,O0825AAA0AVDU02,1,Campo Grande,4,5149O00265C9,Sales,2026-11-28T14:23:02Z
+A2-036,onibus,825,O0825AAA0AVDU02,1,Campo Grande,5,5149O00003C9,Loteamento Jardim Santa Cruz,2026-11-28T14:23:31Z
+A2-036,onibus,825,O0825AAA0AVDU02,1,Campo Grande,6,5149O00005C9,Condomínio São Bento,2026-11-28T14:24:27Z
+A2-036,onibus,825,O0825AAA0AVDU02,1,Campo Grande,7,5149O00006C9,Loteamento Morro do Ar,2026-11-28T14:25:12Z
+A2-036,onibus,825,O0825AAA0AVDU02,1,Campo Grande,8,5149O00007C9,Horto Florestal,2026-11-28T14:26:32Z
+A2-036,onibus,825,O0825AAA0AVDU02,1,Campo Grande,9,5149O00008C9,Praça do Gado,2026-11-28T14:27:13Z
+A2-036,onibus,825,O0825AAA0AVDU02,1,Campo Grande,10,5149O00009C9,Império,2026-11-28T14:29:54Z
+A2-036,onibus,825,O0825AAA0AVDU02,1,Campo Grande,11,5149O00193C9,Estação Santa Cruz :: Norte,2026-11-28T14:32:02Z
+A2-036,onibus,825,O0825AAA0AVDU02,1,Campo Grande,12,5149O00143C9,Dom João VI,2026-11-28T14:35:12Z
+A2-036,onibus,825,O0825AAA0AVDU02,1,Campo Grande,13,5149O00115C9,Projetada A,2026-11-28T14:36:03Z
+A2-036,onibus,825,O0825AAA0AVDU02,1,Campo Grande,14,5149O00145C9,Marquês de Barbacena,2026-11-28T14:36:37Z
+D86027,onibus,837,O0837AAA0AIDU01,0,Conjunto da Marinha,19,5144O00604C0,Moinho,2026-11-28T14:32:30Z
+D86027,onibus,837,O0837AAA0AIDU01,0,Conjunto da Marinha,20,5144O00600C0,Pedreira,2026-11-28T14:33:32Z
+D86003,onibus,838,O0838AAA0AVDU01,0,Terminal Magarça,42,5151O00246C9,Fragoso,2026-11-28T14:32:17Z
+D86003,onibus,838,O0838AAA0AVDU01,0,Terminal Magarça,43,5151O00019C9,Barão de Cocais,2026-11-28T14:33:01Z
+D86085,onibus,838,O0838AAA0AVDU01,0,Terminal Magarça,33,5151O00010C9,Bom Repouso,2026-11-28T14:23:48Z
+D86085,onibus,838,O0838AAA0AVDU01,0,Terminal Magarça,42,5151O00246C9,Fragoso,2026-11-28T14:34:07Z
+D86085,onibus,838,O0838AAA0AVDU01,0,Terminal Magarça,43,5151O00019C9,Barão de Cocais,2026-11-28T14:34:41Z
+D86089,onibus,838,O0838AAA0AVDU01,0,Terminal Magarça,39,5151O00085C9,São José dos Campos,2026-11-28T14:23:04Z
+D86089,onibus,838,O0838AAA0AVDU01,0,Terminal Magarça,40,5151O00015C9,Alto Garças,2026-11-28T14:23:38Z
+D86089,onibus,838,O0838AAA0AVDU01,0,Terminal Magarça,43,5151O00019C9,Barão de Cocais,2026-11-28T14:26:06Z
+D86162,onibus,838,O0838AAA0AVDU01,0,Terminal Magarça,39,5151O00085C9,São José dos Campos,2026-11-28T14:23:10Z
+D86162,onibus,838,O0838AAA0AVDU01,0,Terminal Magarça,40,5151O00015C9,Alto Garças,2026-11-28T14:23:45Z
+D86244,onibus,838,O0838AAA0AVDU01,0,Terminal Magarça,33,5151O00010C9,Bom Repouso,2026-11-28T14:23:38Z
+D86244,onibus,838,O0838AAA0AVDU01,0,Terminal Magarça,43,5151O00019C9,Barão de Cocais,2026-11-28T14:34:33Z
+D86346,onibus,855,tc4u,0,Terminal Deodoro,84,5139O00041C9,Vieira do Nascimento,2026-11-28T14:23:01Z
+D86346,onibus,855,tc4u,0,Terminal Deodoro,85,5139O00042C9,Imperador,2026-11-28T14:23:28Z
+D86346,onibus,855,tc4u,0,Terminal Deodoro,102,5134O00024C9,João Vicente,2026-11-28T14:37:38Z
+C30204,onibus,859,xug4,0,Geremário Dantas,2,tzps,Campo da Areia,2026-11-28T14:23:50Z
+C47491,onibus,861,O0861AAA0AIDU01,0,Curicica,60,4115O00173C0,Largo da Preguiça,2026-11-28T14:23:39Z
+C47491,onibus,861,O0861AAA0AIDU01,0,Curicica,67,4115O00132C0,Ponto Final: Curicica :: Estrada da Curicica,2026-11-28T14:30:47Z
+C47758,onibus,861,O0861AAA0AIDU01,0,Curicica,60,4115O00173C0,Largo da Preguiça,2026-11-28T14:24:01Z
+C47758,onibus,861,O0861AAA0AIDU01,0,Curicica,66,4119O00047C0,Hospital Municipal Raphael de Paula Souza,2026-11-28T14:29:14Z
+C47758,onibus,861,O0861AAA0AIDU01,0,Curicica,67,4115O00132C0,Ponto Final: Curicica :: Estrada da Curicica,2026-11-28T14:29:54Z
+C47504,onibus,863,gdmu,0,Circular,71,00bw,Engenheiro Souza Filho,2026-11-28T14:33:37Z
+C47584,onibus,863,gdmu,0,Circular,37,4128O00139C0,Paulo Mazzucchelli,2026-11-28T14:20:04Z
+C47584,onibus,863,gdmu,0,Circular,38,4128O00033C0,Passarela da Barra,2026-11-28T14:20:57Z
+C47584,onibus,863,gdmu,0,Circular,39,4128O00034C0,Gilberto Amado,2026-11-28T14:22:14Z
+D13507,onibus,863,gdmu,0,Circular,42,4127O00076C0,Poeta Khalil Gibran,2026-11-28T14:36:05Z
+D13004,onibus,878,d7ch,0,Barra da Tijuca,56,4128O00110C0,Praça Professor Souza Araújo,2026-11-28T14:35:22Z
+D13043,onibus,878,d7ch,0,Barra da Tijuca,53,4128O00172C0,Barra Private,2026-11-28T14:23:29Z
+D13043,onibus,878,d7ch,0,Barra da Tijuca,56,4128O00110C0,Praça Professor Souza Araújo,2026-11-28T14:26:04Z
+D13163,onibus,878,d7ch,0,Barra da Tijuca,54,4128O00109C0,Metrô Jardim Oceânico,2026-11-28T14:22:59Z
+D13163,onibus,878,d7ch,0,Barra da Tijuca,55,4128O00188C0,Daut Peres,2026-11-28T14:23:52Z
+C30226,onibus,881,pzbe,0,Terminal Alvorada,29,4128O00190C0,Parque Olímpico,2026-11-28T14:23:15Z
+D86372,onibus,883,24807403-078d-4c2f-b592-d01ab51a9f49,0,Terminal Deodoro,85,5138O00005C9,Paraguaçu,2026-11-28T14:23:47Z
+D17007,onibus,885,g6hc,0,Santa Cruz,51,5149O00026C9,Estação General Olímpio,2026-11-28T14:23:10Z
+D17007,onibus,885,g6hc,0,Santa Cruz,54,5149O00223C9,Esporte Clube Guanabara,2026-11-28T14:26:38Z
+D17007,onibus,885,g6hc,0,Santa Cruz,55,5149O00030C9,Álvaro Alberto,2026-11-28T14:27:24Z
+D17012,onibus,885,g6hc,0,Santa Cruz,54,5149O00223C9,Esporte Clube Guanabara,2026-11-28T14:23:22Z
+D17012,onibus,885,g6hc,0,Santa Cruz,55,5149O00030C9,Álvaro Alberto,2026-11-28T14:23:59Z
+A2-002,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,52,g2tn,Escola Municipal Prefeito João Carlos Vital,2026-11-28T14:23:58Z
+A2-002,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,53,5149O00045C9,Largo do Bodegão,2026-11-28T14:24:23Z
+A2-002,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,54,5149O00046C0,Praça Bosque do Bodegão,2026-11-28T14:24:55Z
+A2-002,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,55,5149O00286C9,Sapucaí,2026-11-28T14:25:19Z
+A2-002,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,56,5149O00047C9,Nestor,2026-11-28T14:26:27Z
+A2-002,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,57,5149O00048C9,Moisés de Oliveira,2026-11-28T14:28:10Z
+A2-002,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,58,5149O00049C9,São Benedito,2026-11-28T14:32:01Z
+A2-002,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,59,5149O00050C9,Montreal,2026-11-28T14:33:20Z
+A2-002,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,60,5149O00051C9,José de Menezes,2026-11-28T14:34:06Z
+A2-002,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,61,5149O00052C9,Cincinato de Freitas,2026-11-28T14:34:31Z
+A2-002,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,62,5149O00053C9,Largo do Aarão,2026-11-28T14:35:28Z
+A2-002,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,63,5150O00001C9,São Domingos Sávio,2026-11-28T14:36:06Z
+A2-002,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,64,5150O00002C9,Constança,2026-11-28T14:36:32Z
+A2-002,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,65,5150O00003C0,Nova Sepetiba I,2026-11-28T14:37:36Z
+A2-005,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,12,5144O00233C0,Homero Fortuna Carneiro,2026-11-28T14:22:57Z
+A2-005,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,13,5144O00234C0,Guaraciaba,2026-11-28T14:23:25Z
+A2-005,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,14,5144O00235C0,São Magno,2026-11-28T14:23:58Z
+A2-005,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,15,5144O00236C0,Horácio Alves Barbosa,2026-11-28T14:24:21Z
+A2-005,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,16,5144O00237C0,José Pedro Maduro,2026-11-28T14:24:50Z
+A2-005,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,17,5144O00245C0,Trovador,2026-11-28T14:26:40Z
+A2-005,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,18,5146O00043C0,Soldado Manasses Barros,2026-11-28T14:34:17Z
+A2-005,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,19,5144O00241C0,Soldado Sebastião Viana,2026-11-28T14:35:49Z
+A2-005,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,20,5144O00242C0,Itaúnas,2026-11-28T14:36:32Z
+A2-005,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,21,5144O00243C0,Recanto da Esperança,2026-11-28T14:37:28Z
+A2-010,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,50,5149O00203C9,Estação Santa Cruz :: Sul,2026-11-28T14:24:36Z
+A2-010,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,51,5149O00193C9,Estação Santa Cruz :: Norte,2026-11-28T14:26:17Z
+A2-010,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,52,5149O00077C9,João XXIII,2026-11-28T14:29:04Z
+A2-010,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,53,5149O00078C9,Pedro Sabino dos Santos,2026-11-28T14:30:21Z
+A2-010,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,54,5149O00079C9,Loteamento Morro do Ar,2026-11-28T14:31:30Z
+A2-010,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,55,5149O00080C9,Condomínio São Bento,2026-11-28T14:31:58Z
+A2-010,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,56,5149O00224C9,Loteamento Jardim Santa Cruz,2026-11-28T14:33:11Z
+A2-010,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,57,5149O00081C9,Sales,2026-11-28T14:33:48Z
+A2-010,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,58,5149O00082C9,Padre Guilherme Decaminada,2026-11-28T14:34:49Z
+A2-010,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,59,5149O00083C0,Antônio Gomide,2026-11-28T14:35:47Z
+A2-010,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,60,5149O00084C9,Vila Alexandrino,2026-11-28T14:36:48Z
+A2-010,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,61,5148O00135C9,Aterrado do Leme,2026-11-28T14:37:21Z
+A2-018,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,1,5150O00098C0,Olé,2026-11-28T14:34:04Z
+A2-018,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,2,5150O00021C9,Antônio Gomes de Oliveira,2026-11-28T14:34:40Z
+A2-018,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,3,5150O00022C9,Doutor José Waltze,2026-11-28T14:35:02Z
+A2-018,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,4,5150O00023C9,Santo Antônio,2026-11-28T14:35:19Z
+A2-018,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,5,5150O00037C0,Francisco de Oliveira,2026-11-28T14:36:06Z
+A2-018,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,6,5150O00038C0,Capitão Pouman,2026-11-28T14:36:36Z
+A2-018,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,7,5150O00039C0,Antonio Braga Filho,2026-11-28T14:37:29Z
+A2-022,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,86,5150O00053C9,Capitão Pouman,2026-11-28T14:29:20Z
+A2-022,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,87,5150O00054C0,Francisco de Oliveira,2026-11-28T14:29:29Z
+A2-022,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,88,5150O00017C9,Santo Antônio,2026-11-28T14:30:14Z
+A2-022,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,89,5150O00018C9,Doutor José Waltze,2026-11-28T14:30:35Z
+A2-022,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,90,5150O00019C9,Antônio Gomes de Oliveira,2026-11-28T14:31:12Z
+A2-022,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,91,5150O00118C1,Nicolau Pierre,2026-11-28T14:32:04Z
+A2-022,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,92,5150O00120C2,Major Soledade Neves,2026-11-28T14:37:31Z
+A2-022,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,93,5150O00052C0,General Américo Braga,2026-11-28T14:37:34Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,44,5149O00005C9,Condomínio São Bento,2026-11-28T14:22:54Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,45,5149O00006C9,Loteamento Morro do Ar,2026-11-28T14:23:15Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,46,5149O00007C9,Horto Florestal,2026-11-28T14:23:48Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,47,5149O00008C9,Praça do Gado,2026-11-28T14:24:52Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,48,5149O00009C9,Império,2026-11-28T14:25:37Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,49,5149O00228C9,Martim Francisco,2026-11-28T14:27:01Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,50,5149O00043C0,Lincoln de Freitas Filho,2026-11-28T14:28:11Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,51,5149O00044C9,Marquesa Ferreira,2026-11-28T14:28:41Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,52,g2tn,Escola Municipal Prefeito João Carlos Vital,2026-11-28T14:30:03Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,53,5149O00045C9,Largo do Bodegão,2026-11-28T14:30:28Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,54,5149O00046C0,Praça Bosque do Bodegão,2026-11-28T14:30:43Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,55,5149O00286C9,Sapucaí,2026-11-28T14:30:55Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,56,5149O00047C9,Nestor,2026-11-28T14:31:32Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,57,5149O00048C9,Moisés de Oliveira,2026-11-28T14:32:50Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,58,5149O00049C9,São Benedito,2026-11-28T14:35:24Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,59,5149O00050C9,Montreal,2026-11-28T14:37:05Z
+A2-024,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,60,5149O00051C9,José de Menezes,2026-11-28T14:37:41Z
+A2-025,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,30,5144O00266C0,Furado,2026-11-28T14:23:32Z
+A2-025,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,31,5144O00267C0,Danizio Semeraro,2026-11-28T14:24:37Z
+A2-025,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,32,5144O00268C9,Condomínio Parque Riviera Tropical,2026-11-28T14:25:19Z
+A2-025,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,33,5144O00269C0,Paciência,2026-11-28T14:26:10Z
+A2-025,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,34,5144O00270C0,Park Imperial,2026-11-28T14:26:41Z
+A2-025,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,35,5148O00005C9,Palmares,2026-11-28T14:28:18Z
+A2-025,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,36,5148O00006C9,Clínica da Família Jamil Haddad,2026-11-28T14:28:59Z
+A2-025,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,37,5148O00007C9,Agaí,2026-11-28T14:29:52Z
+A2-025,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,38,5149O00225C9,Aterrado do Leme,2026-11-28T14:31:18Z
+A2-025,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,39,5149O00001C9,Vila Alexandrino,2026-11-28T14:31:49Z
+A2-025,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,40,5149O00002C0,Antônio Gomide,2026-11-28T14:33:16Z
+A2-025,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,41,5149O00178C9,Padre Guilherme Decaminada,2026-11-28T14:34:18Z
+A2-025,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,42,5149O00265C9,Sales,2026-11-28T14:36:50Z
+A2-028,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,1,5144O00408C0,Alfredo de Moraes,2026-11-28T14:31:10Z
+A2-028,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,2,5144O00409C9,Jaguaruna,2026-11-28T14:32:46Z
+A2-028,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,4,5144O00226C9,Vitor Alves,2026-11-28T14:33:29Z
+A2-028,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,5,5144O00039C9,Campo Grande,2026-11-28T14:34:08Z
+A2-028,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,7,5144O00227C9,Laudelino Vieira de Campos,2026-11-28T14:35:14Z
+A2-028,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,8,5144O00228C0,Serralheiros,2026-11-28T14:36:14Z
+A2-028,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,9,5144O00229C0,Ana Barcelos,2026-11-28T14:36:38Z
+A2-028,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,10,5144O00230C0,Luís de Sousa,2026-11-28T14:37:50Z
+A2-030,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,16,5150O00048C0,Pescadores,2026-11-28T14:25:27Z
+A2-030,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,17,5150O00049C9,Guilherme Lopes de Gusmão,2026-11-28T14:26:22Z
+A2-030,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,18,5150O00050C9,Carmélia Duarte,2026-11-28T14:27:34Z
+A2-030,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,19,5150O00028C9,Castorina Assis Pessoa,2026-11-28T14:29:32Z
+A2-030,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,20,5150O00029C9,Landri Sales,2026-11-28T14:29:49Z
+A2-030,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,21,5150O00030C9,Balneário Globo,2026-11-28T14:30:17Z
+A2-030,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,22,5150O00087C9,Vicente Martuceli,2026-11-28T14:31:00Z
+A2-030,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,23,5150O00088C9,Igreja,2026-11-28T14:31:14Z
+A2-030,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,24,5150O00031C9,Laura Lopes,2026-11-28T14:32:07Z
+A2-030,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,25,5150O00032C9,Olímpio Francisco Cardoso,2026-11-28T14:32:58Z
+A2-030,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,26,5150O00089C9,Paulo Humberto Pizziali,2026-11-28T14:33:29Z
+A2-030,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,27,5150O00033C9,Nova Sepetiba II,2026-11-28T14:34:22Z
+A2-030,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,28,5150O00090C9,Dois,2026-11-28T14:36:30Z
+A2-030,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,29,5150O00103C0,Nova Sepetiba I,2026-11-28T14:37:43Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,10,5150O00042C9,Maria Fernandes,2026-11-28T14:23:10Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,11,5150O00043C9,Tenente Haroldo,2026-11-28T14:23:42Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,12,5150O00044C9,Iate,2026-11-28T14:24:20Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,13,5150O00045C0,Engenheiro Corrêa Nunes,2026-11-28T14:25:01Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,14,5150O00046C9,Doutor Ari Chagas,2026-11-28T14:25:50Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,15,5150O00047C9,Antônio Sales,2026-11-28T14:26:31Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,16,5150O00048C0,Pescadores,2026-11-28T14:27:38Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,17,5150O00049C9,Guilherme Lopes de Gusmão,2026-11-28T14:28:14Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,18,5150O00050C9,Carmélia Duarte,2026-11-28T14:29:05Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,19,5150O00028C9,Castorina Assis Pessoa,2026-11-28T14:30:16Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,20,5150O00029C9,Landri Sales,2026-11-28T14:30:38Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,21,5150O00030C9,Balneário Globo,2026-11-28T14:31:23Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,22,5150O00087C9,Vicente Martuceli,2026-11-28T14:31:49Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,23,5150O00088C9,Igreja,2026-11-28T14:32:03Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,24,5150O00031C9,Laura Lopes,2026-11-28T14:32:35Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,25,5150O00032C9,Olímpio Francisco Cardoso,2026-11-28T14:33:12Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,26,5150O00089C9,Paulo Humberto Pizziali,2026-11-28T14:33:52Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,27,5150O00033C9,Nova Sepetiba II,2026-11-28T14:34:36Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,28,5150O00090C9,Dois,2026-11-28T14:36:35Z
+A2-033,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,29,5150O00103C0,Nova Sepetiba I,2026-11-28T14:37:31Z
+A2-037,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,90,5144O00152C9,Praça dos Estudantes,2026-11-28T14:23:46Z
+A2-037,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,91,5144O00433C0,Ponto Final: Campo Grande :: Rua Gianerini,2026-11-28T14:26:32Z
+A2-045,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,38,5149O00059C9,Maria Passos,2026-11-28T14:23:03Z
+A2-045,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,39,5149O00060C9,Nestor,2026-11-28T14:23:35Z
+A2-045,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,40,5149O00284C9,Sapucaí,2026-11-28T14:24:20Z
+A2-045,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,41,5149O00285C9,Largo do Bodegão,2026-11-28T14:24:55Z
+A2-045,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,42,5149O00063C9,Barão de Lorêto,2026-11-28T14:26:22Z
+A2-045,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,43,5149O00064C9,Visconde de Araguaia,2026-11-28T14:27:05Z
+A2-045,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,44,5149O00065C9,Fernanda,2026-11-28T14:27:49Z
+A2-045,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,45,5149O00273C9,Santa Cruz Shopping,2026-11-28T14:29:00Z
+A2-045,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,46,5149O00221C9,Lemos,2026-11-28T14:31:12Z
+A2-045,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,47,5149O00222C9,Isabel,2026-11-28T14:31:44Z
+A2-045,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,48,5149O00223C9,Esporte Clube Guanabara,2026-11-28T14:32:31Z
+A2-045,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,49,5149O00030C9,Álvaro Alberto,2026-11-28T14:33:05Z
+A2-045,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,50,5149O00203C9,Estação Santa Cruz :: Sul,2026-11-28T14:33:49Z
+A2-045,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,51,5149O00193C9,Estação Santa Cruz :: Norte,2026-11-28T14:36:28Z
+A2-047,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,90,5144O00152C9,Praça dos Estudantes,2026-11-28T14:24:10Z
+A2-047,onibus,898,f4a56dcd-12b5-4aff-a189-b76f7c59694e,0,Campo Grande,91,5144O00433C0,Ponto Final: Campo Grande :: Rua Gianerini,2026-11-28T14:27:08Z
+A2-050,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,86,5150O00053C9,Capitão Pouman,2026-11-28T14:28:36Z
+A2-050,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,87,5150O00054C0,Francisco de Oliveira,2026-11-28T14:28:47Z
+A2-050,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,88,5150O00017C9,Santo Antônio,2026-11-28T14:29:59Z
+A2-050,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,89,5150O00018C9,Doutor José Waltze,2026-11-28T14:30:16Z
+A2-050,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,90,5150O00019C9,Antônio Gomes de Oliveira,2026-11-28T14:30:30Z
+A2-050,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,91,5150O00118C1,Nicolau Pierre,2026-11-28T14:31:13Z
+A2-050,onibus,898,7d078f19-2746-4344-9b3c-e020f6a3183f,1,Sepetiba,93,5150O00052C0,General Américo Braga,2026-11-28T14:35:04Z
+C30097,onibus,900,dfa4e667-06fb-4d22-88e3-0a045f0e27a0,0,Downtown,19,4128O00071C0,Hospital Municipal Lourenço Jorge,2026-11-28T14:22:06Z
+C30097,onibus,900,dfa4e667-06fb-4d22-88e3-0a045f0e27a0,0,Downtown,20,4128O00072C0,Hospital Maternidade Leila Diniz,2026-11-28T14:22:31Z
+C30097,onibus,900,dfa4e667-06fb-4d22-88e3-0a045f0e27a0,0,Downtown,21,4128O00073C0,BarraShopping - Lagoa,2026-11-28T14:24:07Z
+C30097,onibus,900,dfa4e667-06fb-4d22-88e3-0a045f0e27a0,0,Downtown,33,4128O00137C0,Prefeito Dulcídio Cardoso,2026-11-28T14:37:34Z
+B27014,onibus,905,O0905AAA0AIDU01,0,Irajá,50,3046O00047C2,Capitão Cruz,2026-11-28T14:23:59Z
+B27014,onibus,905,O0905AAA0AIDU01,0,Irajá,52,3076O00011C9,Estremadura,2026-11-28T14:26:57Z
+B27062,onibus,905,O0905AAA0AIDU01,0,Irajá,19,3042O00016C9,Professor Plínio Bastos,2026-11-28T14:31:54Z
+B27106,onibus,905,O0905AAA0AIDU01,0,Irajá,32,3044O00034C0,Cascais,2026-11-28T14:24:21Z
+B27106,onibus,905,O0905AAA0AIDU01,0,Irajá,34,d2yg,Tiboim,2026-11-28T14:25:21Z
+B27106,onibus,905,O0905AAA0AIDU01,0,Irajá,39,3045O00010C0,Itabira,2026-11-28T14:34:29Z
+B27106,onibus,905,O0905AAA0AIDU01,0,Irajá,40,3045O00011C9,Estação Brás de Pina,2026-11-28T14:35:40Z
+B27106,onibus,905,O0905AAA0AIDU01,0,Irajá,43,3046O00001C9,Estação Cordovil,2026-11-28T14:36:53Z
+B27175,onibus,905,O0905AAA0AIDU01,0,Irajá,28,3043O00045C0,Costa Rica,2026-11-28T14:26:03Z
+B27175,onibus,905,O0905AAA0AIDU01,0,Irajá,31,3044O00033C0,Praça Antônio José de Almeida,2026-11-28T14:28:29Z
+B27175,onibus,905,O0905AAA0AIDU01,0,Irajá,34,d2yg,Tiboim,2026-11-28T14:30:23Z
+C27112,onibus,905,O0905AAA0AIDU01,0,Irajá,5,3040O00019C0,Júlio Ribeiro,2026-11-28T14:28:27Z
+C27112,onibus,905,O0905AAA0AIDU01,0,Irajá,8,3040O00022C2,João Torquato,2026-11-28T14:30:33Z
+C27112,onibus,905,O0905AAA0AIDU01,0,Irajá,14,3042O00012C2,Engenho da Pedra,2026-11-28T14:35:38Z
+B10039,onibus,910,a0188f5b-68f4-4e19-872a-abace8c4344d,0,Irajá,67,3045O00017C9,Ápia,2026-11-28T14:23:51Z
+B63042,onibus,919,O0919AAA0AIDU02,0,Maré,52,3043L00106C0,Aimoré,2026-11-28T14:27:11Z
+B63042,onibus,919,O0919AAA0AIDU02,0,Maré,63,eywx,Diomedes Trota,2026-11-28T14:36:31Z
+B28622,onibus,921,pzsi,0,Ribeira,9,3094O00002C0,Monjolo,2026-11-28T14:23:30Z
+B28622,onibus,921,pzsi,0,Ribeira,11,3093O00001C0,Mileto Maciel,2026-11-28T14:25:53Z
+B28622,onibus,921,pzsi,0,Ribeira,15,3093O00015C0,Supermercado Mundial,2026-11-28T14:28:05Z
+B28622,onibus,921,pzsi,0,Ribeira,16,3093O00006C0,Cemitério da Cacuia,2026-11-28T14:29:03Z
+B28622,onibus,921,pzsi,0,Ribeira,17,3093O00007C0,Visconde de Lamare,2026-11-28T14:29:29Z
+B28622,onibus,921,pzsi,0,Ribeira,18,3095O00007C0,Ilha Grande,2026-11-28T14:29:58Z
+B28622,onibus,921,pzsi,0,Ribeira,22,3096O00012C0,Marquês de Muritiba,2026-11-28T14:32:37Z
+B28622,onibus,921,pzsi,0,Ribeira,23,3101O00016C0,Dendê,2026-11-28T14:32:54Z
+B28622,onibus,921,pzsi,0,Ribeira,24,3101O00017C0,Érico Coelho,2026-11-28T14:33:23Z
+B28622,onibus,921,pzsi,0,Ribeira,29,3097OY0008C9,Ilha Fiscal,2026-11-28T14:37:38Z
+B11596,onibus,944,i7ap,0,Terminal Margaridas,6,3114O00015C0,Botafogo,2026-11-28T14:33:54Z
+B11596,onibus,944,i7ap,0,Terminal Margaridas,7,3114O00038C0,Palas,2026-11-28T14:34:29Z
+B32551,onibus,944,i7ap,0,Terminal Margaridas,15,3076O00082C9,Tenente Rebêlo,2026-11-28T14:23:39Z
+B32551,onibus,944,i7ap,0,Terminal Margaridas,17,3suv,Terminal Margaridas :: Linhas Alimentadoras,2026-11-28T14:25:44Z
+C30032,onibus,954,39yj,0,Recreio dos Bandeirantes,57,4132O00135C0,Projetada E-W,2026-11-28T14:23:34Z
+C30032,onibus,954,39yj,0,Recreio dos Bandeirantes,58,4132O00136C0,Alberto Bianchi,2026-11-28T14:28:22Z
+C30032,onibus,954,39yj,0,Recreio dos Bandeirantes,59,4132O00143C0,Ponto Final: Recreio dos Bandeirantes :: Terreirão,2026-11-28T14:29:16Z
+C30098,onibus,954,39yj,0,Recreio dos Bandeirantes,53,4132O00074C0,Bandeirantes,2026-11-28T14:22:56Z
+C30098,onibus,954,39yj,0,Recreio dos Bandeirantes,58,4132O00136C0,Alberto Bianchi,2026-11-28T14:29:44Z
+C30205,onibus,954,39yj,0,Recreio dos Bandeirantes,47,4132O00044C0,Presidente Nereu Ramos,2026-11-28T14:18:29Z
+C30205,onibus,954,39yj,0,Recreio dos Bandeirantes,48,4132O00045C0,Praia do Recreio - Posto 10,2026-11-28T14:19:34Z
+C30205,onibus,954,39yj,0,Recreio dos Bandeirantes,49,4132O00070C0,Desembargador Oscar Tenório,2026-11-28T14:20:24Z
+C30205,onibus,954,39yj,0,Recreio dos Bandeirantes,50,4132O00072C0,Praia do Recreio - Posto 11,2026-11-28T14:21:17Z
+C30205,onibus,954,39yj,0,Recreio dos Bandeirantes,51,4132O00111C0,Praça do Pontal - Tim Maia,2026-11-28T14:22:44Z
+C30205,onibus,954,39yj,0,Recreio dos Bandeirantes,52,4132O00112C0,Projetada 2W,2026-11-28T14:23:22Z
+C30205,onibus,954,39yj,0,Recreio dos Bandeirantes,53,4132O00074C0,Bandeirantes,2026-11-28T14:23:45Z
+C30205,onibus,954,39yj,0,Recreio dos Bandeirantes,58,4132O00136C0,Alberto Bianchi,2026-11-28T14:30:37Z
+B32727,onibus,979,pcu3,0,Terminal Fundão,49,3040O00034C0,Roma,2026-11-28T14:23:26Z
+C50047,onibus,SP805,dqe8,0,Circular,1,4128O00209C0,Alfabarra II,2026-11-28T14:21:42Z
+C50061,onibus,SP805,dqe8,0,Circular,27,4128O00125C0,Praça Euvaldo Lodi,2026-11-28T14:23:05Z
+C50055,onibus,SP810,tgk4,0,Vargem Grande,33,4130O00010C0,Daniel Barreto dos Santos,2026-11-28T14:21:30Z
+C50055,onibus,SP810,tgk4,0,Vargem Grande,34,4130O00021C0,Frei Tibúrcio,2026-11-28T14:22:48Z
+A29086,onibus,SV474,np2t,1,Jacaré,32,3059O00011C0,Ana Neri,2026-11-28T14:23:41Z
+B25604,onibus,SV606,2bl8,0,Terminal Gentileza,61,2033O00237C0,Heitor Beltrão,2026-11-28T14:22:46Z
+B25604,onibus,SV606,2bl8,0,Terminal Gentileza,62,2033O00239C0,Campos Sales,2026-11-28T14:24:12Z
+B25607,onibus,SV606,2bl8,0,Terminal Gentileza,12,3062O00006C0,Lins de Vasconcelos,2026-11-28T14:24:21Z
+B25616,onibus,SV606,2bl8,0,Terminal Gentileza,1,3066O00034C9,Pernambuco,2026-11-28T14:22:48Z
+C47503,onibus,SV863,awj6,0,Circular,65,7uva,Condomínio Costa Verde Floresta,2026-11-28T14:23:13Z
+C47503,onibus,SV863,awj6,0,Circular,71,4115O00027C0,Praça do Pinheiro,2026-11-28T14:30:39Z
+D13161,onibus,SV878,mfed,0,Barra da Tijuca,54,4127O00020C0,Marituba,2026-11-28T14:34:22Z
+B10079,onibus,SV922,gt43,0,Terminal Fundão,10,3104O00002C0,Prefeitura Aeronáutica do Galeão,2026-11-28T14:23:07Z
+B11509,onibus,SVA665,esfq,0,Saens Peña,1,3114O00073C9,Praça Copérnico,2026-11-28T14:28:54Z
+B11509,onibus,SVA665,esfq,0,Saens Peña,8,3114O00100C0,Renovação,2026-11-28T14:35:49Z
+B32608,onibus,SVA665,esfq,0,Saens Peña,63,2033O00021S0,"BRS 6,7: Barão de Mesquita",2026-11-28T14:23:55Z
+B32608,onibus,SVA665,esfq,0,Saens Peña,67,2033O00197C0,Pareto,2026-11-28T14:26:27Z
+B32608,onibus,SVA665,esfq,0,Saens Peña,68,2033O00198C0,Major Ávila,2026-11-28T14:28:12Z
+B32608,onibus,SVA665,esfq,0,Saens Peña,63,2033O00021S0,"BRS 6,7: Barão de Mesquita",2026-11-28T14:34:49Z
+B44571,onibus,SVB685,jgyw,0,Méier,15,3110O00062C2,Aratangi,2026-11-28T14:26:16Z
