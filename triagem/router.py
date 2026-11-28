@@ -11,7 +11,7 @@ from typing import Any, Literal, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
-from . import ciclo, db, indicadores
+from . import ciclo, criticos, db, indicadores
 
 router = APIRouter(tags=["Triagem"])
 
@@ -76,7 +76,10 @@ def post_decisao(body: DecisaoIn) -> dict[str, Any]:
             422, f"ação '{body.acao}' não vale para a lista '{cartao['lista']}' (use {', '.join(validas)})"
         )
     decisao = db.registrar_decisao(body.id_cartao, body.acao, body.texto_final, body.operador, db.agora_utc())
-    alerta = ciclo.aplicar_decisao(cartao, body.acao, body.texto_final, body.operador)
+    if cartao["lista"] == "criticos":  # 2.5: vai para acoes (acoes.csv); enviar publica com selo "confirmado"
+        alerta = criticos.aplicar_decisao(cartao, body.acao, body.texto_final, body.operador)
+    else:
+        alerta = ciclo.aplicar_decisao(cartao, body.acao, body.texto_final, body.operador)
     return {**db.get_cartao(body.id_cartao), "decisao": decisao, "alerta": alerta}
 
 

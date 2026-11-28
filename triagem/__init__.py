@@ -12,7 +12,7 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import ciclo, db, modos
+from . import ciclo, criticos, db, modos
 
 log = logging.getLogger("triagem")
 
@@ -38,12 +38,17 @@ def _triar(evento: dict, agora_utc: str) -> dict:
     return triar(evento, agora_utc)
 
 
-def _triar_seguro(evento: dict, agora_utc: str):
+def _triar_seguro(evento: dict, agora_utc: str, lote: list[dict] | None = None):
     try:
-        return evento, _triar(evento, agora_utc)
+        tri = _triar(evento, agora_utc)
     except Exception:
         log.exception("triagem falhou para %s", evento.get("id_evento"))
         return evento, None
+    try:  # 2.5: o sinal crítico promove a triagem a "critico" com a solução pronta
+        tri = criticos.avaliar(evento, tri, lote or [], agora_utc)
+    except Exception:
+        log.exception("avaliação de caso crítico falhou para %s", evento.get("id_evento"))
+    return evento, tri
 
 
 def processar(eventos: list[dict], agora_utc: str) -> None:
@@ -76,7 +81,7 @@ def processar(eventos: list[dict], agora_utc: str) -> None:
     resultados = []
     if novos:
         with ThreadPoolExecutor(max_workers=max(1, PARALELO)) as pool:
-            resultados = list(pool.map(lambda e: _triar_seguro(e, agora_utc), novos))
+            resultados = list(pool.map(lambda e: _triar_seguro(e, agora_utc, eventos), novos))
 
     # 3. regra de autonomia e destino, os mais prioritários primeiro (eles agrupam os outros)
     resultados = [(e, t) for e, t in resultados if t]
