@@ -11,7 +11,7 @@ from typing import Any, Literal, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
-from . import db
+from . import ciclo, db
 
 router = APIRouter(tags=["Triagem"])
 
@@ -77,52 +77,6 @@ def get_fila() -> dict[str, list]:
     return db.listar_fila()
 
 
-def _aplicar_efeitos(cartao: dict, acao: str, texto_final: Optional[str], operador: str) -> Optional[dict]:
-    """Efeitos mínimos da decisão sobre o alerta. A 2.3 completa o ciclo."""
-    lista = cartao["lista"]
-    texto = (texto_final or "").strip() or cartao["texto_sugerido"]
-
-    # Aceitar um "não avisar" confirma o silêncio; ajustar com texto publica mesmo assim.
-    if lista == "subiram" and acao == "aceitar" and cartao["recomendacao"] == "nao_avisar":
-        return None
-    if lista == "subiram" and acao in ("aceitar", "ajustar"):
-        existente = db.alerta_ativo_do_evento(cartao["id_evento"])
-        if existente:
-            db.atualizar_alerta(existente["id"], texto=texto, selo="confirmado")
-            return db.get_alerta(existente["id"])
-        evento = db.get_evento(cartao["id_evento"]) or {}
-        triagem = db.get_triagem(cartao["id_evento"]) or {}
-        aid = db.publicar_alerta({
-            "id_evento": cartao["id_evento"], "tipo": cartao["tipo"], "servico": cartao["servico"],
-            "stop_ids": [evento["stop_id"]] if evento.get("stop_id") else [],
-            "texto": texto, "nivel_comunicacao": triagem.get("nivel_comunicacao") or "ativo",
-            "selo": "confirmado", "simulado": bool(cartao["simulado"]), "status": "ativo",
-            "proximo_onibus_min": triagem.get("proximo_onibus_min"),
-        })
-        return db.get_alerta(aid)
-
-    if lista == "revisar":
-        aid = cartao.get("id_alerta") or (db.alerta_ativo_do_evento(cartao["id_evento"]) or {}).get("id")
-        if not aid:
-            return None
-        if acao == "retirar":
-            db.atualizar_alerta(aid, status="retirado")
-        elif acao == "corrigir":
-            db.atualizar_alerta(aid, texto=texto, selo="confirmado")
-        elif acao == "manter":
-            db.atualizar_alerta(aid, selo="confirmado")
-        return db.get_alerta(aid)
-
-    if lista == "criticos":
-        db.registrar_acao({
-            "id_cartao": cartao["id"], "id_evento": cartao["id_evento"], "tipo": cartao["tipo"],
-            "servico": cartao["servico"], "acao": acao, "operador": operador,
-            "texto_final": texto_final, "solucao_proposta": cartao.get("solucao_proposta"),
-            "decidido_em": db.agora_utc(),
-        })
-    return None
-
-
 @router.post("/decisao")
 def post_decisao(body: DecisaoIn) -> dict[str, Any]:
     """Decisão do operador sobre um cartão da fila. Devolve o cartão atualizado."""
@@ -137,7 +91,7 @@ def post_decisao(body: DecisaoIn) -> dict[str, Any]:
             422, f"ação '{body.acao}' não vale para a lista '{cartao['lista']}' (use {', '.join(validas)})"
         )
     decisao = db.registrar_decisao(body.id_cartao, body.acao, body.texto_final, body.operador, db.agora_utc())
-    alerta = _aplicar_efeitos(cartao, body.acao, body.texto_final, body.operador)
+    alerta = ciclo.aplicar_decisao(cartao, body.acao, body.texto_final, body.operador)
     return {**db.get_cartao(body.id_cartao), "decisao": decisao, "alerta": alerta}
 
 

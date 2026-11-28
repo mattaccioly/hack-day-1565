@@ -33,7 +33,7 @@ ACOES_POR_LISTA = {
 CAMPOS_CARTAO = [
     "id", "id_evento", "classe", "tipo", "servico", "modo", "recomendacao", "confianca_triagem",
     "texto_sugerido", "justificativa", "ferramentas_usadas", "solucao_proposta", "casos_parecidos",
-    "simulado", "criado_em",
+    "simulado", "criado_em", "motivo_destino",
 ]
 CAMPOS_ALERTA = [
     "id", "id_evento", "tipo", "servico", "stop_ids", "texto", "nivel_comunicacao", "selo",
@@ -165,6 +165,10 @@ CREATE TABLE IF NOT EXISTS historico_modos (
 CREATE TABLE IF NOT EXISTS feedback (
     seq INTEGER PRIMARY KEY AUTOINCREMENT, servico TEXT, stop_id TEXT, tipo TEXT, enviado_em TEXT
 );
+CREATE TABLE IF NOT EXISTS situacoes (
+    chave TEXT PRIMARY KEY, id_evento TEXT, tipo TEXT, servico TEXT, stop_id TEXT, id_alerta TEXT,
+    destino TEXT, primeiro_em TEXT, visto_em TEXT
+);
 CREATE TABLE IF NOT EXISTS acoes (
     seq INTEGER PRIMARY KEY AUTOINCREMENT, id_cartao TEXT, id_evento TEXT, tipo TEXT, servico TEXT,
     acao TEXT, operador TEXT, decidido_em TEXT, dados TEXT
@@ -173,7 +177,14 @@ CREATE TABLE IF NOT EXISTS acoes (
 
 TABELAS = [
     "eventos", "triagens", "chamadas_ferramenta", "cartoes", "alertas", "decisoes",
-    "modos", "historico_modos", "feedback", "acoes",
+    "modos", "historico_modos", "feedback", "acoes", "situacoes",
+]
+
+# Colunas que entraram depois da 2.1 (bancos já criados ganham a coluna na importação).
+_COLUNAS_NOVAS = [
+    ("cartoes", "motivo_destino", "TEXT"),
+    ("alertas", "modo", "TEXT"),
+    ("alertas", "motivo_destino", "TEXT"),
 ]
 
 
@@ -188,6 +199,10 @@ def _garantir_modos() -> None:
 def iniciar() -> None:
     with _lock:
         _con().executescript(SCHEMA)
+        for tabela, coluna, tipo in _COLUNAS_NOVAS:
+            existentes = {r[1] for r in _con().execute(f"PRAGMA table_info({tabela})")}
+            if coluna not in existentes:
+                _con().execute(f"ALTER TABLE {tabela} ADD COLUMN {coluna} {tipo}")
         _con().commit()
     _garantir_modos()
 
@@ -329,7 +344,7 @@ def publicar_alerta(alerta: dict) -> str:
     a["publicado_em"] = a.get("publicado_em") or agora
     a["atualizado_em"] = a.get("atualizado_em") or a["publicado_em"]
     a["stop_ids"] = [str(s) for s in (a.get("stop_ids") or [])]
-    campos = [k for k in CAMPOS_ALERTA if k != "id"]
+    campos = [k for k in CAMPOS_ALERTA if k != "id"] + ["modo", "motivo_destino"]
     with _lock:
         c = _con()
         cur = c.execute(
@@ -373,6 +388,50 @@ def listar_alertas(servico: Optional[str] = None, stop_id: Optional[str] = None,
     return alertas
 
 
+def get_alerta_interno(id_alerta: str) -> Optional[dict]:
+    return _one("SELECT * FROM alertas WHERE id = ?", (id_alerta,))
+
+
+# ---------------------------------------------------------------- situações (ciclo do alerta)
+# O detector troca o id_evento a cada 2 min para a mesma situação; a chave
+# tipo|servico|veículo-ou-ponto liga os eventos repetidos ao mesmo alerta e cartão.
+
+def get_situacao(chave: str) -> Optional[dict]:
+    return _one("SELECT * FROM situacoes WHERE chave = ?", (chave,))
+
+
+def salvar_situacao(chave: str, **campos) -> None:
+    permitidos = {"id_evento", "tipo", "servico", "stop_id", "id_alerta", "destino", "primeiro_em", "visto_em"}
+    campos = {k: (str(v) if k in ("id_evento", "servico", "stop_id") and v is not None else v)
+              for k, v in campos.items() if k in permitidos}
+    with _lock:
+        c = _con()
+        c.execute("INSERT OR IGNORE INTO situacoes (chave) VALUES (?)", (chave,))
+        if campos:
+            sets = ", ".join(f"{k} = ?" for k in campos)
+            c.execute(f"UPDATE situacoes SET {sets} WHERE chave = ?", list(campos.values()) + [chave])
+        c.commit()
+
+
+def situacao_do_evento(id_evento) -> Optional[dict]:
+    return _one("SELECT * FROM situacoes WHERE id_evento = ? LIMIT 1", (str(id_evento),))
+
+
+def situacoes_com_alerta_ativo() -> list[dict]:
+    return _query(
+        "SELECT s.* FROM situacoes s JOIN alertas a ON a.id = s.id_alerta WHERE a.status = 'ativo'"
+    )
+
+
+def triagens_desde(desde_utc: str) -> list[dict]:
+    return [r["json"] for r in _query("SELECT json FROM triagens WHERE avaliado_em >= ? ORDER BY seq", (desde_utc,))]
+
+
+def ultima_troca_modo(tipo) -> Optional[str]:
+    r = _one("SELECT em FROM historico_modos WHERE tipo = ? ORDER BY seq DESC LIMIT 1", (tipo,))
+    return r["em"] if r else None
+
+
 # ---------------------------------------------------------------- decisões
 
 def registrar_decisao(id_cartao, acao, texto_final, operador, decidido_em) -> dict:
@@ -398,12 +457,16 @@ def registrar_decisao(id_cartao, acao, texto_final, operador, decidido_em) -> di
     }
 
 
-def listar_decisoes(tipo: Optional[str] = None, ultimas: Optional[int] = None) -> list[dict]:
+def listar_decisoes(tipo: Optional[str] = None, ultimas: Optional[int] = None,
+                    desde: Optional[str] = None) -> list[dict]:
     """Decisões das listas "subiram" e "revisar" (as que entram em decoes.csv), em ordem cronológica."""
     sql, params = "SELECT * FROM decisoes WHERE decisao_humana IS NOT NULL", []
     if tipo:
         sql += " AND tipo = ?"
         params.append(tipo)
+    if desde:
+        sql += " AND decidido_em >= ?"
+        params.append(desde)
     sql += " ORDER BY seq DESC"
     if ultimas:
         sql += " LIMIT ?"
