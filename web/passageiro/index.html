@@ -293,6 +293,17 @@ function abrir(t){
   if (t === "rotina") preencherForm();
 }
 
+// hora da chegada e faixa em horário (como Moovit e Google Maps): "chega 11:15 · entre 11:13 e 11:17".
+// A faixa vem da API (p10/p90, faixa conformal de 80% do modelo); sem ela, usa a margem em minutos.
+function somaMin(iso, m){ const d = new Date(iso); return isNaN(d) ? null : new Date(d.getTime() + m * 60000).toISOString(); }
+function horaChegada(c){
+  if (!c || !c.chegada_prevista_utc) return "";
+  const lo = c.p10_utc || (c.margem_min != null ? somaMin(c.chegada_prevista_utc, -c.margem_min) : null);
+  const hi = c.p90_utc || (c.margem_min != null ? somaMin(c.chegada_prevista_utc, c.margem_min) : null);
+  const h = hhmm(c.chegada_prevista_utc), a = hhmm(lo), b = hhmm(hi);
+  return a && b && a !== b ? `chega ${h} · entre ${a} e ${b}` : `chega ${h}`;
+}
+
 // ---------- AGORA ----------
 async function carregarPonto(){
   try{
@@ -306,7 +317,7 @@ async function carregarPonto(){
       <div class="chegada" data-veiculo="${esc(c.id_veiculo)}" data-servico="${esc(c.servico)}" title="Ver este ônibus no mapa">
         ${letreiro(c.servico, c.destino)}
         <div class="min">${Math.max(0, Math.round(c.eta_min))}<small>MIN</small></div>
-        <div>${statusTransito(c.status_transito)} <span class="faixa-min">· entre ${Math.max(0, Math.round(c.eta_min - c.margem_min))} e ${Math.round(c.eta_min + c.margem_min)} min</span></div>
+        <div>${statusTransito(c.status_transito)} <span class="faixa-min">· ${esc(horaChegada(c))}</span></div>
       </div>`).join("") : `<p class="vazio">Nenhum veículo previsto neste ponto nos próximos minutos.</p>`;
     desenharMarcos();
   }catch(e){ $("#chegadas").innerHTML = `<p class="vazio erro">Não foi possível consultar o ponto agora (${esc(e.message)}).</p>`; }
@@ -372,7 +383,7 @@ function preencherRotina(){
   else ev.classList.add("oculto");
   const pts = [];
   if (d.hora_de_sair) pts.push([hhmm(d.hora_de_sair), "Saia de casa", `${rotina.caminhada_min} min a pé até o ponto, com ${rotina.folga_min} min de folga`]);
-  if (d.onibus) pts.push([hhmm(d.onibus.chegada_prevista_utc), `Embarque no ${esc(d.onibus.servico)}`, `${esc(d.ponto?.stop_name || "")} · ${statusTxt(d.onibus.status_transito)}, ±${d.onibus.margem_min} min`]);
+  if (d.onibus) pts.push([hhmm(d.onibus.chegada_prevista_utc), `Embarque no ${esc(d.onibus.servico)}`, `${esc(d.ponto?.stop_name || "")} · ${statusTxt(d.onibus.status_transito)}${(() => { const t = horaChegada(d.onibus).split(" · ")[1]; return t ? ", " + t : ""; })()}`]);
   if (destinoInfo) pts.push(["", `Desça em ${esc(destinoInfo.stop_name)}`, ""]);
   if (d.alternativa) pts.push(["", `Ou vá de ${esc(d.alternativa.servico)}`, `${esc(d.alternativa.stop_name_embarque || "")}${d.alternativa.eta_min != null ? ` · chega em ${Math.round(d.alternativa.eta_min)} min` : ""}`]);
   $("#rota-tempo").innerHTML = pts.map(p => `<li><span class="h">${p[0]}</span><span><b>${p[1]}</b>${p[2] ? `<br><span class="sub">${p[2]}</span>` : ""}</span></li>`).join("");
@@ -451,7 +462,7 @@ function opcaoHTML(o, i, ativa){
   if (o.modo === "brt") badges.push(`<span class="badge">BRT</span>`);
   const al = avisosPorLinha[o.servico];
   badges.push(al ? `<span class="badge alerta">Alerta: ${esc(rotuloTipo(al[0].tipo))}</span>` : `<span class="badge">Sem alerta</span>`);
-  const faixa = o.prox ? `entre ${Math.max(0, Math.round(o.prox.eta_min - o.prox.margem_min))} e ${Math.round(o.prox.eta_min + o.prox.margem_min)} min` : "";
+  const faixa = o.prox ? horaChegada(o.prox).replace(/^chega /, "às ") : "";
   return `<div class="opcao ${ativa === i ? "ativa" : ""}" data-op="${i}">
     <div>${letreiro(o.servico, o.sentido_destino || o.nome_linha)}<div class="badges" style="margin-top:6px">${badges.join("")}</div></div>
     <div class="min">${o.prox ? Math.round(o.prox.eta_min) + " MIN" : "—"}<small>${o.prox ? `ônibus chega ${faixa}` : "sem GPS agora"}</small></div>

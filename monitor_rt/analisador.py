@@ -81,9 +81,47 @@ def _previsao_modelo(servico: str, por_veiculo: dict[str, list[dict[str, Any]]],
         return {}
 
 
-def _campos_modelo(pm: dict[str, Any] | None) -> dict[str, Any]:
+def _faixa_reserva(eta_s: float | None, chegada_ts: float | None) -> dict[str, Any]:
+    """Faixa conformal por horizonte (modelagem/artefatos/atual/faixas.json) também para a conta v1,
+    para nenhuma previsão chegar à tela sem faixa."""
+    if eta_s is None or chegada_ts is None:
+        return {}
+    try:
+        from modelagem.preve import previsor
+        p = previsor()
+        if not p:
+            return {}
+        lo, hi = p.faixa(eta_s)
+        a, b = chegada_ts + lo, chegada_ts + hi
+        return {"p10_utc": to_iso_utc(a), "p90_utc": to_iso_utc(b), "p10_rio": to_iso_rio(a), "p90_rio": to_iso_rio(b)}
+    except Exception:
+        return {}
+
+
+def _com_shape(rede, servico: str, por_veiculo: dict[str, list[dict[str, Any]]], t_ref: float) -> dict[str, list[dict[str, Any]]]:
+    """O modelo usa o shape_id gravado em cada registro; no replay e no feed muitos registros vêm sem ele
+    ou com um shape de outra versão do GTFS. Nesses casos usa o traçado que o monitor inferiu."""
+    try:
+        from modelagem.preve import previsor
+        conhecidos = previsor().rede.shapes
+    except Exception:
+        return por_veiculo
+    out = {}
+    for vid, regs in por_veiculo.items():
+        if regs and all(r.get("shape_id") in conhecidos for r in regs):
+            out[vid] = regs; continue
+        try:
+            v = _analisar_veiculo_no_gtfs(rede, vid, regs, t_ref, servico_hint=servico)
+            s = v.get("shape_id") if not v.get("fora_do_tracado") else None
+        except Exception:
+            s = None
+        out[vid] = [r if r.get("shape_id") in conhecidos or not s else {**r, "shape_id": s} for r in regs]
+    return out
+
+
+def _campos_modelo(pm: dict[str, Any] | None, eta_s: float | None = None, chegada_ts: float | None = None) -> dict[str, Any]:
     if not pm:
-        return {"fonte_previsao": "perfil_v1"}
+        return {"fonte_previsao": "perfil_v1", **_faixa_reserva(eta_s, chegada_ts)}
     return {"fonte_previsao": pm["modelo"], "p10_utc": to_iso_utc(pm["p10_ts"]), "p90_utc": to_iso_utc(pm["p90_ts"]),
             "p10_rio": to_iso_rio(pm["p10_ts"]), "p90_rio": to_iso_rio(pm["p90_ts"])}
 
@@ -323,7 +361,7 @@ def _analisar_veiculo_no_gtfs(
                     "margem_min": _margem_incerteza_min(eta_s, atraso_gps_s, cob),
                     "chegada_prevista_utc": to_iso_utc(chegada_ts),
                     "chegada_prevista_rio": to_iso_rio(chegada_ts),
-                    **_campos_modelo(pm),
+                    **_campos_modelo(pm, eta_s, chegada_ts),
                 }
             )
             if len(proximas) >= 5:
@@ -514,7 +552,7 @@ def analisar_servico(
 ) -> dict[str, Any]:
     """Executa análise completa em tempo real (ou replay) de uma linha de ônibus, BRT ou VLT."""
     info_svc = rede.servicos_info.get(servico, {})
-    pm_linha = _previsao_modelo(servico, por_veiculo, t_ref)
+    pm_linha = _previsao_modelo(servico, _com_shape(rede, servico, por_veiculo, t_ref), t_ref)
     veiculos_analisados = [
         _analisar_veiculo_no_gtfs(rede, vid, regs, t_ref, servico_hint=servico, prev_modelo=pm_linha.get(vid))
         for vid, regs in por_veiculo.items()
@@ -704,7 +742,7 @@ def prever_chegadas_no_ponto(
     chegadas = []
 
     for svc, por_v in por_veiculo_por_servico.items():
-        pm_svc = _previsao_modelo(svc, por_v, t_ref, alvos={vid: [stop_id] for vid in por_v})
+        pm_svc = _previsao_modelo(svc, _com_shape(rede, svc, por_v, t_ref), t_ref, alvos={vid: [stop_id] for vid in por_v})
         for vid, regs in por_v.items():
             v = _analisar_veiculo_no_gtfs(rede, vid, regs, t_ref, servico_hint=svc)
             s = v.get("shape_id")
@@ -744,7 +782,7 @@ def prever_chegadas_no_ponto(
                     "vel_efetiva_kmh": v["vel_efetiva_kmh"],
                     "tempo_parado_s": v["tempo_parado_s"],
                     "status_transito": _classificar_transito(v.get("fator_ritmo_veiculo")),
-                    **_campos_modelo(pm),
+                    **_campos_modelo(pm, eta_s, chegada_ts),
                 }
             )
 
