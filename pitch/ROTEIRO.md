@@ -10,3 +10,10 @@
 **Fala:** "O cidadão quer saber quando sair de casa. Quando o ônibus está a até 5 minutos, a gente acerta em 96% das vezes, acima da meta da Prefeitura. No geral, 81% das previsões erram menos de 2 minutos, o dobro da linha de base. E isso foi medido num dia que o modelo nunca viu: treinamos com dois sábados e testamos no terceiro."
 
 **Se perguntarem do que falta:** "Os 10 pontos até a meta estão nas previsões de 10 a 20 minutos. Com o histórico de sábados que a API da Prefeitura guarda, esse número sobe: o histórico é a feature mais importante do modelo."
+
+## Ideia (Igor, 14h09): vídeo-resumo das duas jornadas — além dos itens obrigatórios
+1. **Metodologia (resumo):** dados da SMTR (GPS + GTFS) → perfil histórico por trecho → correção ao vivo (HistGB) → detecção de eventos → agente de triagem → decisão do operador. Treino em 2 sábados, teste cego no terceiro.
+2. **Resultados gerais do modelo:** 81% com erro ≤ 2 min no script oficial (linha de base: 40%); 95,6% quando o ônibus está a até 5 min; erro médio de 1,3 min; 10 modelos comparados.
+3. **Caso de uso — usuário final (passageiro):** rotina salva → "saia em X min" com faixa → alerta aprovado chega com alternativa.
+4. **Caso de uso — Secretaria (COM Rio):** evento detectado → agente consulta ferramentas e recomenda → operador aceita/ajusta/rejeita → decisão registrada → indicadores.
+Pode servir como o vídeo de até 60 s do README (versão curta) e como abertura do pitch (versão longa).
