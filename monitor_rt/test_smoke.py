@@ -64,10 +64,51 @@ def run() -> None:
     assert r.status_code == 200, r.text
     assert len(r.json()["alternativas"]) > 0
 
-    # Schema de ferramentas para agentes
+    # Alternativas com destino: só linhas que chegam lá, com o embarque antes do desembarque
+    paradas = d["sentidos"][0]["paradas"]
+    destino_id = paradas[min(25, len(paradas) - 1)]["stop_id"]
+    r = client.get(
+        "/rt/linha/371/alternativas",
+        params={"stop_id": stop_id, "stop_id_destino": destino_id, "raio_m": 400, "limite": 20},
+    )
+    assert r.status_code == 200, r.text
+    alt = r.json()
+    assert alt["confere_destino"] is True and alt["linha_base_atende_destino"] is True
+    for a in alt["alternativas"]:
+        assert a["confere_destino"] and a["paradas_no_trecho"] > 0 and a["caminhada_destino_m"] <= 400
+    # Sentido invertido (destino antes da origem no traçado): a linha base não serve nesse traçado
+    r = client.get("/rt/linha/371/alternativas", params={"stop_id": destino_id, "stop_id_destino": stop_id})
+    assert r.status_code == 200, r.text
+
+    # Contexto externo não existe em replay (datas trocadas)
+    r = client.get("/rt/linha/371/contexto", params={"fonte": "caso-adicional"})
+    assert r.status_code == 200, r.text
+    ctx = r.json()
+    assert ctx["disponivel"] is False and ctx["simulado"] is False and ctx["alerta_chuva"] is False
+    r = client.get("/rt/cco/impacto-clima", params={"fonte": "caso-adicional"})
+    assert r.status_code == 200, r.text
+    assert r.json()["disponivel"] is False and r.json()["zonas_afetadas"] == []
+
+    # Schema de ferramentas para agentes: sem parâmetros de simulação e com permissão por agente
     r = client.get("/rt/ferramentas/schema")
     assert r.status_code == 200, r.text
-    assert len(r.json()["tools"]) >= 7
+    tools = r.json()["tools"]
+    assert len(tools) >= 7
+    for t in tools:
+        assert t["agentes"], t["name"]
+        assert not any(k.startswith("simular") for k in t["parameters"]["properties"]), t["name"]
+    r = client.get("/rt/ferramentas/schema", params={"agente": "passageiro"})
+    nomes = {t["name"] for t in r.json()["tools"]}
+    assert "detectar_eventos_linha" not in nomes and "consultar_contexto_externo_linha" not in nomes
+    assert "prever_chegadas_no_ponto" in nomes
+
+    # Fogo Cruzado sem credenciais: responde indisponível, sem derrubar a rota
+    from . import contexto as _ctx
+    import os as _os
+
+    if not _os.environ.get("FOGO_CRUZADO_EMAIL"):
+        fc = _ctx.buscar_fogo_cruzado()
+        assert fc["disponivel"] is False and fc["ocorrencias"] == []
 
     print("monitor_rt smoke tests OK!")
 
