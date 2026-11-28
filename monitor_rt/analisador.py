@@ -64,6 +64,30 @@ def _carregar_calibracao_incerteza() -> list[dict[str, float]]:
     return faixas
 
 
+_USAR_MODELO = os.environ.get("MONITOR_RT_MODELO", "1") != "0"
+
+
+def _previsao_modelo(servico: str, por_veiculo: dict[str, list[dict[str, Any]]], t_ref: float,
+                     alvos: dict[str, list[str]] | None = None) -> dict[str, dict[str, dict[str, Any]]]:
+    """Previsão do modelo treinado (modelagem/preve.py, HistGB sobre o perfil por trecho).
+    Devolve {} se o modelo não estiver disponível; aí vale a conta v1 abaixo (perfil por trecho)."""
+    if not _USAR_MODELO:
+        return {}
+    try:
+        from modelagem.preve import previsor
+        p = previsor()
+        return p.prever(por_veiculo, t_ref, alvos=alvos, chave=servico) if p else {}
+    except Exception:
+        return {}
+
+
+def _campos_modelo(pm: dict[str, Any] | None) -> dict[str, Any]:
+    if not pm:
+        return {"fonte_previsao": "perfil_v1"}
+    return {"fonte_previsao": pm["modelo"], "p10_utc": to_iso_utc(pm["p10_ts"]), "p90_utc": to_iso_utc(pm["p90_ts"]),
+            "p10_rio": to_iso_rio(pm["p10_ts"]), "p90_rio": to_iso_rio(pm["p90_ts"])}
+
+
 def _id_evento(tipo: str, servico: str, chave: str, minuto_bucket: int) -> str:
     raw = f"{tipo}|{servico}|{chave}|{minuto_bucket}".encode("utf-8")
     return "ev-" + hashlib.sha1(raw).hexdigest()[:8]
@@ -148,6 +172,7 @@ def _analisar_veiculo_no_gtfs(
     regs: list[dict[str, Any]],
     t_ref: float,
     servico_hint: str | None = None,
+    prev_modelo: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     ult = regs[-1]
     servico = ult["servico"] or servico_hint or ""
@@ -279,7 +304,11 @@ def _analisar_veiculo_no_gtfs(
             if d_pt <= d_atual + 25.0:
                 continue
             t_hist_s, cob = rede.tempo_tipico(shape_id, servico, d_atual, d_pt)
-            eta_s = max(15.0, (ult["t"] + t_hist_s * mult_local) - t_ref)
+            pm = (prev_modelo or {}).get(sid)
+            if pm:
+                eta_s = max(15.0, pm["chegada_ts"] - t_ref)
+            else:
+                eta_s = max(15.0, (ult["t"] + t_hist_s * mult_local) - t_ref)
             if eta_s > 3600:
                 break
             chegada_ts = t_ref + eta_s
@@ -294,6 +323,7 @@ def _analisar_veiculo_no_gtfs(
                     "margem_min": _margem_incerteza_min(eta_s, atraso_gps_s, cob),
                     "chegada_prevista_utc": to_iso_utc(chegada_ts),
                     "chegada_prevista_rio": to_iso_rio(chegada_ts),
+                    **_campos_modelo(pm),
                 }
             )
             if len(proximas) >= 5:
@@ -484,8 +514,9 @@ def analisar_servico(
 ) -> dict[str, Any]:
     """Executa análise completa em tempo real (ou replay) de uma linha de ônibus, BRT ou VLT."""
     info_svc = rede.servicos_info.get(servico, {})
+    pm_linha = _previsao_modelo(servico, por_veiculo, t_ref)
     veiculos_analisados = [
-        _analisar_veiculo_no_gtfs(rede, vid, regs, t_ref, servico_hint=servico)
+        _analisar_veiculo_no_gtfs(rede, vid, regs, t_ref, servico_hint=servico, prev_modelo=pm_linha.get(vid))
         for vid, regs in por_veiculo.items()
     ]
 
@@ -673,6 +704,7 @@ def prever_chegadas_no_ponto(
     chegadas = []
 
     for svc, por_v in por_veiculo_por_servico.items():
+        pm_svc = _previsao_modelo(svc, por_v, t_ref, alvos={vid: [stop_id] for vid in por_v})
         for vid, regs in por_v.items():
             v = _analisar_veiculo_no_gtfs(rede, vid, regs, t_ref, servico_hint=svc)
             s = v.get("shape_id")
@@ -687,7 +719,11 @@ def prever_chegadas_no_ponto(
                 continue
             t_hist, cob = rede.tempo_tipico(s, svc, float(d_atual), alvo[3])
             mult = 1.0 + PESO_RITMO_ETA * ((v.get("fator_ritmo_veiculo") or 1.0) - 1.0)
-            eta_s = max(15.0, (regs[-1]["t"] + t_hist * mult) - t_ref)
+            pm = pm_svc.get(vid, {}).get(stop_id)
+            if pm:
+                eta_s = max(15.0, pm["chegada_ts"] - t_ref)
+            else:
+                eta_s = max(15.0, (regs[-1]["t"] + t_hist * mult) - t_ref)
             if eta_s > 3600:
                 continue
             chegada_ts = t_ref + eta_s
@@ -708,6 +744,7 @@ def prever_chegadas_no_ponto(
                     "vel_efetiva_kmh": v["vel_efetiva_kmh"],
                     "tempo_parado_s": v["tempo_parado_s"],
                     "status_transito": _classificar_transito(v.get("fator_ritmo_veiculo")),
+                    **_campos_modelo(pm),
                 }
             )
 

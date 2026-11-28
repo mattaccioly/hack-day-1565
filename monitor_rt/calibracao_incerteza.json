@@ -1,0 +1,30 @@
+{
+ "fonte": "modelagem/exporta.py — erro do HistGB no teste cego 21/11 (P10/P90 por horizonte)",
+ "versao": "20261128-1311",
+ "faixas": [
+  {
+   "max_eta_min": 2,
+   "p10_min": -0.49,
+   "p90_min": 0.75,
+   "margem_min": 0.75
+  },
+  {
+   "max_eta_min": 5,
+   "p10_min": -1.03,
+   "p90_min": 1.41,
+   "margem_min": 1.41
+  },
+  {
+   "max_eta_min": 10,
+   "p10_min": -1.75,
+   "p90_min": 2.41,
+   "margem_min": 2.41
+  },
+  {
+   "max_eta_min": 20,
+   "p10_min": -2.65,
+   "p90_min": 2.87,
+   "margem_min": 2.87
+  }
+ ]
+}

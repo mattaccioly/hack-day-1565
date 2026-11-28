@@ -18,7 +18,8 @@ RUN pip install --no-cache-dir -r monitor_rt/requirements.txt \
 
 COPY . .
 
-RUN if [ -f triagem/requirements.txt ]; then pip install --no-cache-dir -r triagem/requirements.txt; fi \
+RUN if [ -f modelagem/requirements.txt ]; then pip install --no-cache-dir -r modelagem/requirements.txt; fi \
+    && if [ -f triagem/requirements.txt ]; then pip install --no-cache-dir -r triagem/requirements.txt; fi \
     && if [ -f passageiro/requirements.txt ]; then pip install --no-cache-dir -r passageiro/requirements.txt; fi
 
 # Garante os dados do submódulo builders-day-rio caso o provedor não faça checkout recursivo
