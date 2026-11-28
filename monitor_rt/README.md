@@ -30,14 +30,14 @@ Documentação interativa Swagger disponível em: `http://localhost:8001/docs`
 | `GET` | `/rt/linhas?modo=&q=` | Busca linhas cadastradas no GTFS (ônibus, BRT) + VLT |
 | `GET` | `/rt/linha/{servico}` | Estado completo da linha: frota ativa, ETAs, índice de engarrafamento, qualidade do dado e eventos (`fonte=ao_vivo` ou `caso-adicional`, `linha-629`, etc.) |
 | `GET` | `/rt/linha/{servico}/eventos` | Eventos candidatos (desvio, comboio, buraco, atraso, `viagem_nao_saiu`) no formato compatível com `eventos.csv` |
-| `GET` | `/rt/linha/{servico}/contexto` | Chuva nas estações do **Alerta Rio** + conector resiliente `api.dados.rio` (ocorrências COR + alagamentos 15min/IA, com fallback automático) + boletins **COR Rio** + **Open-Meteo** |
-| `GET` | `/rt/linha/{servico}/alternativas` | Linhas alternativas de ônibus e BRT no mesmo corredor ou a poucos metros de caminhada (Cidadão B2C + contingência CCO) |
+| `GET` | `/rt/linha/{servico}/contexto` | Chuva nas estações do **Alerta Rio** + tiroteios perto do traçado (**Fogo Cruzado**) + conector resiliente `api.dados.rio` (ocorrências COR + alagamentos 15min/IA, com fallback automático) + boletins **COR Rio** + **Open-Meteo**. **Só ao vivo:** com `fonte=` de replay responde `disponivel: false` |
+| `GET` | `/rt/linha/{servico}/alternativas` | Linhas alternativas de ônibus e BRT a poucos metros de caminhada. Com `stop_id_destino` (ou `destino_lat`/`destino_lon`) só devolve linhas que chegam ao destino **no sentido certo**; sem destino vem `confere_destino: false` |
 | `GET` | `/rt/cco/impacto-clima` | **Decisão Secretaria/CCO:** cruza áreas com chuva forte/alagamento contra todas as linhas GTFS (ônibus/BRT) na área, gerando recomendações operacionais (aceita `simular_estacao` e `simular_mm_15min` para demos em dia de sol) |
 | `GET` | `/rt/pontos-proximos?lat=&lon=&raio=500` | Pontos de ônibus e estações BRT num raio (compatível com o contrato B2C) |
 | `GET` | `/rt/ponto/{stop_id}` | Próximos veículos chegando no ponto com ETA e margem `±min` |
 | `GET` | `/rt/veiculo/{id_veiculo}` | Telemetria, posição no traçado e próximos pontos de um veículo |
 | `GET` | `/rt/contexto/rio` | Estações do Alerta Rio com chuva + status `api.dados.rio` (fallback automático) + boletins recentes do COR |
-| `GET` | `/rt/ferramentas/schema` | Catálogo JSON Schema com **7 tools** prontas para *tool calling* nos agentes LLM |
+| `GET` | `/rt/ferramentas/schema?agente=` | Catálogo JSON Schema com **7 tools** para *tool calling*. `agente=triagem` ou `agente=passageiro` devolve só o que cada agente pode usar (o passageiro não recebe eventos candidatos nem contexto de segurança) |
 
 ## Exemplos rápidos (`curl`)
 
@@ -65,4 +65,18 @@ curl "http://localhost:8001/rt/linha/371/alternativas?lat=-22.8965&lon=-43.3522&
 
 # 8. Decisão CCO/Secretaria — impacto de chuva (real ou simulando cenário extremo na demo)
 curl "http://localhost:8001/rt/cco/impacto-clima?simular_estacao=Piedade&simular_mm_15min=18"
+```
+
+## Regras do contexto externo
+
+- **Só ao vivo.** Nos casos do desafio as datas foram trocadas. Com `fonte=caso-adicional` (ou qualquer replay), `/rt/linha/{servico}/contexto` e `/rt/cco/impacto-clima` respondem `disponivel: false` em vez de devolver a chuva de hoje.
+- **Simulação sempre rotulada.** `simular_estacao` e `simular_mm_15min` existem só nas rotas, para quem conduz a demo. A resposta traz `simulado: true` e `rotulo: "SIMULADO: ..."`, que a tela e o texto do aviso precisam mostrar. Em replay, só a estação simulada aparece. Esses parâmetros **não estão no catálogo de ferramentas**: o agente não consegue ligar a simulação.
+- **Fogo Cruzado.** Preencha `FOGO_CRUZADO_EMAIL` e `FOGO_CRUZADO_PASSWORD` no `.env` da raiz. O módulo faz o login, guarda o token (cerca de 1 h) e renova sozinho. Sem credenciais ou com a API fora do ar, o bloco `fogo_cruzado` vem com `disponivel: false` e o motivo, e o resto da resposta segue normal. É dado sensível: só o agente de triagem recebe.
+
+```bash
+# 9. Alternativas que chegam ao destino, no sentido certo
+curl "http://localhost:8001/rt/linha/629/alternativas?stop_id=3076O00030C9&stop_id_destino=3076O00036C0"
+
+# 10. Ferramentas liberadas para o agente do passageiro
+curl "http://localhost:8001/rt/ferramentas/schema?agente=passageiro"
 ```

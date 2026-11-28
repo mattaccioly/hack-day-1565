@@ -5,8 +5,10 @@ alertas de trânsito, atraso ou desvio com chuva/bolsões d'água e boletins ofi
 """
 from __future__ import annotations
 
+import datetime as _dt
 import html
 import math
+import os
 import re
 import time
 from typing import Any
@@ -22,6 +24,31 @@ DADOS_RIO_ENDPOINTS = {
     "alagamento_15min": f"{DADOS_RIO_BASE}/clima/alagamento/alagamento_15min/",
     "alagamento_ia": f"{DADOS_RIO_BASE}/clima/alagamento/alagamento_detectado_ia/",
 }
+
+FOGO_CRUZADO_BASE = "https://api-service.fogocruzado.org.br/api/v2"
+MOTIVO_REPLAY = (
+    "Contexto externo só existe ao vivo. Em replay as datas dos casos foram trocadas, "
+    "então a chuva ou a ocorrência de hoje não explica um evento de outro dia."
+)
+ROTULO_SIMULADO = "SIMULADO: chuva injetada para demonstração. Não é dado real."
+
+
+def _carregar_env() -> None:
+    """Lê o .env da raiz do repositório (sem dependência extra). Não sobrescreve o ambiente."""
+    caminho = os.path.join(os.path.dirname(__file__), "..", ".env")
+    try:
+        with open(caminho, encoding="utf-8") as f:
+            for linha in f:
+                linha = linha.strip()
+                if not linha or linha.startswith("#") or "=" not in linha:
+                    continue
+                chave, valor = linha.split("=", 1)
+                os.environ.setdefault(chave.strip(), valor.strip().strip('"').strip("'"))
+    except OSError:
+        pass
+
+
+_carregar_env()
 
 _CACHE: dict[str, tuple[float, Any]] = {}
 _HTTP_HEADERS = {"User-Agent": "hack-day-1565-monitor-rt/1.0"}
@@ -341,3 +368,221 @@ def buscar_clima_open_meteo(lat: float = -22.9068, lon: float = -43.1729, ttl_s:
         )
     except Exception as exc:
         return {"fonte": "Open-Meteo", "ok": False, "erro": str(exc)}
+
+
+# ---------------------------------------------------------------- replay
+def eh_replay(fonte: str | None) -> bool:
+    """Qualquer fonte diferente de 'ao_vivo' é um arquivo do desafio (datas trocadas)."""
+    return bool(fonte) and fonte != "ao_vivo"
+
+
+def so_estacoes_simuladas(chuva: dict[str, Any]) -> dict[str, Any]:
+    """Em replay, mantém apenas a chuva simulada e rotulada (nunca a chuva real de hoje)."""
+    ordem = {"sem_chuva": 0, "fraca": 1, "moderada": 2, "forte": 3, "muito_forte": 4}
+    estacoes = [e for e in chuva.get("estacoes", []) if e.get("simulado")]
+    intensidade = max((e["intensidade"] for e in estacoes), key=lambda i: ordem.get(i, 0), default="sem_chuva")
+    saida = dict(chuva)
+    saida["estacoes"] = estacoes
+    saida["simulado"] = bool(estacoes)
+    if "intensidade_max" in chuva:
+        saida["intensidade_max"] = intensidade
+        saida["alerta_chuva"] = ordem.get(intensidade, 0) >= 2
+    return saida
+
+
+# ---------------------------------------------------------------- Fogo Cruzado (segurança)
+def _fogo_indisponivel(motivo: str) -> dict[str, Any]:
+    return {
+        "fonte": "Fogo Cruzado (API v2)",
+        "ok": False,
+        "disponivel": False,
+        "motivo": motivo,
+        "ocorrencias": [],
+    }
+
+
+def _fogo_token(client: httpx.Client, forcar: bool = False) -> str | None:
+    """Login com e-mail e senha do .env. O token (cerca de 1 h) fica em cache e é renovado antes de vencer."""
+    item = _CACHE.get("fogo_token")
+    agora = time.time()
+    if item and not forcar:
+        obtido_em, (token, validade_s) = item
+        if agora - obtido_em < validade_s - 300:
+            return token
+        try:  # perto de vencer: renova sem novo login
+            r = client.post(f"{FOGO_CRUZADO_BASE}/auth/refresh", headers={"Authorization": f"Bearer {token}"})
+            if r.status_code in (200, 201):
+                d = r.json().get("data") or {}
+                if d.get("accessToken"):
+                    _cache_set("fogo_token", (d["accessToken"], float(d.get("expiresIn") or 3600)))
+                    return d["accessToken"]
+        except Exception:
+            pass
+    email = os.environ.get("FOGO_CRUZADO_EMAIL", "").strip()
+    senha = os.environ.get("FOGO_CRUZADO_PASSWORD", "").strip()
+    if not email or not senha:
+        return None
+    r = client.post(f"{FOGO_CRUZADO_BASE}/auth/login", json={"email": email, "password": senha})
+    r.raise_for_status()
+    d = r.json().get("data") or {}
+    token = d.get("accessToken")
+    if not token:
+        return None
+    _cache_set("fogo_token", (token, float(d.get("expiresIn") or 3600)))
+    return token
+
+
+def _fogo_ids_rio(client: httpx.Client, token: str) -> tuple[str, str] | None:
+    """IDs do estado do RJ e da cidade do Rio (lidos de /states e /cities; cache de 24 h)."""
+    cached = _cache_get("fogo_ids", 86400.0)
+    if cached is not None:
+        return cached
+    h = {"Authorization": f"Bearer {token}"}
+    r = client.get(f"{FOGO_CRUZADO_BASE}/states", headers=h)
+    r.raise_for_status()
+    estado = next((e for e in r.json().get("data", []) if (e.get("name") or "").strip().lower() == "rio de janeiro"), None)
+    if not estado:
+        return None
+    r = client.get(f"{FOGO_CRUZADO_BASE}/cities", headers=h, params={"stateId": estado["id"]})
+    r.raise_for_status()
+    cidade = next((c for c in r.json().get("data", []) if (c.get("name") or "").strip().lower() == "rio de janeiro"), None)
+    if not cidade:
+        return None
+    return _cache_set("fogo_ids", (estado["id"], cidade["id"]))
+
+
+def _fogo_normaliza(o: dict[str, Any]) -> dict[str, Any] | None:
+    try:
+        lat, lon = float(o.get("latitude")), float(o.get("longitude"))
+    except (TypeError, ValueError):
+        return None
+    ctx = o.get("contextInfo") or {}
+    transportes = o.get("transports") or []
+    idade_min = None
+    try:
+        quando = _dt.datetime.fromisoformat(str(o.get("date")).replace("Z", "+00:00"))
+        if quando.tzinfo is None:
+            quando = quando.replace(tzinfo=_dt.timezone(_dt.timedelta(hours=-3)))
+        idade_min = round((_dt.datetime.now(_dt.timezone.utc) - quando).total_seconds() / 60.0)
+    except (TypeError, ValueError):
+        pass
+    return {
+        "id": o.get("id"),
+        "ocorrido_em": o.get("date"),
+        "idade_min": idade_min,
+        "lat": lat,
+        "lon": lon,
+        "endereco": o.get("address"),
+        "bairro": (o.get("neighborhood") or {}).get("name"),
+        "motivo_principal": (ctx.get("mainReason") or {}).get("name"),
+        "acao_policial": bool(o.get("policeAction")),
+        "agentes_presentes": bool(o.get("agentPresence")),
+        "afeta_transporte": bool(transportes),
+        "transporte": [
+            {
+                "descricao": t.get("transportDescription"),
+                "interrompido_em": t.get("dateInterruption"),
+                "liberado_em": t.get("releaseDate"),
+            }
+            for t in transportes
+            if isinstance(t, dict)
+        ],
+        "vitimas": len(o.get("victims") or []),
+    }
+
+
+def buscar_fogo_cruzado(ttl_s: float = 180.0, ttl_falha_s: float = 120.0) -> dict[str, Any]:
+    """Tiroteios de hoje e de ontem na cidade do Rio (Fogo Cruzado, API v2).
+
+    Nunca levanta exceção: sem credenciais ou com a API fora do ar devolve
+    ``disponivel: False`` com o motivo, e o agente decide sem essa fonte.
+    """
+    cached = _cache_get("fogo_ocorrencias", ttl_s)
+    if cached is not None:
+        return cached
+    falha = _cache_get("fogo_falha", ttl_falha_s)
+    if falha is not None:
+        return falha
+    if not os.environ.get("FOGO_CRUZADO_EMAIL") or not os.environ.get("FOGO_CRUZADO_PASSWORD"):
+        return _fogo_indisponivel("Credenciais ausentes: preencha FOGO_CRUZADO_EMAIL e FOGO_CRUZADO_PASSWORD no .env.")
+
+    hoje = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-3))).date()
+    try:
+        with httpx.Client(timeout=8.0, headers=_HTTP_HEADERS) as client:
+            token = _fogo_token(client)
+            if not token:
+                return _cache_set("fogo_falha", _fogo_indisponivel("Login recusado pela API da Fogo Cruzado."))
+            ids = _fogo_ids_rio(client, token)
+            if not ids:
+                return _cache_set("fogo_falha", _fogo_indisponivel("Não encontrei o estado ou a cidade do Rio em /states e /cities."))
+            brutos: list[dict[str, Any]] = []
+            for pagina in range(1, 6):
+                params = {
+                    "idState": ids[0],
+                    "idCities": ids[1],
+                    "initialdate": (hoje - _dt.timedelta(days=1)).isoformat(),
+                    "finaldate": hoje.isoformat(),
+                    "order": "DESC",
+                    "page": pagina,
+                    "take": 100,
+                }
+                r = client.get(f"{FOGO_CRUZADO_BASE}/occurrences", headers={"Authorization": f"Bearer {token}"}, params=params)
+                if r.status_code == 401 and pagina == 1:
+                    token = _fogo_token(client, forcar=True)
+                    if not token:
+                        return _cache_set("fogo_falha", _fogo_indisponivel("Token recusado e novo login falhou."))
+                    r = client.get(f"{FOGO_CRUZADO_BASE}/occurrences", headers={"Authorization": f"Bearer {token}"}, params=params)
+                r.raise_for_status()
+                corpo = r.json()
+                brutos.extend(corpo.get("data") or [])
+                if not (corpo.get("pageMeta") or {}).get("hasNextPage"):
+                    break
+    except Exception as exc:
+        return _cache_set("fogo_falha", _fogo_indisponivel(f"Falha ao consultar a API: {str(exc)[:160]}"))
+
+    ocorrencias = [n for n in (_fogo_normaliza(o) for o in brutos) if n is not None]
+    return _cache_set(
+        "fogo_ocorrencias",
+        {
+            "fonte": "Fogo Cruzado (API v2)",
+            "ok": True,
+            "disponivel": True,
+            "periodo": f"{(hoje - _dt.timedelta(days=1)).isoformat()} a {hoje.isoformat()}",
+            "ocorrencias": ocorrencias,
+        },
+    )
+
+
+def seguranca_proxima(
+    pontos: list[tuple[float, float]],
+    raio_m: float = 1000.0,
+    janela_h: float = 3.0,
+    limite: int = 5,
+) -> dict[str, Any]:
+    """Tiroteios recentes a até ``raio_m`` de um ponto ou trajeto. Dado sensível: só para o agente de triagem."""
+    dados = buscar_fogo_cruzado()
+    if not dados["disponivel"]:
+        return {**dados, "alerta_seguranca": False}
+    if not pontos:
+        return {**dados, "ocorrencias": [], "alerta_seguranca": False}
+    passo = max(1, len(pontos) // 60)
+    amostra = pontos[::passo]
+    perto = []
+    for o in dados["ocorrencias"]:
+        if o["idade_min"] is not None and not (-60 <= o["idade_min"] <= janela_h * 60.0):
+            continue
+        d_min = min(_haversine_m(la, lo, o["lat"], o["lon"]) for la, lo in amostra)
+        if d_min <= raio_m:
+            perto.append({**o, "distancia_m": round(d_min)})
+    perto.sort(key=lambda o: (not o["afeta_transporte"], o["distancia_m"]))
+    return {
+        "fonte": dados["fonte"],
+        "ok": True,
+        "disponivel": True,
+        "raio_m": raio_m,
+        "janela_h": janela_h,
+        "alerta_seguranca": bool(perto),
+        "afeta_transporte": any(o["afeta_transporte"] for o in perto),
+        "total_na_cidade_no_periodo": len(dados["ocorrencias"]),
+        "ocorrencias": perto[:limite],
+    }

@@ -593,8 +593,17 @@ class IndiceRedeRT:
         lon: float | None = None,
         raio_m: float = 400.0,
         limite: int = 8,
+        stop_id_destino: str | None = None,
+        destino_lat: float | None = None,
+        destino_lon: float | None = None,
+        raio_destino_m: float = 400.0,
     ) -> dict[str, Any]:
-        """Sugere linhas alternativas (ônibus/BRT) que atendem o mesmo corredor ou pontos próximos."""
+        """Sugere linhas alternativas (ônibus/BRT) a poucos minutos de caminhada.
+
+        Com destino: só entra a linha que tem, **no mesmo traçado**, um ponto perto da origem
+        antes de um ponto perto do destino (confere destino e sentido).
+        Sem destino: ordena por pontos em comum com a linha original e marca ``confere_destino: False``.
+        """
         if stop_id and stop_id in self.stops:
             nome_ref, ref_lat, ref_lon = self.stops[stop_id]
         elif lat is not None and lon is not None:
@@ -603,10 +612,17 @@ class IndiceRedeRT:
             # Usa ponto médio do primeiro shape da linha como referência
             shapes_svc = self.shapes_por_servico.get(servico, [])
             if not shapes_svc or not self.pts_por_shape.get(shapes_svc[0]):
-                return {"servico_base": servico, "referencia": None, "alternativas": []}
+                return {"servico_base": servico, "referencia": None, "destino": None, "confere_destino": False, "alternativas": []}
             pts0 = self.pts_por_shape[shapes_svc[0]]
             mid = pts0[len(pts0) // 2]
             nome_ref, ref_lat, ref_lon = self.stops[mid[1]]
+
+        destino: dict[str, Any] | None = None
+        if stop_id_destino and stop_id_destino in self.stops:
+            nome_d, d_lat, d_lon = self.stops[stop_id_destino]
+            destino = {"nome": nome_d, "lat": round(d_lat, 6), "lon": round(d_lon, 6), "raio_m": raio_destino_m}
+        elif destino_lat is not None and destino_lon is not None:
+            destino = {"nome": "coordenada informada", "lat": destino_lat, "lon": destino_lon, "raio_m": raio_destino_m}
 
         # Conjunto de stop_ids atendidos pela linha original (para medir sobreposição de corredor)
         stops_da_linha: set[str] = set()
@@ -614,38 +630,92 @@ class IndiceRedeRT:
             for _, st_id, _, _, _ in self.pts_por_shape.get(sid_shp, []):
                 stops_da_linha.add(st_id)
 
-        pts_prox = self.pontos_proximos(ref_lat, ref_lon, raio_m=raio_m, limite=30)
+        pts_prox = self.pontos_proximos(ref_lat, ref_lon, raio_m=raio_m, limite=60)
+        dist_origem = {pt["stop_id"]: pt["dist_m"] for pt in pts_prox}
+        dist_destino: dict[str, int] = {}
+        if destino:
+            dist_destino = {
+                pt["stop_id"]: pt["dist_m"]
+                for pt in self.pontos_proximos(destino["lat"], destino["lon"], raio_m=raio_destino_m, limite=60)
+            }
+
+        def melhor_viagem(svc: str) -> dict[str, Any] | None:
+            """Melhor par (embarque, desembarque) da linha no mesmo traçado, com o embarque antes."""
+            melhor: dict[str, Any] | None = None
+            for shp in self.shapes_por_servico.get(svc, []):
+                pts = self.pts_por_shape.get(shp, [])
+                emb: tuple[int, int, str, str] | None = None  # (caminhada, índice, stop_id, nome)
+                for i, (_, st_id, nome_pt, _, _) in enumerate(pts):
+                    if st_id in dist_destino and emb is not None and i > emb[1]:
+                        total = emb[0] + dist_destino[st_id]
+                        if melhor is None or total < melhor["_total"]:
+                            info_shp = self.info_shape.get(shp, {})
+                            melhor = {
+                                "_total": total,
+                                "shape_id": shp,
+                                "sentido_destino": info_shp.get("destino", ""),
+                                "stop_id_embarque": emb[2],
+                                "stop_name_embarque": emb[3],
+                                "caminhada_m": emb[0],
+                                "stop_id_desembarque": st_id,
+                                "stop_name_desembarque": nome_pt,
+                                "caminhada_destino_m": dist_destino[st_id],
+                                "paradas_no_trecho": i - emb[1],
+                            }
+                    if st_id in dist_origem and (emb is None or dist_origem[st_id] <= emb[0]):
+                        emb = (dist_origem[st_id], i, st_id, nome_pt)
+            return melhor
+
+        linha_base_atende_destino = bool(destino) and melhor_viagem(servico) is not None
+
         candidatos: dict[str, dict[str, Any]] = {}
         for pt in pts_prox:
             for svc in pt["linhas"]:
-                if svc == servico:
+                if svc == servico or svc in candidatos:
                     continue
-                if svc not in candidatos or pt["dist_m"] < candidatos[svc]["caminhada_m"]:
-                    info = self.servicos_info.get(svc, {})
-                    stops_alt: set[str] = set()
-                    for shp_alt in self.shapes_por_servico.get(svc, []):
-                        for _, st_id, _, _, _ in self.pts_por_shape.get(shp_alt, []):
-                            stops_alt.add(st_id)
-                    sobreposicao = len(stops_da_linha & stops_alt)
-                    candidatos[svc] = {
-                        "servico": svc,
-                        "modo": info.get("modo", "onibus"),
-                        "nome_linha": info.get("nome_linha", svc),
-                        "operadora": info.get("operadora", ""),
-                        "stop_id_embarque": pt["stop_id"],
-                        "stop_name_embarque": pt["stop_name"],
-                        "caminhada_m": pt["dist_m"],
-                        "caminhada_min": round(pt["dist_m"] / 72.0, 1),  # ~1,2 m/s
-                        "paradas_em_comum_corredor": sobreposicao,
-                    }
+                info = self.servicos_info.get(svc, {})
+                stops_alt: set[str] = set()
+                for shp_alt in self.shapes_por_servico.get(svc, []):
+                    for _, st_id, _, _, _ in self.pts_por_shape.get(shp_alt, []):
+                        stops_alt.add(st_id)
+                item = {
+                    "servico": svc,
+                    "modo": info.get("modo", "onibus"),
+                    "nome_linha": info.get("nome_linha", svc),
+                    "operadora": info.get("operadora", ""),
+                    "stop_id_embarque": pt["stop_id"],
+                    "stop_name_embarque": pt["stop_name"],
+                    "caminhada_m": pt["dist_m"],
+                    "caminhada_min": round(pt["dist_m"] / 72.0, 1),  # ~1,2 m/s
+                    "paradas_em_comum_corredor": len(stops_da_linha & stops_alt),
+                    "confere_destino": False,
+                }
+                if destino:
+                    viagem = melhor_viagem(svc)
+                    if viagem is None:
+                        continue  # não chega ao destino nesse sentido
+                    viagem.pop("_total")
+                    item.update(viagem)
+                    item["caminhada_min"] = round(item["caminhada_m"] / 72.0, 1)
+                    item["caminhada_destino_min"] = round(item["caminhada_destino_m"] / 72.0, 1)
+                    item["confere_destino"] = True
+                candidatos[svc] = item
 
-        # Prioriza linhas com mais paradas em comum no corredor, desempatando por BRT e menor caminhada
-        alternativas = sorted(
-            candidatos.values(),
-            key=lambda x: (-x["paradas_em_comum_corredor"], 0 if x["modo"] == "brt" else 1, x["caminhada_m"]),
-        )[:limite]
+        if destino:
+            # Menos caminhada total primeiro; BRT desempata
+            chave = lambda x: (x["caminhada_m"] + x["caminhada_destino_m"], 0 if x["modo"] == "brt" else 1, x["paradas_no_trecho"])
+        else:
+            # Mais paradas em comum no corredor, desempatando por BRT e menor caminhada
+            chave = lambda x: (-x["paradas_em_comum_corredor"], 0 if x["modo"] == "brt" else 1, x["caminhada_m"])
+        alternativas = sorted(candidatos.values(), key=chave)[:limite]
         return {
             "servico_base": servico,
             "referencia": {"nome": nome_ref, "lat": round(ref_lat, 6), "lon": round(ref_lon, 6), "raio_m": raio_m},
+            "destino": destino,
+            "confere_destino": bool(destino),
+            "linha_base_atende_destino": linha_base_atende_destino if destino else None,
+            "aviso": None
+            if destino
+            else "Destino não informado: a lista não confere destino nem sentido. Não prometa a alternativa ao passageiro sem informar o destino.",
             "alternativas": alternativas,
         }
