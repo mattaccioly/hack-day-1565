@@ -1,26 +1,59 @@
 # Modelagem — previsão de chegada (Nível 1)
 
-**Responsável:** Igor. **Dados:** submódulo `builders-day-rio/mobilidade` (ou `DATA_DIR=<caminho>/mobilidade`).
+**Responsável:** Igor. Contexto, decisões e literatura: [CONTEXTO.md](CONTEXTO.md).
+
+## Modelo atual: HistGB sobre o perfil por trecho
+1. **Perfil (v1):** projeta a última posição *disponível* do veículo no traçado (regra `datetime < feita_em` e `minuto_utc < feita_em`) e soma a mediana histórica do tempo entre pontos consecutivos até o ponto pedido.
+2. **Correção (HistGB, perda L1):** aprende o resíduo do perfil com features do momento:
+   - (a) o ônibus agora: distância restante, pontos à frente, velocidade em 3 e 5 min, tempo parado, atraso do registro;
+   - (b) o próprio ônibus hoje: ritmo (observado ÷ típico) nos últimos trechos;
+   - (c) a rede agora: ritmo dos outros ônibus nos trechos à frente em 30 e 15 min, tendência e os 3 trechos seguintes (vizinhança espaço-temporal, como o STA da GM, ITSC 2024);
+   - (d) regime de terminal: começo do traçado + parado.
+3. **Faixa de incerteza:** P10/P90 do erro por horizonte, medidos no teste cego (`artefatos/atual/faixas.json`).
+
+## Resultados (dentro de 2 min)
+Protocolo: escolha por validação cruzada deixando um sábado de fora (07 ↔ 14/11); **teste cego em 21/11, rodado uma vez**; validação externa = casos de entrega (jurados).
+
+| Modelo | Validação cruzada | **Teste cego 21/11** [IC 95%] | Pedidos das 11h10 | 0–5 min | 5–10 | 10–20 |
+|---|---|---|---|---|---|---|
+| 1,3 min por ponto (regra dos organizadores) | 48,7% | 47,0% | 47,8% | 67,9% | 37,1% | 35,4% |
+| v1 perfil por trecho | 73,6% | 77,6% | 75,1% | 96,3% | 80,6% | 56,1% |
+| Kalman (ritmo) | 74,6% | 77,5% | 75,3% | 96,4% | 80,3% | 55,9% |
+| Regressão linear | 72,7% | 74,7% | 74,3% | 88,7% | 75,3% | 60,1% |
+| GLM (Gamma, log) | 73,3% | 75,7% | 74,2% | 93,2% | 77,3% | 56,8% |
+| CART | 75,0% | 78,6% | 77,5% | 93,7% | 78,6% | 63,6% |
+| Random Forest | 76,2% | 79,3% | 78,1% | 93,6% | 79,5% | 64,8% |
+| **HistGB (escolhido)** | **76,9%** | **80,3%** [80,1–80,5] | **79,2%** | 95,6% | 81,1% | 64,2% |
+| LightGBM | 76,7% | 80,3% | 79,0% | 95,5% | 81,2% | 64,4% |
+| XGBoost | 76,8% | 80,3% | 79,3% | 95,4% | 81,1% | 64,4% |
+
+Script oficial dos organizadores nos 5 exemplos de 21/11 (modelo treinado só com 07 e 14/11): **81,3%** (v1: 77,1%; linha de base deles: ~40%). Linha 867: 92,8%, acima da meta de 90%.
+
+Fora da comparação, com justificativa: kNN e SVR (custo e desempenho no artigo de referência), transformers e GNN/T-GCN (exigem séries longas e densas por sensor; temos 3 sábados × 90 min). Stacking: a decidir — o boosting perde para o v1 no horizonte curto (95,6% × 96,3% em 0–5 min) e ganha no longo.
 
 ## Como rodar
 ```bash
-pip install numpy pandas pyarrow lightgbm
+pip install numpy pandas pyarrow scikit-learn lightgbm xgboost
 cd modelagem
-python3 avalia_v1.py          # teste cego nos 5 exemplos (aprende só com 07/11 e 14/11)
-python3 gera_entrega.py v1    # gera entregas/previsoes-caso-*.csv
+export DATA_DIR=<caminho>/builders-day-rio/mobilidade
+python3 pipeline.py            # prepara → valida → testa → exporta → CSVs de entrega
 ```
 
-## Método v1: perfil de tempo por trecho
-1. Projeta a última posição **disponível** do veículo no traçado (shape), respeitando a regra `datetime < feita_em` e `minuto_utc < feita_em`.
-2. Soma a mediana histórica do tempo entre pontos consecutivos daquele shape (aprendida das chegadas observadas) até o ponto pedido. Trecho sem histórico usa a velocidade típica do shape/linha.
-3. Previsão = instante do último registro + tempo típico (nunca antes de `feita_em`).
+## Atualizar com mais dados
+```bash
+# baixar sábados da API (no seu computador ou no Colab): baixa_sabados.py / baixa_um_sabado.ipynb
+python3 adiciona_dia.py gps-2026-10-31.jsonl.gz treino   # calcula chegadas e registra em dias.csv
+python3 pipeline.py                                        # novo modelo em artefatos/atual
+```
+`dias.csv` define o papel de cada dia (`treino`, `teste_cego`). 21/11 é o teste cego e não entra no treino.
 
-## Resultados (dentro de 2 min, teste cego em 21/11)
-| Linha | Linha de base (organizadores) | v1 |
-|---|---|---|
-| 629 | 45,2% | 80,6% |
-| 557 | 38,3% | 75,9% |
-| 483 | 26,1% | 63,6% |
-| 867 | 46,9% | 89,3% |
-| 863 | 42,6% | 71,1% |
-| **Total** | ~40% | **77,1%** (4.193 pedidos) |
+## Arquivos
+| Arquivo | Papel |
+|---|---|
+| `eta.py` | núcleo: GTFS, perfil por trecho, estado do veículo, features ao vivo, rótulo |
+| `prepara.py` | passo 1: datasets por dia (cache/) |
+| `modelos.py` | candidatos e métricas |
+| `treina.py` / `avalia.py` | validação cruzada / teste cego (resultados/) |
+| `exporta.py` | artefatos do modelo escolhido + faixa P10/P90 |
+| `gera_entrega.py` | CSVs de entrega (`v1` ou `v2`) |
+| `pipeline.py` / `adiciona_dia.py` | tudo em um comando / entrada de dias novos |
