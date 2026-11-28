@@ -43,6 +43,15 @@
   .piloto p{margin:6px 0 0}
   .operador{display:flex;gap:8px;align-items:center}
   .operador input{width:170px;min-height:38px;padding:6px 10px}
+  .controle select{width:auto;max-width:290px;min-height:40px;padding:6px 8px;font-size:14px}
+  .controle .btn{min-height:40px;padding:0 16px;font-size:14px}
+  .solucao{grid-column:1 / -1;border-left:4px solid var(--atrasado);background:var(--nevoa);border-radius:0 8px 8px 0;padding:12px 16px;font-size:15px;display:grid;gap:10px}
+  .solucao .rot{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--texto-2)}
+  .solucao .nota{font-size:13px;color:var(--texto-2)}
+  details.calar{border-bottom:1px solid var(--linha)}
+  details.calar summary{cursor:pointer;padding:16px 0;font-weight:700;color:var(--azul)}
+  details.calar .lote{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:0 0 12px;font-size:14px;color:var(--texto-2)}
+  details.calar .lote .btn{min-height:40px;padding:0 16px;font-size:14px}
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:30px;background:var(--azul);color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;z-index:9}
 </style>
 </head>
@@ -66,8 +75,13 @@
     <div class="controle">
       <span class="hora" id="hora">—</span>
       <span id="fonte"></span>
-      <button class="btn contorno" id="b-avancar" title="Avança o relógio simulado em 1 minuto">+1 min</button>
+      <button class="btn contorno" id="b-avancar" title="Avança o relógio simulado em 1 minuto: os detectores rodam e o agente tria o que aparecer">+1 min</button>
       <button class="btn contorno" id="b-play">Reproduzir</button>
+      <select id="cenario" aria-label="Cenário do replay" title="Troca o replay que alimenta as duas telas e recomeça do início">
+        <option value="caso-adicional">Cenário: linha 371, sábado 10h10</option>
+        <option value="linha-483">Cenário: caso crítico na linha 483, 11h03</option>
+      </select>
+      <button class="btn texto" id="b-recomecar" title="Volta o replay deste cenário para o início">Recomeçar</button>
     </div>
   </div>
 
@@ -115,9 +129,40 @@ const ACOES = {
   criticos:[["enviar","Enviar","btn"],["outra","Outra ação","btn contorno"],["nao_enviar","Não enviar","btn texto"]],
 };
 const EDITA = new Set(["ajustar","corrigir","outra"]);
+// Quando o agente sugere não avisar, "aceitar" confirma o silêncio (nada é publicado) e "rejeitar"
+// com texto publica o aviso do operador. Os rótulos dizem o que acontece de fato.
+const ACOES_CALAR = [["aceitar","Concordar","btn"],["rejeitar","Avisar mesmo assim","btn contorno","edita"]];
+const ROTULO_EDICAO = {ajustar:"Texto final do aviso", corrigir:"Texto corrigido do aviso", outra:"O que foi feito (fica registrado)", rejeitar:"Texto do aviso que vai para o passageiro"};
+// O replay tem cerca de 1 h. Cada cenário recomeça do ponto em que há o que mostrar.
+const CENARIOS = {
+  "caso-adicional": {fonte:"caso-adicional", hora_utc:"2026-01-03T13:10:00Z"},
+  "linha-483": {fonte:"linha-483", hora_utc:"2026-11-21T14:03:00Z"},
+};
 let fila = {criticos:[], subiram:[], revisar:[]};
 const abertos = new Set();
 let rodando = false;
+let calarAberto = false;
+let fonteAtual = "caso-adicional";
+
+function acoesDoCartao(c, lista){ return lista === "subiram" && c.recomendacao === "nao_avisar" ? ACOES_CALAR : ACOES[lista]; }
+
+function solucaoHTML(c){
+  const s = c.solucao_proposta;
+  if (!s) return "";
+  if (typeof s !== "object") return `<div class="solucao"><div><span class="rot">Solução proposta</span>${esc(s)}</div></div>`;
+  const loc = s.local || {};
+  const mapa = loc.lat != null && loc.lon != null
+    ? ` · <a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(loc.lat)}&mlon=${encodeURIComponent(loc.lon)}#map=17/${encodeURIComponent(loc.lat)}/${encodeURIComponent(loc.lon)}" target="_blank" rel="noopener">ver no mapa</a>` : "";
+  const DEC = {enviar:"enviou", nao_enviar:"não enviou", outra:"fez outra ação"};
+  const casos = (c.casos_parecidos || []).map(k => `<li>${esc(k.operador || "Operador")} ${esc(DEC[k.decisao] || k.decisao || "")} na linha ${esc(k.servico)} às ${hhmm(k.decidido_em)}${k.desfecho ? ` · ${esc(k.desfecho)}` : ""}</li>`).join("");
+  return `<div class="solucao">
+    <div><span class="rot">Situação</span>${esc(s.situacao || "")}</div>
+    <div><span class="rot">Envio proposto</span><b>${esc(s.envio || "—")}</b>${loc.trecho || loc.stop_name ? ` · ${esc(loc.trecho || loc.stop_name)}` : ""}${mapa}</div>
+    <div><span class="rot">Aviso pronto para o passageiro</span>${esc(s.alerta_publico || c.texto_sugerido || "")}</div>
+    <div><span class="rot">De onde veio a proposta</span>${s.origem === "casos_parecidos" ? "Do que a operação decidiu em casos parecidos" : "Da tabela padrão: ainda não há caso parecido decidido"}${casos ? `<ul class="ferr" style="margin-top:4px">${casos}</ul>` : ""}</div>
+    <div class="nota">Enviar registra a sua decisão e publica o aviso com o selo Confirmado. O acionamento da equipe na rua é feito por você: o sistema não despacha ninguém.</div>
+  </div>`;
+}
 
 $("#op").value = guardado("jachego.operador") || "";
 $("#op").onchange = () => guardar("jachego.operador", $("#op").value.trim());
@@ -130,16 +175,17 @@ function cartaoHTML(c, lista){
   const aberto = abertos.has(c.id);
   return `<div class="cartao" data-id="${esc(c.id)}">
     <div>${letreiro(c.servico, destinoDoTexto(c.texto_sugerido) || rotuloTipo(c.tipo))}</div>
-    <div class="txt"><b>${esc(c.recomendacao === "nao_avisar" ? "Agente sugere não avisar" : rotuloTipo(c.tipo).replace(/^./, x => x.toUpperCase()))}</b>
+    <div class="txt"><b>${esc(lista === "criticos" ? "Caso crítico: " + rotuloTipo(c.tipo) : c.recomendacao === "nao_avisar" ? "Agente sugere não avisar: " + rotuloTipo(c.tipo) : rotuloTipo(c.tipo).replace(/^./, x => x.toUpperCase()))}</b>
       <span class="sub">${esc(c.texto_sugerido)}</span><br>
       <span class="sub">${hhmm(c.criado_em)} · modo ${esc(c.modo)} ${c.simulado ? '· <span class="simulado">SIMULADO</span>' : ""} · <button class="btn texto" style="min-height:0;font-size:13px" data-ver="${esc(c.id)}">${aberto ? "ocultar" : "ver"} o raciocínio</button></span></div>
     <div class="conf" title="Confiança da triagem">${conf}</div>
-    <div class="acoes">${ACOES[lista].map(([a, rot, cls]) => `<button class="${cls}" data-acao="${a}" data-lista="${lista}">${rot}</button>`).join("")}</div>
+    <div class="acoes">${acoesDoCartao(c, lista).map(([a, rot, cls, edita]) => `<button class="${cls}" data-acao="${a}" data-lista="${lista}" ${edita || EDITA.has(a) ? 'data-edita="1"' : ""}>${rot}</button>`).join("")}</div>
+    ${lista === "criticos" ? solucaoHTML(c) : ""}
     <div class="detalhe ${aberto ? "" : "oculto"}" id="d-${esc(c.id)}">
       <b>Justificativa do agente:</b> ${esc(c.justificativa || "—")}
-      ${c.solucao_proposta ? `<br><b>Solução proposta:</b> ${esc(typeof c.solucao_proposta === "string" ? c.solucao_proposta : JSON.stringify(c.solucao_proposta))}` : ""}
+      ${c.motivo_destino ? `<br><b>Por que chegou até você:</b> ${esc(c.motivo_destino)}` : ""}
       ${ferr ? `<ul class="ferr" style="margin-top:8px">${ferr}</ul>` : `<div class="sub" style="margin-top:6px">Sem ferramentas registradas (texto da regra do detector).</div>`}
-      <textarea class="oculto" placeholder="Texto final do aviso">${esc(c.texto_sugerido)}</textarea>
+      <textarea class="oculto" placeholder="Texto final do aviso">${esc(lista === "criticos" && c.solucao_proposta && c.solucao_proposta.alerta_publico ? "" : c.texto_sugerido)}</textarea>
       <div class="acoes oculto" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-confirma="1">Confirmar</button><button class="btn texto" data-cancela="1">Cancelar</button></div>
     </div>
   </div>`;
@@ -149,8 +195,21 @@ function render(){
   const total = fila.criticos.length + fila.subiram.length + fila.revisar.length;
   $("#s-criticos").classList.toggle("oculto", !fila.criticos.length);
   $("#l-criticos").innerHTML = fila.criticos.map(c => cartaoHTML(c, "criticos")).join("");
-  $("#l-subiram").innerHTML = fila.subiram.length ? fila.subiram.slice(0, 40).map(c => cartaoHTML(c, "subiram")).join("")
-    : `<p class="vazio">Nenhum alerta esperando decisão. O agente segue monitorando.</p>`;
+  // primeiro o que o agente quer avisar; o que ele sugere calar fica agrupado logo abaixo
+  const avisar = fila.subiram.filter(c => c.recomendacao !== "nao_avisar");
+  const calar = fila.subiram.filter(c => c.recomendacao === "nao_avisar");
+  let html = avisar.slice(0, 40).map(c => cartaoHTML(c, "subiram")).join("");
+  if (!fila.subiram.length) html = `<p class="vazio">Nenhum alerta esperando decisão. O agente segue monitorando.</p>`;
+  else if (!avisar.length) html = `<p class="vazio" style="padding:18px 0">Nenhum aviso esperando publicação.</p>`;
+  if (calar.length) html += `<details class="calar" id="g-calar" ${calarAberto ? "open" : ""}>
+      <summary>O agente sugere não avisar em ${calar.length} ${calar.length === 1 ? "ocorrência" : "ocorrências"}</summary>
+      <div class="lote"><span>Sem mudança na espera do passageiro, segundo as ferramentas. Confira e registre se concorda.</span>
+        <button class="btn contorno" id="b-concordar-todas">Concordar com as ${calar.length}</button></div>
+      ${calar.slice(0, 60).map(c => cartaoHTML(c, "subiram")).join("")}
+    </details>`;
+  $("#l-subiram").innerHTML = html;
+  const g = $("#g-calar");
+  if (g) g.addEventListener("toggle", () => { calarAberto = g.open; });
   $("#l-revisar").innerHTML = fila.revisar.length ? fila.revisar.slice(0, 20).map(c => cartaoHTML(c, "revisar")).join("")
     : `<p class="vazio">Nada publicado para revisar.</p>`;
   // linhas com mais ocorrências na fila
@@ -178,7 +237,8 @@ async function carregarResumo(){
     if (ind.n_decisoes) partes.push(`O agente concordou com a operação em <b>${Math.round(ind.concordancia * 100)}%</b> das ${ind.n_decisoes} decisões${ind.retirada ? `, com ${Math.round(ind.retirada * 100)}% de alertas retirados` : ""}.`);
     else partes.push(`Nenhuma decisão registrada ainda hoje.`);
     if (ind.previsao_2min != null) partes.push(`A previsão de chegada acerta dentro de 2 min em <b>${Math.round(ind.previsao_2min * 100)}%</b> dos casos.`);
-    if (ind.tempo_ate_alerta_s != null) partes.push(`Do sinal ao alerta: <b>${Math.round(ind.tempo_ate_alerta_s)} s</b>.`);
+    // medido no relógio do replay, que anda de minuto em minuto: abaixo de 60 s é "no mesmo minuto"
+    if (ind.tempo_ate_alerta_s != null) partes.push(`Do sinal ao alerta: <b>${ind.tempo_ate_alerta_s < 60 ? "no mesmo minuto" : Math.round(ind.tempo_ate_alerta_s) + " s"}</b> (meta: até 2 min).`);
   }
   $("#resumo").innerHTML = partes.join(" ");
 }
@@ -187,7 +247,7 @@ async function carregarModos(){
   try{
     const m = await api("/modos");
     $("#l-modos").innerHTML = Object.entries(m).map(([tipo, v]) => `<div class="modo">
-      <span><b>${esc(rotuloTipo(tipo))}</b><br><span class="sub">${v.n} decisões · concordância ${Math.round((v.concordancia || 0) * 100)}%</span></span>
+      <span><b>${esc(rotuloTipo(tipo))}</b><br><span class="sub">${v.n ? `${v.n} ${v.n === 1 ? "decisão" : "decisões"} · concordância ${Math.round((v.concordancia || 0) * 100)}%` : "sem decisões ainda"}</span></span>
       <select data-tipo="${esc(tipo)}">${["assistido","supervisionado","autonomo"].map(o => `<option value="${o}" ${o === v.modo ? "selected" : ""}>${o === "autonomo" ? "autônomo" : o}</option>`).join("")}</select>
       ${v.proposta && v.proposta !== v.modo ? `<span class="prop">O agente já pode subir para ${esc(v.proposta)}.</span>` : ""}
     </div>`).join("");
@@ -211,24 +271,46 @@ async function decidir(id, acao, texto){
     await api("/decisao", {method:"POST", body:{id_cartao:id, acao, texto_final: texto || null, operador: op}});
     abertos.delete(id);
     aviso("Decisão registrada.");
-    await atualizarFila();
+    await atualizarFila(true);
   }catch(e){ aviso("Não registrou: " + e.message); }
+}
+
+// Concorda de uma vez com todos os "não avisar" da fila. Cada um vira uma decisão registrada no nome do operador.
+async function concordarComTodas(botao){
+  const op = operador(); if (!op) return;
+  const calar = fila.subiram.filter(c => c.recomendacao === "nao_avisar");
+  if (!calar.length || !confirm(`Registrar que ${op} concorda com as ${calar.length} sugestões de não avisar?`)) return;
+  botao.disabled = true; botao.textContent = "Registrando…";
+  let ok = 0;
+  for (const c of calar){
+    try{ await api("/decisao", {method:"POST", body:{id_cartao:c.id, acao:"aceitar", texto_final:null, operador:op}}); ok++; }
+    catch(_){ /* cartão já decidido em outra aba: segue */ }
+  }
+  aviso(`${ok} ${ok === 1 ? "decisão registrada" : "decisões registradas"}.`);
+  await atualizarFila(true);
 }
 
 document.body.addEventListener("click", ev => {
   const b = ev.target.closest("button"); if (!b) return;
+  if (b.id === "b-concordar-todas"){ concordarComTodas(b); return; }
   const card = b.closest(".cartao"); const id = card?.dataset.id;
   if (b.dataset.ver){ abertos.has(id) ? abertos.delete(id) : abertos.add(id); $("#d-" + CSS.escape(id)).classList.toggle("oculto"); b.textContent = abertos.has(id) ? "ocultar o raciocínio" : "ver o raciocínio"; return; }
   if (b.dataset.acao){
-    if (EDITA.has(b.dataset.acao)){
+    if (b.dataset.edita){
       abertos.add(id);
       const d = $("#d-" + CSS.escape(id)); d.classList.remove("oculto");
-      d.querySelector("textarea").classList.remove("oculto"); d.querySelector(".acoes").classList.remove("oculto");
-      d.dataset.acao = b.dataset.acao; d.querySelector("textarea").focus(); return;
+      const ta = d.querySelector("textarea");
+      ta.placeholder = ROTULO_EDICAO[b.dataset.acao] || "Texto final do aviso";
+      ta.classList.remove("oculto"); d.querySelector(".acoes").classList.remove("oculto");
+      d.dataset.acao = b.dataset.acao; ta.focus(); return;
     }
     decidir(id, b.dataset.acao); return;
   }
-  if (b.dataset.confirma){ const d = b.closest(".detalhe"); decidir(id, d.dataset.acao, d.querySelector("textarea").value.trim()); return; }
+  if (b.dataset.confirma){
+    const d = b.closest(".detalhe"); const texto = d.querySelector("textarea").value.trim();
+    if (!texto && (d.dataset.acao === "rejeitar" || d.dataset.acao === "outra")){ aviso(d.dataset.acao === "outra" ? "Escreva o que foi feito." : "Escreva o texto do aviso."); d.querySelector("textarea").focus(); return; }
+    decidir(id, d.dataset.acao, texto); return;
+  }
   if (b.dataset.cancela){ const d = b.closest(".detalhe"); d.querySelector("textarea").classList.add("oculto"); d.querySelector(".acoes").classList.add("oculto"); }
 });
 
@@ -239,19 +321,54 @@ async function relogio(){
     const sim = r.fonte && r.fonte !== "ao_vivo";
     $("#fonte").innerHTML = sim ? `<span class="simulado">SIMULADO</span> replay ${esc(r.fonte)}` : "ao vivo";
     rodando = !!r.rodando; $("#b-play").textContent = rodando ? "Pausar" : "Reproduzir";
-  }catch(_){}
+    fonteAtual = r.fonte || fonteAtual;
+    if (CENARIOS[fonteAtual] && document.activeElement !== $("#cenario")) $("#cenario").value = fonteAtual;
+    return r;
+  }catch(_){ return null; }
 }
-$("#b-avancar").onclick = async () => { try{ await api("/relogio", {method:"POST", body:{acao:"avancar", minutos:1}}); await tudo(); }catch(e){ aviso(e.message); } };
-$("#b-play").onclick = async () => { try{ await api("/relogio", {method:"POST", body:{acao: rodando ? "pausar" : "play"}}); await relogio(); }catch(e){ aviso(e.message); } };
 
-async function atualizarFila(){
+async function recomecar(fonte){
+  const cn = CENARIOS[fonte] || {fonte};
+  await api("/relogio", {method:"POST", body:{acao:"resetar", ...cn}});
+}
+
+// +1 min: os detectores rodam e o agente tria cada situação nova (alguns segundos com o modelo).
+$("#b-avancar").onclick = async () => {
+  const b = $("#b-avancar"); b.disabled = true; b.textContent = "Agente triando…";
+  try{
+    let r = await api("/relogio", {method:"POST", body:{acao:"avancar", minutos:1}});
+    if (r.fonte !== "ao_vivo" && !r.eventos_novos && r.agora_rio === $("#hora").textContent){
+      // o replay chegou ao fim (dura cerca de 1 h): recomeça do início do cenário
+      await recomecar(r.fonte);
+      r = await api("/relogio", {method:"POST", body:{acao:"avancar", minutos:1}});
+      aviso("O replay chegou ao fim e recomeçou do início.");
+    }
+    await tudo();
+  }catch(e){ aviso(e.message); }
+  finally{ b.disabled = false; b.textContent = "+1 min"; }
+};
+$("#b-play").onclick = async () => { try{ await api("/relogio", {method:"POST", body:{acao: rodando ? "pausar" : "play"}}); await relogio(); }catch(e){ aviso(e.message); } };
+$("#cenario").onchange = async () => {
+  const s = $("#cenario");
+  if (!operador()){ s.value = fonteAtual; return; }
+  try{ await recomecar(s.value); s.blur(); aviso("Cenário trocado. Clique em +1 min para o agente triar."); await tudo(true); }
+  catch(e){ aviso("Não foi possível trocar o cenário: " + e.message); s.value = fonteAtual; }
+};
+$("#b-recomecar").onclick = async () => {
+  if (!operador()) return;
+  try{ await recomecar(fonteAtual); aviso("Replay de volta ao início. Clique em +1 min."); await tudo(true); }
+  catch(e){ aviso(e.message); }
+};
+
+async function atualizarFila(forcar){
   try{ fila = await api("/fila"); }
   catch(_){ $("#l-subiram").innerHTML = `<p class="vazio">A fila da triagem ainda não está disponível neste servidor.</p>`; return; }
-  // não redesenha enquanto o operador edita um texto
-  if (document.activeElement && document.activeElement.tagName === "TEXTAREA") return;
+  // não redesenha enquanto o operador edita um texto (mesmo que o foco tenha saído da caixa);
+  // depois de uma decisão, redesenha sempre
+  if (!forcar && document.querySelector(".detalhe textarea:not(.oculto)")) return;
   render(); carregarResumo();
 }
-async function tudo(){ await Promise.all([relogio(), atualizarFila(), carregarModos()]); }
+async function tudo(forcar){ await Promise.all([relogio(), atualizarFila(forcar), carregarModos()]); }
 tudo();
 setInterval(() => { relogio(); atualizarFila(); }, 5000);
 setInterval(carregarModos, 30000);

@@ -274,7 +274,8 @@ Recebe a rotina de uma pessoa e uma decisão de base calculada pelo código. Dec
 Regras: use só números que vieram das ferramentas ou da decisão de base. Os minutos escritos dentro
 de um alerta valem para o ponto do alerta, não para o ponto da rotina: para o ponto da rotina use a
 decisão de base (sair_em_min e onibus.eta_min). Nunca prometa alternativa sem destino conferido.
-Texto curto (até 200 caracteres), em português, direto, sem emoji.
+Texto curto (até 200 caracteres), em português, direto, sem emoji. No texto e no motivo, fale como
+para o passageiro: sem nome de campo nem de ferramenta ("sem veículo a caminho", não "eta_min null").
 Você tem poucas idas às ferramentas: uma ou duas bastam. Depois responda.
 Responda no fim SÓ com JSON:
 {"avisar": bool, "texto": str, "alternativa": null | {"servico": str, "stop_id_embarque": str,

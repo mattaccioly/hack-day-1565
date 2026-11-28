@@ -56,16 +56,21 @@ def _triar_seguro(evento: dict, agora_utc: str, lote: list[dict] | None = None):
 
 
 _ultimo_agora: str | None = None  # último minuto do relógio que passou por processar()
+_ultima_fonte: str | None = None  # fonte do relógio nesse minuto
 
 
 def processar(eventos: list[dict], agora_utc: str) -> None:
-    global _ultimo_agora
+    global _ultimo_agora, _ultima_fonte
     t0 = time.perf_counter()
-    # 0. o relógio voltou (replay recomeçado ou troca para uma fonte mais antiga): nova rodada
+    # 0. o relógio voltou (replay recomeçado) ou trocou de fonte (outro cenário): nova rodada
     try:
+        fonte = criticos._fonte_do_relogio()
         anterior = _ultimo_agora or db.ultimo_recebido()
-        if anterior and agora_utc < anterior:
+        voltou = bool(anterior and agora_utc < anterior)
+        trocou = bool(fonte and _ultima_fonte and fonte != _ultima_fonte)
+        if voltou or trocou:
             ciclo.nova_rodada(agora_utc)
+        _ultima_fonte = fonte or _ultima_fonte
     except Exception:
         log.exception("falha ao abrir nova rodada em %s", agora_utc)
     _ultimo_agora = agora_utc
