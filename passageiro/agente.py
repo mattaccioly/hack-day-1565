@@ -14,6 +14,7 @@ Como funciona:
 """
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import os
@@ -81,7 +82,12 @@ def ferramenta_prever_chegadas(
     }
 
 
-def ferramenta_alternativas(servico: str, stop_id: str, stop_id_destino: Optional[str] = None) -> dict[str, Any]:
+def ferramenta_alternativas(
+    servico: str,
+    stop_id: str,
+    stop_id_destino: Optional[str] = None,
+    hora_simulada: Optional[str] = None,
+) -> dict[str, Any]:
     api = _api()
     try:
         r = api.alternativas_linha(
@@ -95,6 +101,16 @@ def ferramenta_alternativas(servico: str, stop_id: str, stop_id_destino: Optiona
                                 "caminhada_min", "stop_name_desembarque", "confere_destino")}
         for a in r.get("alternativas", [])
     ]
+    # A chegada de cada alternativa no ponto de embarque dela já vem junto (mesma previsão de
+    # prever_chegadas_no_ponto), para o modelo não gastar uma ida por linha. None = sem GPS agora.
+    for a in alts:
+        a["eta_min"], a["margem_min"] = None, None
+        if not a.get("stop_id_embarque") or not a.get("servico"):
+            continue
+        prox = ferramenta_prever_chegadas(a["stop_id_embarque"], a["servico"], hora_simulada=hora_simulada)
+        if prox.get("proximas_chegadas"):
+            a["eta_min"] = prox["proximas_chegadas"][0].get("eta_min")
+            a["margem_min"] = prox["proximas_chegadas"][0].get("margem_min")
     return {"confere_destino": r.get("confere_destino"), "aviso": r.get("aviso"), "alternativas": alts}
 
 
@@ -126,7 +142,7 @@ FERRAMENTAS_LLM = [
     },
     {
         "name": "buscar_linhas_alternativas",
-        "description": "Linhas alternativas a poucos minutos de caminhada que chegam ao destino no sentido certo. Sempre informe stop_id_destino.",
+        "description": "Linhas alternativas a poucos minutos de caminhada que chegam ao destino no sentido certo. Sempre informe stop_id_destino. Cada alternativa já vem com eta_min e margem_min da próxima chegada no ponto de embarque dela (null = nenhum veículo com GPS agora).",
         "input_schema": {
             "type": "object",
             "properties": {
@@ -152,7 +168,8 @@ def _executar(nome: str, entrada: dict, hora_simulada: Optional[str] = None) -> 
     if nome == "prever_chegadas_no_ponto":
         return ferramenta_prever_chegadas(entrada["stop_id"], entrada.get("servico"), hora_simulada=hora_simulada)
     if nome == "buscar_linhas_alternativas":
-        return ferramenta_alternativas(entrada["servico"], entrada["stop_id"], entrada.get("stop_id_destino"))
+        return ferramenta_alternativas(entrada["servico"], entrada["stop_id"], entrada.get("stop_id_destino"),
+                                       hora_simulada=hora_simulada)
     if nome == "consultar_avisos":
         return ferramenta_avisos(entrada.get("servico"), entrada.get("stop_id"))
     return {"erro": f"ferramenta desconhecida: {nome}"}
@@ -165,7 +182,10 @@ def _resumo(nome: str, saida: Any) -> str:
             return "nenhum veículo previsto"
         return f"{len(ch)} previstos, o primeiro em {ch[0]['eta_min']} min (±{ch[0]['margem_min']})"
     if nome == "buscar_linhas_alternativas":
-        return f"{len(saida.get('alternativas', []))} alternativas, destino conferido: {saida.get('confere_destino')}"
+        alts = saida.get("alternativas", [])
+        com_gps = sum(1 for a in alts if a.get("eta_min") is not None)
+        return (f"{len(alts)} alternativas, destino conferido: {'sim' if saida.get('confere_destino') else 'não'}, "
+                f"{com_gps} com veículo a caminho")
     if nome == "consultar_avisos":
         return f"{len(saida)} alertas ativos"
     return ""
@@ -248,21 +268,44 @@ PROMPT_SISTEMA = """Você é o agente do passageiro do app Já Chego (ônibus, B
 Recebe a rotina de uma pessoa e uma decisão de base calculada pelo código. Decida:
 - avisar (true) ou calar (false). Cale quando está tudo normal e ainda falta tempo para sair.
 - se a linha tem alerta publicado ou o próximo ônibus está longe (mais de 15 min), procure uma
-  alternativa com buscar_linhas_alternativas (sempre com stop_id_destino) e confira a chegada dela
-  com prever_chegadas_no_ponto no ponto de embarque da alternativa.
-Regras: use só números que vieram das ferramentas ou da decisão de base. Nunca prometa alternativa
-sem destino conferido. Texto curto (até 200 caracteres), em português, direto, sem emoji.
+  alternativa com buscar_linhas_alternativas (sempre com stop_id_destino). A resposta já traz a
+  próxima chegada de cada alternativa (eta_min); só use prever_chegadas_no_ponto se precisar de
+  outro ponto. Alternativa com eta_min null não tem veículo a caminho: não a recomende.
+Regras: use só números que vieram das ferramentas ou da decisão de base. Os minutos escritos dentro
+de um alerta valem para o ponto do alerta, não para o ponto da rotina: para o ponto da rotina use a
+decisão de base (sair_em_min e onibus.eta_min). Nunca prometa alternativa sem destino conferido.
+Texto curto (até 200 caracteres), em português, direto, sem emoji.
+Você tem poucas idas às ferramentas: uma ou duas bastam. Depois responda.
 Responda no fim SÓ com JSON:
 {"avisar": bool, "texto": str, "alternativa": null | {"servico": str, "stop_id_embarque": str,
  "stop_name_embarque": str, "caminhada_min": number, "eta_min": number, "stop_name_desembarque": str},
  "motivo": str}"""
 
 
+AVISO_FINAL = (
+    "Você não pode mais chamar ferramentas. Responda agora SÓ com o objeto JSON final, "
+    "sem texto em volta, usando o que já tem."
+)
+
+
+def _com_aviso_final(msgs: list[dict]) -> list[dict]:
+    """Cópia das mensagens com o aviso de resposta final no fim da última mensagem do usuário."""
+    ult = msgs[-1]
+    if isinstance(ult["content"], str):
+        conteudo: Any = ult["content"] + "\n\n" + AVISO_FINAL
+    else:
+        conteudo = list(ult["content"]) + [{"type": "text", "text": AVISO_FINAL}]
+    return msgs[:-1] + [{"role": ult["role"], "content": conteudo}]
+
+
 def _extrair_json(texto: str) -> dict:
     ini, fim = texto.find("{"), texto.rfind("}")
     if ini < 0 or fim <= ini:
         raise ValueError("resposta sem JSON")
-    return json.loads(texto[ini : fim + 1])
+    saida = json.loads(texto[ini : fim + 1])
+    if not isinstance(saida, dict):
+        raise ValueError("resposta não é um objeto JSON")
+    return saida
 
 
 def _agente_llm(
@@ -279,7 +322,7 @@ def _agente_llm(
     except ImportError:
         return None
     cfg = _config()
-    cliente = anthropic.Anthropic()
+    cliente = anthropic.Anthropic(max_retries=0)  # o prazo de 8 s é do pedido inteiro, sem novas tentativas
     base_sem_ruido = {k: v for k, v in base.items() if k != "motivo"}
     msgs: list[dict] = [{
         "role": "user",
@@ -288,37 +331,63 @@ def _agente_llm(
         + json.dumps(base_sem_ruido, ensure_ascii=False, default=str),
     }]
     haiku = "haiku" in cfg["modelo"]
-    for rodada in range(cfg["max_rodadas"] + 1):
+    reparos = 0
+    for rodada in range(cfg["max_rodadas"] + 2):  # rodadas de ferramenta + resposta final + 1 reparo
         restante = prazo - time.monotonic()
         if restante < 1.0:
             return None
+        # Última ida: sem ferramentas, e o modelo é avisado disso (sem o aviso ele responde
+        # "vou consultar mais uma" em texto e a resposta final não vem).
+        ultima = rodada >= cfg["max_rodadas"] or restante < 2.2 or reparos > 0
         kwargs: dict[str, Any] = {
             "model": cfg["modelo"],
-            "max_tokens": 700,
+            "max_tokens": 900,
             "system": PROMPT_SISTEMA,
             "tools": FERRAMENTAS_LLM,
-            "messages": msgs,
+            "messages": _com_aviso_final(msgs) if (ultima and not reparos) else msgs,
         }
         if haiku:
             kwargs["thinking"] = {"type": "disabled"}
-        if rodada >= cfg["max_rodadas"] or restante < 2.2:
+        if ultima:
             kwargs["tool_choice"] = {"type": "none"}
         resp = cliente.with_options(timeout=restante).messages.create(**kwargs)
-        if resp.stop_reason != "tool_use":
-            texto = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
+        if resp.stop_reason == "tool_use" and not ultima:
+            msgs.append({"role": "assistant", "content": resp.content})
+            resultados = []
+            for b in resp.content:
+                if getattr(b, "type", "") != "tool_use":
+                    continue
+                saida = _executar(b.name, dict(b.input), hora_simulada=hora_simulada)
+                chamadas.append({"nome": b.name, "entrada": dict(b.input), "resumo": _resumo(b.name, saida), "por": "agente"})
+                resultados.append({"type": "tool_result", "tool_use_id": b.id, "content": json.dumps(saida, ensure_ascii=False, default=str)[:6000]})
+            msgs.append({"role": "user", "content": resultados})
+            continue
+        texto = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
+        try:
             saida = _extrair_json(texto)
-            saida["_modelo"] = resp.model
-            return saida
-        msgs.append({"role": "assistant", "content": resp.content})
-        resultados = []
-        for b in resp.content:
-            if getattr(b, "type", "") != "tool_use":
-                continue
-            saida = _executar(b.name, dict(b.input), hora_simulada=hora_simulada)
-            chamadas.append({"nome": b.name, "entrada": dict(b.input), "resumo": _resumo(b.name, saida), "por": "agente"})
-            resultados.append({"type": "tool_result", "tool_use_id": b.id, "content": json.dumps(saida, ensure_ascii=False, default=str)[:6000]})
-        msgs.append({"role": "user", "content": resultados})
+        except ValueError:
+            # Resposta sem JSON: pede de novo, uma vez, se ainda cabe no prazo.
+            if reparos or (prazo - time.monotonic()) < 1.5:
+                raise
+            reparos += 1
+            if texto.strip():
+                msgs.append({"role": "assistant", "content": texto})
+                msgs.append({"role": "user", "content": AVISO_FINAL})
+            continue
+        saida["_modelo"] = resp.model
+        return saida
     return None
+
+
+_CACHE: dict[str, dict] = {}
+_CACHE_MAX = 256
+
+
+def _chave_cache(rotina: dict, agora: datetime, chegadas: list[dict], avisos: list[dict]) -> str:
+    etas = [(c.get("servico"), c.get("id_veiculo"), round(float(c.get("eta_min") or 0))) for c in chegadas]
+    marcas = [(a.get("id"), a.get("texto"), a.get("selo")) for a in avisos]
+    return json.dumps([rotina, agora.strftime("%Y-%m-%dT%H:%M"), etas, marcas, _config()["modelo"]],
+                      sort_keys=True, ensure_ascii=False, default=str)
 
 
 def _agora(agora_utc: Optional[str]) -> datetime:
@@ -350,6 +419,13 @@ def responder(rotina: dict, agora_utc: Optional[str] = None) -> dict[str, Any]:
     agora = _agora(agora_utc or prev.get("referencia_utc"))
     base = decisao_base(rotina, agora, prev.get("proximas_chegadas", []), avisos)
 
+    # Mesmo minuto do relógio, mesma previsão e mesmos avisos: a decisão do modelo é a mesma.
+    # A tela pergunta a cada 20 s; sem isto, cada aba aberta chamaria o modelo três vezes por minuto.
+    chave = _chave_cache(rotina, agora, prev.get("proximas_chegadas", []), avisos)
+    em_cache = _CACHE.get(chave)
+    if em_cache is not None:
+        return {**copy.deepcopy(em_cache), "em_cache": True, "tempo_s": round(time.monotonic() - t0, 2)}
+
     resultado = {
         "avisar": base["avisar"], "hora_de_sair": base["hora_de_sair"], "texto": base["texto"],
         "chance_de_pegar": base["chance_de_pegar"], "alternativa": None, "motivo": base["motivo"],
@@ -362,9 +438,9 @@ def responder(rotina: dict, agora_utc: Optional[str] = None) -> dict[str, Any]:
     try:
         llm = _agente_llm(rotina, base, chamadas, prazo, hora_simulada=agora_utc)
     except Exception as e:
-        log.warning("agente do passageiro caiu para a regra: %s", e)
+        log.warning("agente do passageiro caiu para a regra: %s: %s", type(e).__name__, e)
         llm = None
-        resultado["motivo"] += f" (modelo indisponível: {type(e).__name__})"
+        resultado["motivo"] += " (o modelo não respondeu a tempo ou em formato válido: valeu a regra)"
     if llm:
         resultado["avisar"] = bool(llm.get("avisar", base["avisar"]))
         resultado["texto"] = str(llm.get("texto") or base["texto"])[:280]
@@ -375,4 +451,8 @@ def responder(rotina: dict, agora_utc: Optional[str] = None) -> dict[str, Any]:
     elif not os.environ.get("ANTHROPIC_API_KEY"):
         resultado["motivo"] += " (sem chave do modelo: decisão só pela regra)"
     resultado["tempo_s"] = round(time.monotonic() - t0, 2)
+    if llm:  # a reserva pela regra não fica guardada: a próxima consulta tenta o modelo de novo
+        if len(_CACHE) >= _CACHE_MAX:
+            _CACHE.pop(next(iter(_CACHE)), None)
+        _CACHE[chave] = copy.deepcopy(resultado)
     return resultado
