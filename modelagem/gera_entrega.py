@@ -19,8 +19,12 @@ perfil = eta.PerfilTrechos(rede, hist)
 
 modelo = None
 if VERSAO == "v2":
-    import modelo_v2
-    modelo = modelo_v2.carrega()
+    import pickle, modelos
+    modelo = pickle.load(open(os.path.join(os.path.dirname(__file__), "artefatos", "atual", "modelo.pkl"), "rb"))
+# chegadas observadas dos próprios arquivos de GPS dos casos (calculadas com o script dos organizadores;
+# todas anteriores a feita_em) -> features ao vivo (ritmo dos outros ônibus e do próprio ônibus)
+CH_CASO = {"caso-adicional": ["caso-adicional_gps.csv"],
+           "caso-principal": ["caso-principal_gps-sabado-a.csv", "caso-principal_gps-sabado-b.csv"]}
 
 casos = {"caso-adicional": ["gps.jsonl.gz"], "caso-principal": ["gps-sabado-a.jsonl.xz", "gps-sabado-b.jsonl.xz"]}
 for caso, arqs in casos.items():
@@ -28,10 +32,16 @@ for caso, arqs in casos.items():
     gps = eta.GPS([f"{D}/{caso}/{a}" for a in arqs])
     ped = pd.read_csv(f"{D}/{caso}/pedidos-de-previsao.csv", dtype=str)
     ped["T"] = eta.epoch_s(ped["feita_em"])
-    f = eta.features(rede, perfil, gps, ped)
+    aov = None
+    if modelo is not None:
+        chc = pd.concat([eta.le_chegadas(os.path.join(eta.CACHE, "chegadas", a)) for a in CH_CASO[caso]])
+        aov = eta.AoVivo(rede, perfil, chc)
+    f = eta.features(rede, perfil, gps, ped, aov)
     prev = f["prev_v1"].to_numpy()
     if modelo is not None:
-        prev = modelo_v2.preve(modelo, f, prev)
+        ok = (f["ok"] == 1).to_numpy()
+        fm = modelos.prepara(f[ok])
+        prev = prev.copy(); prev[ok] = modelos.preve(modelo, fm)
     # reserva: 1,3 min por ponto à frente na lista do veículo (regra de bolso dos organizadores)
     ordem = ped.groupby(["feita_em", "id_veiculo"]).cumcount().to_numpy() + 1
     reserva = ped["T"].to_numpy() + 78 * ordem

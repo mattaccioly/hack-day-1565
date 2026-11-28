@@ -10,3 +10,4 @@ build/
 !.env.example
 modelagem/cache/
 __pycache__/
+modelagem/dados/
