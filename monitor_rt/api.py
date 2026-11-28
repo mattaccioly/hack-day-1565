@@ -8,12 +8,17 @@ Execução local:
 """
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 import functools
+import importlib
+import logging
 import os
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from .analisador import analisar_servico, prever_chegadas_no_ponto
 from .coletor import (
@@ -35,6 +40,30 @@ from .contexto import (
     so_estacoes_simuladas,
 )
 from .gtfs_index import DATA_DIR, IndiceRedeRT
+from .relogio import RelogioPlataforma
+
+logger = logging.getLogger("monitor_rt.api")
+
+
+@functools.lru_cache(maxsize=1)
+def get_rede() -> IndiceRedeRT:
+    carregar_hist = os.environ.get("MONITOR_RT_SEM_HISTORICO", "0") != "1"
+    return IndiceRedeRT(data_dir=DATA_DIR, carregar_historico=carregar_hist)
+
+
+@functools.lru_cache(maxsize=1)
+def get_relogio() -> RelogioPlataforma:
+    return RelogioPlataforma(get_rede_fn=get_rede, data_dir=DATA_DIR)
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    get_relogio().iniciar_background()
+    try:
+        yield
+    finally:
+        await get_relogio().encerrar_background()
+
 
 app = FastAPI(
     title="Monitor RT Mobilidade Rio — Ônibus, BRT e VLT",
@@ -42,7 +71,8 @@ app = FastAPI(
         "API e ferramentas em tempo real (SMTR + GTFS + Alerta Rio + COR) com suporte "
         "a Modo Ao Vivo e Modo Replay do Builders Day Rio."
     ),
-    version="0.1.0",
+    version="0.2.0",
+    lifespan=_lifespan,
 )
 
 app.add_middleware(
@@ -54,10 +84,43 @@ app.add_middleware(
 )
 
 
-@functools.lru_cache(maxsize=1)
-def get_rede() -> IndiceRedeRT:
-    carregar_hist = os.environ.get("MONITOR_RT_SEM_HISTORICO", "0") != "1"
-    return IndiceRedeRT(data_dir=DATA_DIR, carregar_historico=carregar_hist)
+class RelogioAcao(BaseModel):
+    acao: Literal["avancar", "play", "pausar", "resetar"]
+    minutos: int = Field(1, ge=1, le=120)
+    fonte: str | None = None
+    hora_utc: str | None = None
+
+
+def _resolver_fonte_hora(fonte: str | None, hora_simulada: str | None) -> tuple[str, str | None]:
+    rel = get_relogio()
+    fonte_eff = fonte or rel.fonte
+    if fonte_eff != "ao_vivo" and hora_simulada is None and fonte_eff == rel.fonte:
+        hora_simulada = rel.hora_atual_utc()
+    return fonte_eff, hora_simulada
+
+
+@app.get("/relogio", tags=["Sistema"])
+def ler_relogio() -> dict[str, Any]:
+    """Retorna o instante atual do relógio único da plataforma (contrato docs/CONTRACTS.md)."""
+    return get_relogio().estado()
+
+
+@app.post("/relogio", tags=["Sistema"])
+async def controlar_relogio(req: RelogioAcao) -> dict[str, Any]:
+    """Avança, inicia (play), pausa ou reseta o relógio simulado e dispara o laço por minuto."""
+    rel = get_relogio()
+    try:
+        if req.acao == "avancar":
+            return await rel.avancar(minutos=req.minutos)
+        if req.acao == "play":
+            return await rel.play()
+        if req.acao == "pausar":
+            return await rel.pausar()
+        return await rel.resetar(fonte=req.fonte, hora_utc=req.hora_utc)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"Parâmetro inválido: {exc}") from exc
 
 
 def _coletar_gps(
@@ -132,16 +195,17 @@ def listar_linhas(
 @app.get("/rt/linha/{servico}", tags=["Análise Tempo Real"])
 def analisar_linha(
     servico: str,
-    fonte: str = Query(
-        "ao_vivo",
-        description="'ao_vivo' (API SMTR agora) ou fonte de replay: 'caso-adicional', 'linha-629', 'linha-557', 'linha-483', 'linha-867', 'linha-863'",
+    fonte: str | None = Query(
+        None,
+        description="'ao_vivo' (API SMTR agora) ou fonte de replay ('caso-adicional', 'linha-629', ...). Omitido usa a fonte ativa de /relogio.",
     ),
     modo: Literal["onibus", "brt", "vlt"] | None = Query(None, description="Opcional: força filtro de modal na API SMTR"),
-    hora_simulada: str | None = Query(None, description="Apenas no replay: instante ISO UTC (ex: 2026-01-03T14:10:00Z)"),
+    hora_simulada: str | None = Query(None, description="Apenas no replay: instante ISO UTC (omitido usa /relogio)"),
     janela_min: int = Query(6, ge=1, le=20, description="Minutos de histórico recente usados para velocidade e retenção"),
     incluir_tracado: bool = Query(False, description="Inclui polilinha (shapes.txt) e lista de paradas para mapa"),
 ) -> dict[str, Any]:
     """Análise completa em tempo real de uma linha (ônibus, BRT ou VLT): frota, ETAs, engarrafamento, qualidade do dado e eventos."""
+    fonte_eff, hora_eff = _resolver_fonte_hora(fonte, hora_simulada)
     rede = get_rede()
     if modo is None:
         if servico.upper().startswith("VLT"):
@@ -150,10 +214,10 @@ def analisar_linha(
             modo = rede.servicos_info[servico]["modo"]
 
     t_ref, por_veiculo, meta = _coletar_gps(
-        fonte=fonte,
+        fonte=fonte_eff,
         servico=servico,
-        modo=modo if fonte == "ao_vivo" else None,
-        hora_simulada=hora_simulada,
+        modo=modo if fonte_eff == "ao_vivo" else None,
+        hora_simulada=hora_eff,
         janela_min=janela_min,
     )
     return analisar_servico(
@@ -169,7 +233,7 @@ def analisar_linha(
 @app.get("/rt/linha/{servico}/eventos", tags=["Detectores (Nível 2)"])
 def eventos_linha(
     servico: str,
-    fonte: str = Query("ao_vivo"),
+    fonte: str | None = Query(None),
     modo: Literal["onibus", "brt", "vlt"] | None = Query(None),
     hora_simulada: str | None = Query(None),
     janela_min: int = Query(8, ge=1, le=20),
@@ -201,7 +265,7 @@ def contexto_linha(
     palavras_extra: str | None = Query(None, description="Termos extras separados por vírgula para buscar nos boletins do COR"),
     simular_estacao: str | None = Query(None, description="Opcional (demo): simula chuva em uma estação do Alerta Rio (ex: Piedade)"),
     simular_mm_15min: float | None = Query(None, ge=0.0, le=100.0, description="Opcional (demo): mm em 15min para a estação simulada"),
-    fonte: str = Query("ao_vivo", description="'ao_vivo' ou replay. Em replay o contexto real fica indisponível (datas trocadas)"),
+    fonte: str | None = Query(None, description="'ao_vivo' ou replay (omitido segue /relogio). Em replay o contexto real fica indisponível (datas trocadas)"),
     hora_simulada: str | None = Query(None, description="Aceito por simetria com as outras rotas; não busca contexto de outra data"),
     raio_seguranca_m: float = Query(1000.0, ge=200.0, le=5000.0, description="Raio em torno do traçado para tiroteios (Fogo Cruzado)"),
 ) -> dict[str, Any]:
@@ -209,6 +273,7 @@ def contexto_linha(
 
     Só vale ao vivo. Em replay responde ``disponivel: false`` (ou apenas a chuva simulada e rotulada, se pedida).
     """
+    fonte, _ = _resolver_fonte_hora(fonte, hora_simulada)
     rede = get_rede()
     pontos: list[tuple[float, float]] = []
     termos: list[str] = [servico]
@@ -324,12 +389,13 @@ def impacto_clima_cco(
     limite_linhas: int = Query(15, ge=1, le=50),
     simular_estacao: str | None = Query(None, description="Opcional (demo): simula chuva forte em uma estação (ex: Piedade, Jacarepaguá, Copacabana)"),
     simular_mm_15min: float | None = Query(None, ge=0.0, le=100.0, description="Opcional (demo): chuva em mm/15min (ex: 18.0 = muito forte)"),
-    fonte: str = Query("ao_vivo", description="'ao_vivo' ou replay. Em replay só aparece a chuva simulada e rotulada"),
+    fonte: str | None = Query(None, description="'ao_vivo' ou replay (omitido segue /relogio). Em replay só aparece a chuva simulada e rotulada"),
 ) -> dict[str, Any]:
     """Painel de decisão para a Secretaria/CCO: cruza chuva/alagamentos com as linhas GTFS (ônibus/BRT) impactadas e recomenda ações.
 
     As recomendações são texto fixo de regra: o agente de triagem escolhe quais valem olhando o estado real das linhas.
     """
+    fonte, _ = _resolver_fonte_hora(fonte, None)
     rede = get_rede()
     chuvas = buscar_chuvas_alerta_rio(
         simular_estacao=simular_estacao,
@@ -435,11 +501,12 @@ def pontos_proximos(
 def chegadas_no_ponto(
     stop_id: str,
     servico: str | None = Query(None, description="Filtrar uma linha específica; se omitido, consulta até 5 linhas do ponto"),
-    fonte: str = Query("ao_vivo"),
+    fonte: str | None = Query(None),
     hora_simulada: str | None = Query(None),
     janela_min: int = Query(6, ge=1, le=20),
 ) -> dict[str, Any]:
     """Prevê os próximos ônibus ou BRTs chegando em um stop_id específico com ETA e margem ±min."""
+    fonte_eff, hora_eff = _resolver_fonte_hora(fonte, hora_simulada)
     rede = get_rede()
     if stop_id not in rede.stops:
         raise HTTPException(status_code=404, detail=f"stop_id '{stop_id}' não encontrado no GTFS.")
@@ -450,14 +517,14 @@ def chegadas_no_ponto(
 
     por_servico: dict[str, dict[str, list[dict[str, Any]]]] = {}
     t_ref_final = 0.0
-    fonte_lbl = fonte
+    fonte_lbl = fonte_eff
     for svc in linhas_alvo:
-        modo_svc = rede.servicos_info.get(svc, {}).get("modo") if fonte == "ao_vivo" else None
+        modo_svc = rede.servicos_info.get(svc, {}).get("modo") if fonte_eff == "ao_vivo" else None
         t_ref, por_v, meta = _coletar_gps(
-            fonte=fonte,
+            fonte=fonte_eff,
             servico=svc,
             modo=modo_svc,
-            hora_simulada=hora_simulada,
+            hora_simulada=hora_eff,
             janela_min=janela_min,
         )
         t_ref_final = max(t_ref_final, t_ref)
@@ -470,16 +537,17 @@ def chegadas_no_ponto(
 @app.get("/rt/veiculo/{id_veiculo}", tags=["Análise Tempo Real"])
 def rastrear_veiculo(
     id_veiculo: str,
-    fonte: str = Query("ao_vivo"),
+    fonte: str | None = Query(None),
     hora_simulada: str | None = Query(None),
     janela_min: int = Query(8, ge=1, le=20),
 ) -> dict[str, Any]:
     """Rastreia um veículo específico (ônibus, BRT ou VLT), sua posição no traçado, velocidade e ETAs."""
+    fonte_eff, hora_eff = _resolver_fonte_hora(fonte, hora_simulada)
     rede = get_rede()
     t_ref, por_v, meta = _coletar_gps(
-        fonte=fonte,
+        fonte=fonte_eff,
         id_veiculo=id_veiculo,
-        hora_simulada=hora_simulada,
+        hora_simulada=hora_eff,
         janela_min=janela_min,
     )
     if id_veiculo not in por_v:
@@ -657,3 +725,26 @@ def _catalogo_ferramentas() -> dict[str, Any]:
             },
         ],
     }
+
+
+def _integrar_frentes_e_estaticos(target_app: FastAPI) -> None:
+    """Inclui roteadores das Frentes 2 (triagem) e 3 (passageiro) e arquivos estáticos de web/ (Tarefa 1.5)."""
+    for modulo, attr in (("triagem.router", "router"), ("passageiro.router", "router")):
+        try:
+            mod = importlib.import_module(modulo)
+            router = getattr(mod, attr, None)
+            if router is not None:
+                target_app.include_router(router)
+                logger.info("Roteador integrado: %s", modulo)
+        except ModuleNotFoundError:
+            pass
+        except Exception:
+            logger.exception("Falha ao integrar roteador opcional %s", modulo)
+
+    web_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "web"))
+    if os.path.isdir(web_dir):
+        target_app.mount("/", StaticFiles(directory=web_dir, html=True), name="web_static")
+        logger.info("Arquivos estáticos montados a partir de %s", web_dir)
+
+
+_integrar_frentes_e_estaticos(app)

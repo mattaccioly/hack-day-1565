@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import collections
 import hashlib
+import json
+import os
 from typing import Any
 
 import numpy as np
@@ -24,6 +26,42 @@ from .gtfs_index import IndiceRedeRT, haversine_m, projeta, xy
 # O ritmo continua calculado para o índice de lentidão e os detectores. Só deixa de esticar a previsão,
 # até o modelo de resíduo (v2) entrar com essa informação medida.
 PESO_RITMO_ETA = 0.0
+
+_CALIBRACAO_INCERTEZA_PATH = os.environ.get(
+    "MONITOR_RT_INCERTEZA_PATH",
+    os.path.join(os.path.dirname(__file__), "calibracao_incerteza.json"),
+)
+_CALIBRACAO_INCERTEZA_CACHE: list[dict[str, float]] | None = None
+
+
+def _carregar_calibracao_incerteza() -> list[dict[str, float]]:
+    """Carrega faixa P10/P90 por horizonte (entrega 4.2 do Igor), se o arquivo existir."""
+    global _CALIBRACAO_INCERTEZA_CACHE
+    if _CALIBRACAO_INCERTEZA_CACHE is not None:
+        return _CALIBRACAO_INCERTEZA_CACHE
+    faixas: list[dict[str, float]] = []
+    if os.path.isfile(_CALIBRACAO_INCERTEZA_PATH):
+        try:
+            with open(_CALIBRACAO_INCERTEZA_PATH, encoding="utf-8") as f:
+                raw = json.load(f)
+            itens = raw.get("faixas", raw) if isinstance(raw, dict) else raw
+            if isinstance(itens, list):
+                for item in itens:
+                    if isinstance(item, dict) and "max_eta_min" in item:
+                        faixas.append(
+                            {
+                                "max_eta_min": float(item["max_eta_min"]),
+                                "margem_min": float(
+                                    item.get("margem_min")
+                                    or max(abs(float(item.get("p10_min", 0.0))), abs(float(item.get("p90_min", 0.0))))
+                                ),
+                            }
+                        )
+                faixas.sort(key=lambda x: x["max_eta_min"])
+        except Exception:
+            faixas = []
+    _CALIBRACAO_INCERTEZA_CACHE = faixas
+    return faixas
 
 
 def _id_evento(tipo: str, servico: str, chave: str, minuto_bucket: int) -> str:
@@ -44,8 +82,15 @@ def _classificar_transito(indice: float | None) -> str:
 
 
 def _margem_incerteza_min(eta_s: float, atraso_gps_s: float, cobertura_hist: float) -> float:
-    """Faixa ± em minutos calibrada pelo horizonte e qualidade do dado."""
-    base = 1.5 if eta_s <= 300 else (2.5 if eta_s <= 600 else 4.0)
+    """Faixa ± em minutos calibrada pelo horizonte (arquivo P10/P90 ou heurística) e qualidade do dado."""
+    eta_min = eta_s / 60.0
+    base: float | None = None
+    for faixa in _carregar_calibracao_incerteza():
+        if eta_min <= faixa["max_eta_min"]:
+            base = faixa["margem_min"]
+            break
+    if base is None:
+        base = 1.5 if eta_s <= 300 else (2.5 if eta_s <= 600 else 4.0)
     if atraso_gps_s > 90:
         base += 1.0
     if cobertura_hist < 0.3:

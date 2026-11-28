@@ -102,6 +102,48 @@ def run() -> None:
     assert "detectar_eventos_linha" not in nomes and "consultar_contexto_externo_linha" not in nomes
     assert "prever_chegadas_no_ponto" in nomes
 
+    # Relógio e laço por minuto (Tarefa 1.2 + contrato docs/CONTRACTS.md)
+    from . import ponte_triagem as _ponte
+
+    _ponte.resetar_historico()
+    recebidos: list[tuple[list[dict], str]] = []
+    _ponte.definir_processar_teste(lambda evs, agora: recebidos.append((evs, agora)))
+    try:
+        r = client.get("/relogio")
+        assert r.status_code == 200, r.text
+        rel0 = r.json()
+        assert set(rel0.keys()) == {"agora_utc", "agora_rio", "fonte", "rodando"}
+        assert rel0["fonte"] == "caso-adicional"
+
+        r_lin0 = client.get("/rt/linha/371")
+        assert r_lin0.status_code == 200, r_lin0.text
+        ref0 = r_lin0.json()["referencia_utc"]
+
+        r = client.post("/relogio", json={"acao": "avancar", "minutos": 3})
+        assert r.status_code == 200, r.text
+        rel1 = r.json()
+        assert rel1["agora_utc"] > rel0["agora_utc"]
+        assert len(recebidos) == 3
+
+        # Avançar o relógio muda a resposta de /rt/linha/371
+        r_lin1 = client.get("/rt/linha/371")
+        assert r_lin1.status_code == 200, r_lin1.text
+        assert r_lin1.json()["referencia_utc"] == rel1["agora_utc"]
+        assert r_lin1.json()["referencia_utc"] > ref0
+
+        # Confere schema exato de 10 colunas de modelo-eventos.csv nos eventos enviados à triagem
+        todos_evs = [ev for evs, _ in recebidos for ev in evs]
+        for ev in todos_evs:
+            assert tuple(ev.keys()) == _ponte.COLUNAS_EVENTOS_CSV
+
+        # Play e pausar
+        r = client.post("/relogio", json={"acao": "play"})
+        assert r.status_code == 200 and r.json()["rodando"] is True
+        r = client.post("/relogio", json={"acao": "pausar"})
+        assert r.status_code == 200 and r.json()["rodando"] is False
+    finally:
+        _ponte.definir_processar_teste(None)
+
     # Fogo Cruzado sem credenciais: responde indisponível, sem derrubar a rota
     from . import contexto as _ctx
     import os as _os
