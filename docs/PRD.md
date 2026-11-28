@@ -34,6 +34,8 @@ Como medimos que resolve o problema.
 
 ## Pipeline (do GPS ao aviso aprovado)
 
+> A proposta final, com as duas jornadas, as fontes externas, o treino, os agentes e os modos de autonomia, está em [PIPELINE.md](PIPELINE.md). O plano de desenvolvimento está em [PLANO.md](PLANO.md).
+
 O código calcula o estado da rede, um agente avalia cada alerta com ferramentas e o operador do centro de controle decide. A mesma base alimenta a previsão que o passageiro vê no ponto.
 
 ```
