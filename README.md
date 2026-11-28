@@ -26,7 +26,13 @@ cp .env.example .env   # preencher as chaves
 # comandos
 ```
 
+## O que veio pronto
+- Dados, GTFS, scripts de linha de base e de avaliação: [builders-day-rio](https://github.com/mattaccioly/builders-day-rio) (SMTR, Prefeitura do Rio de Janeiro)
+- Skills do Claude Code `grill-me`, `grilling`, `prototype` e `handoff` ([mattpocock/skills](https://github.com/mattpocock/skills), MIT) e modelos de documentação do time (`docs/`), escritos antes das 10h, sem código
+- Bibliotecas: (listar)
+
 ## Time
+- Nome do time: ...
 - Igor Peres — ...
 - ...
 

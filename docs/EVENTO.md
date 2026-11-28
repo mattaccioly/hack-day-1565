@@ -1,33 +1,38 @@
-# Regras do 1565 Builders Day (1565 x TAICOR) — 28/11/2026
+# Regras do 1565 Builders Day — resumo do README oficial
+Fonte: https://github.com/mattaccioly/builders-day-rio (README + mobilidade/README.md)
 
-## Entrega
-- **Prazo: 17:30**, no repositório **deles** (o git de entrega), com envio pelo **formulário**.
-- O **README precisa ter um link funcionando (app no ar) e um exemplo de uso**.
-- As apresentações só entram em foco **depois das 17:30**, quando o time já tiver fechado a entrega.
-- Este repositório (`hack-day-1565`) foi criado no dia porque não podia existir antes do evento.
+## Prazos e entrega
+- **17:30**: enviar pelo formulário o link do **repositório PÚBLICO** + o **link do deploy**. Entregas progressivas valem (fica a última antes do prazo).
+- 18:30: os 5 finalistas apresentam (**6 min, cortado no tempo**) + perguntas do júri.
+- **Desclassifica**: commits/código anteriores às 10h de 28/11; deploy só em localhost; **resultado fixo no código apresentado como se fosse ao vivo**; scraping; tentar descobrir as datas reais ou buscar as chegadas na API.
+- Um jurado de fora precisa testar o fluxo principal no próprio computador, **sem ajuda** do time.
 
-## Tema
-- **Trilha principal: mobilidade urbana, proposta pela Prefeitura do Rio.**
-  Pergunta central: como aproveitar o sistema de dados integrados para que os cidadãos saibam os horários de ônibus, trens e metrô.
-- Alternativa: trilha aberta.
+## README obrigatório
+Nome do time · Integrantes · Trilha · Problema (quem tem a dor, como resolve hoje, quanto custa) · Resumo · Arquitetura (como os agentes atuam, onde entra a decisão humana, como a IA foi usada para construir) · **O que veio pronto** · **Deploy: link + exemplo** (o que fazer, qual entrada usar, onde conferir o resultado) · Vídeo de até 60 s (opcional).
 
-## Critério principal
-**Como a solução usa um agente em produção.**
-
-## Como o júri avalia (100 pts)
-| Pts | Critério | Pergunta do júri |
+## Trilha Prefeitura: Monitor Inteligente da Mobilidade (Desafio 10, SMTR)
+"A cidade sabe onde cada ônibus está. O passageiro no ponto não sabe quando o próximo chega."
+| Nível | O que | Meta da Prefeitura |
 |---|---|---|
-| **30** | Impacto real | Quem vive o problema usaria a solução hoje? |
-| **20** | Fluxo agêntico | O agente usa ferramentas e toma decisões? |
-| 15 | Produto | O usuário conclui a tarefa e entende o resultado? |
-| 15 | Engenharia | A solução é confiável e funciona em escala? |
-| 10 | Ideia | A abordagem traz algo novo e resolve o problema? |
-| 10 | Apresentação | O time mostra como o produto resolve o problema? |
+| 1 | Previsão de chegada (veículo × ponto) | erro ≤ 2 min em 90% |
+| 2 | Detector de eventos: atraso, viagem que não saiu, mudança de itinerário, comboio, buraco de intervalo (hora, linha, veículo, evidência) | alerta em ≤ 2 min |
+| 3 | Agente de triagem (**modelo diferente** do detector): confiança, avisar ou não, texto. **Operador humano** aceita/rejeita/ajusta, e a decisão fica registrada | 85% de concordância IA × operador |
+| Bônus | Feed GTFS-realtime | |
 
-**Desempate: maior nota em impacto real.**
+### Arquivos de entrega (no nosso repo)
+- `previsoes-caso-adicional.csv` (226 pedidos, linha 371) — **obrigatório**
+- `previsoes-caso-principal.csv` (42.480 pedidos, 300 linhas) — **obrigatório; pedido em branco = erro**
+- `eventos.csv` (formato modelo-eventos.csv) — pesa
+- `decisoes.csv` (formato modelo-decisoes.csv) — pesa
+- Formato das previsões: `feita_em,id_veiculo,stop_id,chegada_prevista` (UTC; IDs como texto!)
 
-## O que isso implica para nós
-- **Impacto + agente valem 50%**: a solução precisa ser algo que um carioca usaria hoje (ex.: WhatsApp/web no celular), com um agente que **chama ferramentas de verdade** (APIs de GTFS/horários, GPS em tempo real, rotas) e **decide** (qual modal, qual horário, replanejar se atrasou).
-- Mostrar as chamadas de ferramenta na interface (o passo a passo do agente) ajuda a pontuar em "fluxo agêntico" e em "produto".
-- Engenharia: app no ar com deploy público, tratamento de erro quando uma API cair (fallback para cache/mock) e logs.
-- O README é parte da nota: link no ar + exemplo de uso + arquitetura do agente em 1 diagrama.
+### Referências de nota no caso principal
+- Linha de base (script deles): 41,4% · regra de bolso de 1,3 min/ponto: 46,0%. **Abaixo de 46% = "ainda não está usando os dados".**
+- Histórico: 3 sábados (3,6 M de registros, 222 mil chegadas) para treinar o tempo típico por trecho. Aprender por **linha × trecho × horário**, não por veículo.
+- Regra de disponibilidade: um registro de GPS só pode ser usado se `datetime` < `feita_em` E `minuto_utc` < `feita_em`.
+
+## Júri (cada critério de 1 a 5 × peso)
+Impacto real ×6 (30) · Fluxo agêntico ×4 (20) · Produto ×3 (15) · Engenharia ×3 (15) · Ideia ×2 (10) · Apresentação ×2 (10). Desempate: impacto.
+- Fluxo agêntico nota 5: o agente faz de ponta a ponta, cada decisão é rastreável e ele sabe quando chamar o humano.
+- **Não conta**: chat em cima de um prompt, sequência fixa de prompts, IA que só gera o texto da tela.
+- Na trilha Prefeitura, o usuário é **o cidadão e o servidor que opera o serviço**.
