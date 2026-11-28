@@ -113,6 +113,11 @@
         <p class="sub" style="margin:6px 0 4px">Assistido: você aprova tudo. Supervisionado: publica e você revisa depois.</p>
         <div id="l-modos"></div>
       </div>
+      <div class="secao">
+        <h2>Registro das decisões</h2>
+        <p class="sub" style="margin:6px 0 10px">Cada decisão fica gravada com o seu nome, a hora e o texto final, no formato pedido pela Prefeitura.</p>
+        <a class="btn contorno" id="link-decisoes" href="/decisoes.csv" download="decisoes.csv" style="min-height:40px;padding:0 16px;font-size:14px">Baixar decisoes.csv</a>
+      </div>
       <div class="piloto">
         <h3>Pronto para piloto</h3>
         <p>Dados da frota, previsão própria e alertas revisados por pessoas. Contratação possível via CPSI, pelo Marco Legal das Startups.</p>
@@ -166,6 +171,7 @@ function solucaoHTML(c){
 
 $("#op").value = guardado("jachego.operador") || "";
 $("#op").onchange = () => guardar("jachego.operador", $("#op").value.trim());
+$("#link-decisoes").href = API + "/decisoes.csv";
 
 function destinoDoTexto(t){ const m = /\(([^)]{3,30})\)/.exec(t || ""); return m ? m[1] : ""; }
 

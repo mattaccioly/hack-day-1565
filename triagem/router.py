@@ -6,12 +6,14 @@ Incluir no app principal com:
 """
 from __future__ import annotations
 
+import csv
+import io
 from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 from pydantic import BaseModel
 
-from . import ciclo, criticos, db, indicadores
+from . import ciclo, criticos, db, exportar, indicadores
 
 router = APIRouter(tags=["Triagem"])
 
@@ -105,3 +107,17 @@ def post_feedback(body: FeedbackIn) -> dict[str, bool]:
     """Sem identificação: não guarda IP, cabeçalho nem identificador do aparelho."""
     db.registrar_feedback(body.model_dump())
     return {"ok": True}
+
+
+@router.get("/decisoes.csv")
+def get_decisoes_csv() -> Response:
+    """As decisões do operador registradas neste servidor, no formato de modelo-decisoes.csv
+    (as mesmas linhas de `python3 -m triagem.exportar`). Serve para conferir e baixar pelo link público."""
+    saida = io.StringIO()
+    w = csv.DictWriter(saida, fieldnames=exportar.CABECALHO, lineterminator="\n")
+    w.writeheader()
+    w.writerows(exportar.linhas())
+    return Response(
+        content=saida.getvalue(), media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="decisoes.csv"'},
+    )

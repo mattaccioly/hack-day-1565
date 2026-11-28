@@ -187,6 +187,10 @@ def run() -> None:
         assert {l["decisao_humana"] for l in linhas} == {"aceitou", "rejeitou"}
         assert all(l["operador"] == "Teste" and l["modelo_triagem"] == "regra-de-teste" for l in linhas)
         assert critico["id_evento"] not in {l["id_evento"] for l in linhas}
+        r = c.get("/decisoes.csv")  # o mesmo conteúdo, baixável pelo link público
+        assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+        corpo = r.text.splitlines()
+        assert corpo[0] == ",".join(exportar.CABECALHO) and len(corpo) == 1 + len(linhas)
 
         # 12. Bônus: feed GTFS-realtime no instante do relógio
         feed = c.get("/gtfs-rt/vehicle-positions.json").json()
