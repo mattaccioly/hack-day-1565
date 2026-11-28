@@ -245,6 +245,30 @@ def get_evento(id_evento: str) -> Optional[dict]:
     return _one("SELECT * FROM eventos WHERE id_evento = ?", (str(id_evento),))
 
 
+def ultimo_recebido() -> Optional[str]:
+    """Instante (do relógio) do último evento gravado. Serve para notar que o relógio voltou."""
+    r = _one("SELECT MAX(recebido_em) AS m FROM eventos")
+    return r["m"] if r else None
+
+
+def nova_rodada(agora: str, desde: str) -> dict[str, int]:
+    """O relógio voltou para ``agora``: fecha o que ficou aberto da rodada anterior e libera os
+    eventos de ``desde`` em diante para serem triados de novo quando o replay passar por eles.
+    Decisões, ações e o histórico de modos ficam como estão."""
+    with _lock:
+        c = _con()
+        alertas = c.execute(
+            "UPDATE alertas SET status = 'encerrado', atualizado_em = ? WHERE status = 'ativo'", (agora,)
+        ).rowcount
+        cartoes = c.execute(
+            "UPDATE cartoes SET acao = 'expirado', decidido_em = ? WHERE acao IS NULL", (agora,)
+        ).rowcount
+        c.execute("DELETE FROM situacoes")
+        eventos = c.execute("DELETE FROM eventos WHERE detectado_em >= ?", (desde,)).rowcount
+        c.commit()
+    return {"alertas_encerrados": alertas, "cartoes_expirados": cartoes, "eventos_liberados": eventos}
+
+
 def salvar_triagem(triagem: dict) -> None:
     _exec(
         "INSERT INTO triagens (id_evento, avaliado_em, json) VALUES (?, ?, ?)",

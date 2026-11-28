@@ -55,8 +55,20 @@ def _triar_seguro(evento: dict, agora_utc: str, lote: list[dict] | None = None):
     return evento, tri
 
 
+_ultimo_agora: str | None = None  # último minuto do relógio que passou por processar()
+
+
 def processar(eventos: list[dict], agora_utc: str) -> None:
+    global _ultimo_agora
     t0 = time.perf_counter()
+    # 0. o relógio voltou (replay recomeçado ou troca para uma fonte mais antiga): nova rodada
+    try:
+        anterior = _ultimo_agora or db.ultimo_recebido()
+        if anterior and agora_utc < anterior:
+            ciclo.nova_rodada(agora_utc)
+    except Exception:
+        log.exception("falha ao abrir nova rodada em %s", agora_utc)
+    _ultimo_agora = agora_utc
     db.definir_agora(agora_utc)
 
     # 1. separa situações novas das que já estão acontecendo

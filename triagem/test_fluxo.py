@@ -192,6 +192,21 @@ def run() -> None:
         feed = c.get("/gtfs-rt/vehicle-positions.json").json()
         assert feed["header"]["gtfs_realtime_version"] == "2.0" and feed["entity"]
 
+        # 13. O replay recomeça (o relógio volta): nova rodada, a fila enche de novo
+        fila_antes = {x["id"] for lista in c.get("/fila").json().values() for x in lista}
+        avisos_antes = {a["id"] for a in c.get("/avisos").json()}
+        assert fila_antes and avisos_antes
+        r = c.post("/relogio", json={"acao": "resetar", "fonte": "caso-adicional", "hora_utc": INICIO})
+        assert r.status_code == 200, r.text
+        avancar()
+        fila_nova = c.get("/fila").json()
+        ids_novos = {x["id"] for lista in fila_nova.values() for x in lista}
+        assert [x for x in fila_nova["subiram"] if x["tipo"] == "buraco"], "na nova rodada o buraco volta a subir"
+        assert not fila_antes & ids_novos, "os cartões sem decisão da rodada anterior saem da fila"
+        assert not avisos_antes & {a["id"] for a in c.get("/avisos").json()}, "os alertas da rodada anterior encerram"
+        assert len(exportar.linhas()) == 4, "as decisões já registradas ficam"
+        decidir(sorted(fila_antes)[0], "aceitar", espera=409)
+
     print("triagem: teste do fluxo único OK!")
 
 

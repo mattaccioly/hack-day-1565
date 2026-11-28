@@ -239,6 +239,20 @@ def encerrar(agora_utc: str) -> list[str]:
     return fechados
 
 
+# ---------------------------------------------------------------- nova rodada do replay
+
+def nova_rodada(agora_utc: str) -> dict:
+    """O relógio voltou no tempo: o replay recomeçou (ele dura cerca de 1 h) ou trocou para uma
+    fonte de data anterior. Sem isto, os eventos já vistos não viravam cartão de novo e a fila
+    ficava parada. Encerra os alertas e tira da fila os cartões sem decisão da rodada anterior;
+    as decisões já tomadas ficam registradas (decisoes.csv usa a última de cada id_evento)."""
+    feito = db.nova_rodada(agora_utc, menos(agora_utc, 60))
+    with _lock_auditoria:
+        _contador_auditoria.clear()
+    log.warning("relógio voltou para %s: nova rodada (%s)", agora_utc, feito)
+    return feito
+
+
 # ---------------------------------------------------------------- decisões do operador
 
 def aplicar_decisao(cartao: dict, acao: str, texto_final: Optional[str], operador: str) -> Optional[dict]:
