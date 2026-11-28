@@ -1,5 +1,17 @@
 // Já Chego — funções comuns às duas telas. Tudo vem das APIs reais do time (mesmo endereço).
-const API = new URLSearchParams(location.search).get("api") || "";
+// Pelo servidor (Railway) as APIs estão no mesmo endereço. Aberto direto do computador (file://),
+// use ?api=https://SEU-LINK.up.railway.app uma vez: o endereço fica guardado neste navegador.
+const _apiParam = new URLSearchParams(location.search).get("api");
+if (_apiParam) { try { localStorage.setItem("jachego.api", _apiParam.replace(/\/$/, "")); } catch (_) {} }
+const API = (_apiParam || (location.protocol === "file:" ? (localStorage.getItem("jachego.api") || "") : "")).replace(/\/$/, "");
+if (location.protocol === "file:" && !API) {
+  document.addEventListener("DOMContentLoaded", () => {
+    const f = document.createElement("div");
+    f.className = "faixa";
+    f.innerHTML = '<span class="bol" style="background:var(--ciano)"></span><p>Prévia local do design. Os dados reais aparecem quando a tela é aberta pelo link do servidor, ou acrescentando <b>?api=</b> com o link do Railway no fim do endereço.</p>';
+    document.body.prepend(f);
+  });
+}
 const $ = s => document.querySelector(s);
 
 async function api(caminho, opt = {}) {
