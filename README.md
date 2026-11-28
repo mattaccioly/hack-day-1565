@@ -41,6 +41,8 @@ Meta da Prefeitura: 90% das previsões com erro de até 2 minutos.
 ² Não recalculado com a versão nova: os 5 exemplos são de 21/11, que agora entra no modelo final.
 Modelos treinados com 31/10, 07 e 14/11; 21/11 só usado no teste final (cego). O modelo publicado é retreinado com os 4 sábados. Até 5 min o modelo já supera a meta de 90%; a linha 867 chega a 92,8%. O que falta para a meta está no horizonte de 10 a 20 min, onde mais histórico de sábados deve ajudar.
 
+**Faixa de incerteza:** intervalo de predição conformal de 80%, medido em sábados que o modelo não viu: cobre **79,4%** das chegadas reais, com largura média de 3,9 min (a de 95% cobre 94,9%, com 7,4 min).
+
 Detalhes, protocolo de validação e comparação de 10 modelos: [modelagem/README.md](modelagem/README.md).
 
 No app ao vivo, cada previsão diz de onde veio no campo `fonte_previsao` de `/previsoes`: o HistGB, com faixa P10 a P90, quando o GPS do veículo traz um traçado que existe no GTFS; o tempo típico por trecho (v1), com o traçado inferido, quando não traz. É o caso do sentido Praça Seca da linha 371, usado na rotina de exemplo.

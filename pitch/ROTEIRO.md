@@ -24,3 +24,6 @@ Pode servir como o vídeo de até 60 s do README (versão curta) e como abertura
   - para **treinar o modelo**: histórico de sábados da API da SMTR (`modelagem/coleta/`), GTFS (intervalos programados), chegadas calculadas com o script oficial;
   - para os **alertas**: contexto externo (Alerta Rio/chuva, COR, dados.rio, Open-Meteo, Fogo Cruzado) e as decisões anteriores do operador.
 - Usar no README (seção Arquitetura) e no vídeo-resumo (bloco "Metodologia").
+
+
+**Faixa (15h20):** "8 em cada 10 vezes, o ônibus chega dentro da faixa que mostramos — medido em sábados que o modelo nunca viu" (conformal de 80%: cobertura real 79,4%, faixa média de 3,9 min).

@@ -65,4 +65,21 @@ O HistGB está praticamente calibrado; o v1 subestimava o tempo de viagem, mais 
 | Linhas que atingem a meta de 90% | **16** | 10 |
 | Script oficial dos organizadores nos 5 exemplos | **81,3** | 77,1 |
 
+## Tabela 5 — Intervalo de predição por chegada (faixa conformal)
+
+Dois intervalos com papéis diferentes: o **intervalo de confiança** (bootstrap, Tabelas 1 e 4) mede a incerteza das *métricas*; o **intervalo de predição** abaixo diz onde *cada chegada* deve cair. Método: **predição conformal por horizonte** (Vovk; Angelopoulos & Bates, 2021), sem suposição de distribuição. Cada sábado é previsto por um HistGB que não o viu; em rodízio, os percentis do erro são calibrados em 3 sábados e a faixa é avaliada no 4º (31/10, 07, 14 e 21/11). Métricas: cobertura real (PICP), largura média (MPIW) e interval score (Gneiting & Raftery, 2007; quanto menor, melhor, só comparável dentro do mesmo nível).
+
+| Métrica (média do rodízio) | **80% — app** | 95% — referência |
+|---|---|---|
+| **Cobertura real** (meta = nível) | **79,4%** | 94,9% |
+| Largura média (min) | **3,9** | 7,4 |
+| Largura: 0–2 / 2–5 / 5–10 / 10–20 min | 1,3 / 2,6 / 4,3 / 5,8 | 2,7 / 5,6 / 8,8 / 9,6 |
+| Cobertura: 0–2 / 2–5 / 5–10 / 10–20 min | 80,0 / 80,0 / 79,4 / 78,8 | 95,1 / 95,0 / 94,9 / 94,6 |
+| Cobertura sem ritmo ao vivo | 74,6% | 92,7% |
+| Cobertura com ônibus parado > 60 s | 60,5% | 82,6% |
+| Interval score (min) | 6,59 | 10,68 |
+| Cobertura por sábado avaliado (31/10, 07, 14, 21/11) | 80,6 / 76,2 / 78,7 / 82,2 | 95,5 / 93,9 / 94,7 / 95,4 |
+
+A faixa anterior (P10/P90 do erro no treino) prometia 80% e cobria 71,9% fora da amostra; a conformal cumpre o nível prometido. **Em produção:** `p10`/`p90` da `/previsoes` = faixa de 80% calibrada nos 4 sábados (`artefatos/atual/faixas.json`, que também guarda os percentis de 95%). **Limitação:** com o ônibus parado há mais de 60 s a cobertura cai (60,5% a 80%); próximo passo é a faixa condicional por quantil + conformal. Script: `faixa_conformal.py` → `resultados/faixa_conformal.csv`.
+
 Arquivos: `resultados/validacao.csv`, `teste.csv`, `validacao_ic.csv`, `comparacao_pareada.csv`, `importancia.csv`, `indicadores_melhor_modelo.csv`, `stacking.csv`.

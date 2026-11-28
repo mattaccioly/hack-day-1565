@@ -26,7 +26,7 @@ Detalhe dos 10 modelos e testes estatísticos mais abaixo. Relatório completo (
    - (b) o próprio ônibus hoje: ritmo (observado ÷ típico) nos últimos trechos;
    - (c) a rede agora: ritmo dos outros ônibus nos trechos à frente em 30 e 15 min, tendência e os 3 trechos seguintes (vizinhança espaço-temporal, como o STA da GM, ITSC 2024);
    - (d) regime de terminal: começo do traçado + parado.
-3. **Faixa de incerteza:** P10/P90 do erro por horizonte, medidos no teste cego (`artefatos/atual/faixas.json`).
+3. **Faixa de incerteza (intervalo de predição conformal de 80%):** percentis do erro por horizonte, medidos fora da amostra nos 4 sábados; cobre 79,4% das chegadas reais (95%: 94,9%). Detalhes na Tabela 5 do [relatório](RELATORIO_VALIDACAO.md) (`artefatos/atual/faixas.json`).
 
 ## Resultados (dentro de 2 min)
 Protocolo: escolha por validação cruzada deixando um sábado de fora (31/10, 07 e 14/11); **teste cego em 21/11, rodado uma vez**; validação externa = casos de entrega (jurados).
