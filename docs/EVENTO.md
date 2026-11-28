@@ -36,3 +36,9 @@ Impacto real ×6 (30) · Fluxo agêntico ×4 (20) · Produto ×3 (15) · Engenha
 - Fluxo agêntico nota 5: o agente faz de ponta a ponta, cada decisão é rastreável e ele sabe quando chamar o humano.
 - **Não conta**: chat em cima de um prompt, sequência fixa de prompts, IA que só gera o texto da tela.
 - Na trilha Prefeitura, o usuário é **o cidadão e o servidor que opera o serviço**.
+
+## Lembrete dos organizadores (15h34)
+- Mobilidade e trilha Aberta concorrem aos **mesmos prêmios**, com os **mesmos seis critérios**. O exemplo de mobilidade no GitHub é só ponto de partida.
+- **Impacto real (30) + fluxo agêntico (20) = metade da nota.** Na demo, mostrar: quem tem o problema, que tarefa o agente assume, quais ferramentas usa e o que decide pelo caminho.
+- O júri precisa conseguir **abrir o produto, testar o fluxo de ponta a ponta** e entender como o resultado ajuda o usuário.
+- Os outros 50: produto (15), engenharia (15), ideia (10), apresentação (10).

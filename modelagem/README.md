@@ -5,7 +5,7 @@
 ## Resumo: indicadores do case (Nível 1 — meta da Prefeitura: 90% com erro ≤ 2 min)
 | Indicador | Linha de base dos organizadores | v1: tempo típico por trecho | **HistGB: v1 + correção ao vivo** |
 |---|---|---|---|
-| **Nota do script oficial nos 5 exemplos** (4.193 pedidos; versão anterior, treino 07+14)² | 40,3% | 77,1% | **81,3%** |
+| **Nota do script oficial nos 5 exemplos** (4.193 pedidos) | 40,3% | 77,4% | **81,0%** |
 | **Teste cego na rede inteira, 21/11** (117.910 pedidos) | 47,0%¹ | 78,0% | **80,6%** |
 | ↳ chegada em até 5 min | 67,9%¹ | 96,6% | **95,9%** |
 | ↳ chegada de 5 a 10 min | 37,1%¹ | 81,3% | **81,9%** |
@@ -14,8 +14,7 @@
 | Distância até a meta de 90% | −43 p.p. | −12 p.p. | **−9 p.p.** |
 
 ¹ Na rede inteira, a linha de base é a regra de bolso de 1,3 min por ponto que os organizadores dão como referência (46% no caso principal); o script oficial deles só tem resultado publicado para os 5 exemplos.
-² Não recalculado com a versão nova: os 5 exemplos são de 21/11, que agora entra no modelo final.
-Modelos treinados com 31/10, 07 e 14/11; 21/11 só usado no teste final (cego). O modelo publicado é retreinado com os 4 sábados. Até 5 min o modelo já supera a meta de 90%; a linha 867 chega a 92,8%. O que falta para a meta está no horizonte de 10 a 20 min, onde mais histórico de sábados deve ajudar.
+Modelos treinados com 31/10, 07 e 14/11; 21/11 só usado no teste final (cego). O modelo publicado é retreinado com os 4 sábados. Até 5 min o modelo já supera a meta de 90%; a linha 867 chega a 93,3%. O que falta para a meta está no horizonte de 10 a 20 min, onde mais histórico de sábados deve ajudar.
 
 Detalhe dos 10 modelos e testes estatísticos mais abaixo. Relatório completo (discriminação, importância, calibração, indicadores e stacking): [RELATORIO_VALIDACAO.md](RELATORIO_VALIDACAO.md).
 
@@ -44,7 +43,7 @@ Protocolo: escolha por validação cruzada deixando um sábado de fora (31/10, 0
 | LightGBM | 79,9% | 80,5% | 79,2% | 95,8% | 81,7% | 64,0% |
 | XGBoost | 80,1% | 80,5% | 79,4% | 95,7% | 81,7% | 64,2% |
 
-Script oficial dos organizadores nos 5 exemplos de 21/11 (modelo treinado só com 07 e 14/11): **81,3%** (v1: 77,1%; linha de base deles: ~40%). Linha 867: 92,8%, acima da meta de 90%.
+Script oficial dos organizadores nos 5 exemplos de 21/11 (modelo treinado só com 31/10, 07 e 14/11; `avalia_exemplos.py`): **81,0%** (v1: 77,4%; linha de base deles: ~40%). Linha 867: 93,3%, acima da meta de 90%.
 
 ### Validação estatística (teste cego 21/11, 117.910 pedidos; `valida.py`)
 IC 95% por bootstrap (1.000 reamostragens) e comparação pareada nos mesmos pedidos (bootstrap da diferença + McNemar):

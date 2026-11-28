@@ -5,9 +5,9 @@ v1 perfil e Kalman (melhores até 5 min).
 Meta learners testados: regressão linear, regressão linear por faixa de horizonte e HistGB raso.
 
 Sem vazamento:
-- previsões fora da amostra (OOF) dos base learners: treina em 07 -> prevê 14 e vice-versa;
+- previsões fora da amostra (OOF): cada sábado de treino previsto por bases treinadas nos outros;
 - o meta learner é escolhido por validação cruzada nessas OOF (ajusta em um dia, mede no outro);
-- teste cego 21/11: base learners treinados em 07+14, meta treinado em todas as OOF, medido uma vez.
+- teste cego 21/11: base learners treinados nos sábados de treino, meta em todas as OOF, medido uma vez.
 Uso: python3 stacking.py   -> resultados/stacking.csv
 """
 import os
@@ -72,25 +72,27 @@ def acerto(prev_viagem, f):
 
 
 if __name__ == "__main__":
-    ds = {d: rotulados(v).reset_index(drop=True) for d, v in carrega(["2026-11-07", "2026-11-14", "2026-11-21"]).items()}
-    a, b, te = ds["2026-11-07"], ds["2026-11-14"], ds["2026-11-21"]
-    # OOF
-    Xa = matriz(viagens(b, a), a); ya = (a["y"] - a["t0"]).to_numpy()
-    Xb = matriz(viagens(a, b), b); yb = (b["y"] - b["t0"]).to_numpy()
+    from prepara import dias
+    treino = [d for d, p in dias() if p == "treino"]; teste = [d for d, p in dias() if p == "teste_cego"][0]
+    ds = {d: rotulados(v).reset_index(drop=True) for d, v in carrega(treino + [teste]).items()}
+    te = ds[teste]
+    # OOF: cada sábado de treino previsto por bases treinadas nos outros sábados de treino
+    X, Y = {}, {}
+    for d in treino:
+        X[d] = matriz(viagens(pd.concat([ds[x] for x in treino if x != d]), ds[d]), ds[d]); Y[d] = (ds[d]["y"] - ds[d]["t0"]).to_numpy()
+        print(d, "OOF pronto", flush=True)
     linhas = []
     for Meta in (MetaLinear, MetaLinearFaixa, MetaHGB):
-        r = []
-        for (Xf, yf), (Xv, fv) in [((Xa, ya), (Xb, b)), ((Xb, yb), (Xa, a))]:
-            r.append(acerto(Meta().fit(Xf, yf).predict(Xv), fv)["pct_2min"])
+        r = [acerto(Meta().fit(pd.concat([X[x] for x in treino if x != d]), np.concatenate([Y[x] for x in treino if x != d])).predict(X[d]), ds[d])["pct_2min"] for d in treino]
         linhas.append({"meta": Meta.nome, "validacao_cruzada_pct_2min": np.mean(r)})
         print(f"meta {Meta.nome:22s} | validação cruzada nas OOF: {np.mean(r):.1%}")
-    hgb_cv = np.mean([acerto(Xb["HistGB"].to_numpy(), b)["pct_2min"], acerto(Xa["HistGB"].to_numpy(), a)["pct_2min"]])
+    hgb_cv = np.mean([acerto(X[d]["HistGB"].to_numpy(), ds[d])["pct_2min"] for d in treino])
     print(f"referência: HistGB sozinho nas mesmas OOF: {hgb_cv:.1%}")
     melhor = max(linhas, key=lambda x: x["validacao_cruzada_pct_2min"])["meta"]
     # teste cego (uma vez): bases em 07+14, meta em todas as OOF
-    tr = pd.concat([a, b]); Xt = matriz(viagens(tr, te), te)
+    tr = pd.concat([ds[x] for x in treino]); Xt = matriz(viagens(tr, te), te)
     Meta = {c.nome: c for c in (MetaLinear, MetaLinearFaixa, MetaHGB)}[melhor]
-    meta = Meta().fit(pd.concat([Xa, Xb]), np.concatenate([ya, yb]))
+    meta = Meta().fit(pd.concat([X[x] for x in treino]), np.concatenate([Y[x] for x in treino]))
     rs = acerto(meta.predict(Xt), te); rh = acerto(Xt["HistGB"].to_numpy(), te)
     print(f"\nescolhido na validação: meta {melhor}")
     for nome, r in [("Stacking", rs), ("HistGB sozinho", rh)]:
