@@ -644,12 +644,13 @@ class IndiceRedeRT:
             melhor: dict[str, Any] | None = None
             for shp in self.shapes_por_servico.get(svc, []):
                 pts = self.pts_por_shape.get(shp, [])
-                emb: tuple[int, int, str, str] | None = None  # (caminhada, índice, stop_id, nome)
-                for i, (_, st_id, nome_pt, _, _) in enumerate(pts):
+                emb: tuple[int, int, str, str, float] | None = None  # (caminhada, índice, stop_id, nome, dist_m)
+                for i, (_, st_id, nome_pt, d_pt, _) in enumerate(pts):
                     if st_id in dist_destino and emb is not None and i > emb[1]:
                         total = emb[0] + dist_destino[st_id]
                         if melhor is None or total < melhor["_total"]:
                             info_shp = self.info_shape.get(shp, {})
+                            t_viag_s, _ = self.tempo_tipico(shp, svc, emb[4], float(d_pt))
                             melhor = {
                                 "_total": total,
                                 "shape_id": shp,
@@ -661,9 +662,10 @@ class IndiceRedeRT:
                                 "stop_name_desembarque": nome_pt,
                                 "caminhada_destino_m": dist_destino[st_id],
                                 "paradas_no_trecho": i - emb[1],
+                                "viagem_min": round(max(1.0, t_viag_s / 60.0), 1),
                             }
                     if st_id in dist_origem and (emb is None or dist_origem[st_id] <= emb[0]):
-                        emb = (dist_origem[st_id], i, st_id, nome_pt)
+                        emb = (dist_origem[st_id], i, st_id, nome_pt, float(d_pt))
             return melhor
 
         linha_base_atende_destino = bool(destino) and melhor_viagem(servico) is not None

@@ -37,8 +37,56 @@ function nomeMock(texto) {
   return null;
 }
 
+function expandirLogradouro(s) {
+  return String(s || '')
+    .trim()
+    .replace(/^av\.?\s+/i, 'Avenida ')
+    .replace(/^r\.?\s+/i, 'Rua ')
+    .replace(/^est\.?\s+/i, 'Estrada ')
+    .replace(/^trav\.?\s+/i, 'Travessa ')
+    .replace(/^p[cç]a?\.?\s+/i, 'Praça ');
+}
+
+function extrairRuaENumero(texto) {
+  const limpo = String(texto || '').trim();
+  const m = limpo.match(/^(.+?)[,\s]+(?:n[º°.]?\s*)?(\d{1,5}[a-z]?)(?:\s*[-,].*)?$/i);
+  if (!m) return null;
+  const rua = expandirLogradouro(m[1].replace(/[,\s]+$/, ''));
+  if (rua.length < 3 || /^\d+$/.test(rua)) return null;
+  return { rua, numero: m[2] };
+}
+
+function formatarItem(r) {
+  const addr = r.address || {};
+  const bairro = addr.suburb || addr.neighbourhood || addr.quarter || addr.city_district || '';
+  const via = addr.road || addr.pedestrian || addr.square || '';
+  const titulo = via
+    ? (addr.house_number ? `${via}, ${addr.house_number}` : via)
+    : String(r.display_name || '').split(',')[0].trim();
+  return {
+    nome: r.display_name,
+    titulo,
+    bairro,
+    lat: Number(r.lat),
+    lon: Number(r.lon),
+  };
+}
+
+async function consultarNominatim(paramsObj) {
+  return naFila(async () => {
+    const p = new URLSearchParams({
+      format: 'jsonv2', limit: '5', countrycodes: 'br',
+      viewbox: VIEWBOX, bounded: '1', addressdetails: '1', 'accept-language': 'pt-BR',
+      ...paramsObj,
+    });
+    if (EMAIL_CONTATO) p.set('email', EMAIL_CONTATO);
+    const bruto = await buscarComTimeout(NOMINATIM_URL + '/search?' + p);
+    return (bruto || []).slice(0, 5).map(formatarItem);
+  });
+}
+
 /**
- * buscarEndereco(texto, opcao) -> [{nome, lat, lon}] (ate 5, so no Rio)
+ * buscarEndereco(texto, opcao) -> [{nome, titulo, bairro, lat, lon}] (ate 5, so no Rio)
  * opcao = { modo: 'real' | 'mock' }
  */
 export async function buscarEndereco(texto, opcao = {}) {
@@ -51,17 +99,18 @@ export async function buscarEndereco(texto, opcao = {}) {
 
   if (modo === 'real') {
     try {
-      resultado = await naFila(async () => {
-        const p = new URLSearchParams({
-          q: texto, format: 'jsonv2', limit: '5', countrycodes: 'br',
-          viewbox: VIEWBOX, bounded: '1', 'accept-language': 'pt-BR',
+      const parsed = extrairRuaENumero(texto);
+      if (parsed) {
+        // Busca estruturada preserva o numero da porta ("Av Ayrton Senna, 2500").
+        resultado = await consultarNominatim({
+          street: `${parsed.numero} ${parsed.rua}`,
+          city: 'Rio de Janeiro',
+          state: 'Rio de Janeiro',
         });
-        if (EMAIL_CONTATO) p.set('email', EMAIL_CONTATO);
-        const bruto = await buscarComTimeout(NOMINATIM_URL + '/search?' + p);
-        return (bruto || []).slice(0, 5).map((r) => ({
-          nome: r.display_name, lat: Number(r.lat), lon: Number(r.lon),
-        }));
-      });
+      }
+      if (!resultado || !resultado.length) {
+        resultado = await consultarNominatim({ q: texto });
+      }
     } catch (_) { resultado = null; }
   }
 

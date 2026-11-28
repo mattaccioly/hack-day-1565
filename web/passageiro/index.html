@@ -318,13 +318,18 @@ async function carregarPonto(){
     if (r.stop_id === rotina?.stop_embarque) embarqueInfo = pontoFocoInfo;
     $("#ponto-nome").textContent = r.stop_name || pontoFoco;
     $("#ponto-sub").innerHTML = `${r.stop_id === rotina?.stop_embarque ? (rotina.auto ? "Ponto mais perto de você · " : "Seu ponto de embarque · ") : ""}atualizado ${hhmm(r.referencia_utc)} · linhas ${esc((r.linhas_no_ponto || []).slice(0, 6).join(", "))}`;
-    const ch = (r.proximas_chegadas || []).slice(0, 8);
+    const todas = r.proximas_chegadas || [];
+    const ch = todas.filter(c => (c.eta_min ?? 999) <= 30).slice(0, 8);
+    const seguinte = todas.find(c => (c.eta_min ?? 0) > 30);
+    const notaSeguinte = seguinte
+      ? `<p class="sub" style="margin-top:8px">O seguinte: linha <b>${esc(seguinte.servico)}</b> em ~${Math.round(seguinte.eta_min)} min${seguinte.chegada_prevista_utc ? ` (${hhmm(seguinte.chegada_prevista_utc)})` : ""}.</p>`
+      : "";
     $("#chegadas").innerHTML = ch.length ? ch.map(c => `
       <div class="chegada" data-veiculo="${esc(c.id_veiculo)}" data-servico="${esc(c.servico)}" title="Ver este ônibus no mapa e acompanhar esta linha">
         ${letreiro(c.servico, c.destino)}
         <div class="min">${Math.max(0, Math.round(c.eta_min))}<small>MIN</small></div>
         <div>${statusTransito(c.status_transito)} <span class="faixa-min">· ${esc(horaChegada(c))}</span></div>
-      </div>`).join("") : `<p class="vazio">Nenhum veículo previsto neste ponto nos próximos minutos.</p>`;
+      </div>`).join("") + notaSeguinte : (seguinte ? `<p class="vazio">Nenhum ônibus nos próximos 30 min.</p>${notaSeguinte}` : `<p class="vazio">Nenhum veículo previsto neste ponto nos próximos minutos.</p>`);
     desenharMarcos();
   }catch(e){ $("#chegadas").innerHTML = `<p class="vazio erro">Não foi possível consultar o ponto agora (${esc(e.message)}).</p>`; }
 }
@@ -435,7 +440,9 @@ $("#busca").addEventListener("input", () => {
     if ($("#busca").value.trim() !== t) return;
     $("#sugestoes").innerHTML = lista.length ? lista.map((x, i) => {
       const [a, ...resto] = String(x.nome).split(",");
-      return `<button type="button" data-i="${i}"><b>${esc(a)}</b><span class="sub">${esc(resto.slice(0, 3).join(",").trim())}</span></button>`;
+      const tit = x.titulo || a;
+      const bairroTag = x.bairro ? ` <span class="badge">${esc(x.bairro)}</span>` : "";
+      return `<button type="button" data-i="${i}"><b>${esc(tit)}</b>${bairroTag}<span class="sub">${esc(resto.slice(0, 3).join(",").trim())}</span></button>`;
     }).join("") : `<button type="button" disabled>Nenhum endereço encontrado no Rio</button>`;
     $("#sugestoes").classList.remove("oculto");
     $("#sugestoes").querySelectorAll("button[data-i]").forEach(b => b.onclick = () => escolherDestino(lista[+b.dataset.i]));
@@ -466,12 +473,17 @@ async function escolherDestino(x){
 }
 
 // junta a espera prevista no ponto de embarque (primeiro ônibus que dá tempo de alcançar a pé)
+// + tempo típico de viagem entre embarque e desembarque + caminhada final (como Moovit/Maps)
 async function comEspera(alts, comCaminhada){
   const etas = await Promise.all(alts.map(a => api(`/rt/ponto/${encodeURIComponent(a.stop_id_embarque)}?servico=${encodeURIComponent(a.servico)}`).catch(() => null)));
   return alts.map((a, i) => {
     const cam = comCaminhada ? (a.caminhada_min || 0) : 0;
     const prox = (etas[i]?.proximas_chegadas || []).find(c => c.eta_min >= cam) || null;
-    return {...a, prox, emb: etas[i] ? {lat: etas[i].lat, lon: etas[i].lon} : null, total: prox ? Math.max(prox.eta_min, cam) + (a.caminhada_destino_min || 0) : null};
+    const viag = a.viagem_min != null ? a.viagem_min : (a.paradas_no_trecho ? a.paradas_no_trecho * 1.4 : 0);
+    const camDest = a.caminhada_destino_min || 0;
+    const total = prox ? Math.max(prox.eta_min, cam) + viag + camDest : null;
+    const chegadaDestUtc = (prox && prox.chegada_prevista_utc) ? somaMin(prox.chegada_prevista_utc, viag + camDest) : null;
+    return {...a, prox, viag, chegadaDestUtc, emb: etas[i] ? {lat: etas[i].lat, lon: etas[i].lon} : null, total};
   }).sort((a, b) => (a.total ?? 999) - (b.total ?? 999));
 }
 function opcaoHTML(o, i, ativa){
@@ -483,10 +495,13 @@ function opcaoHTML(o, i, ativa){
   const al = avisosPorLinha[o.servico];
   badges.push(al ? `<span class="badge alerta">Alerta: ${esc(rotuloTipo(al[0].tipo))}</span>` : `<span class="badge">Sem alerta</span>`);
   const faixa = o.prox ? horaChegada(o.prox).replace(/^chega /, "às ") : "";
+  const cam1 = Math.round(o.caminhada_min || 0);
+  const cam2 = Math.round(o.caminhada_destino_min || 0);
+  const seq = `${cam1 ? `🚶 ${cam1} › ` : ""}🚌 ${esc(o.servico)}${o.viag ? ` (${Math.round(o.viag)} min)` : ""}${cam2 ? ` › 🚶 ${cam2}` : ""}`;
   return `<div class="opcao ${ativa === i ? "ativa" : ""}" data-op="${i}">
-    <div>${letreiro(o.servico, o.sentido_destino || o.nome_linha)}<div class="badges" style="margin-top:6px">${badges.join("")}</div></div>
-    <div class="min">${o.prox ? Math.round(o.prox.eta_min) + " MIN" : "—"}<small>${o.prox ? `ônibus chega ${faixa}` : "sem GPS agora"}</small></div>
-    <div class="sub">${o.caminhada_min ? `${Math.round(o.caminhada_min)} min a pé até ` : "Embarque em "}${esc(o.stop_name_embarque)} · ${o.paradas_no_trecho ?? "?"} paradas · desce em ${esc(o.stop_name_desembarque || "")}${Math.round(o.caminhada_destino_min || 0) ? ` e anda ${Math.round(o.caminhada_destino_min)} min` : ""}</div>
+    <div>${letreiro(o.servico, o.sentido_destino || o.nome_linha)}<div class="sub" style="margin-top:6px;font-weight:600;color:var(--azul)">${seq}</div><div class="badges" style="margin-top:6px">${badges.join("")}</div></div>
+    <div class="min">${o.total != null ? Math.round(o.total) + " MIN" : (o.prox ? Math.round(o.prox.eta_min) + " MIN" : "—")}<small>${o.chegadaDestUtc ? `chega ${hhmm(o.chegadaDestUtc)}` : (o.prox ? `ônibus ${faixa}` : "sem GPS agora")}</small></div>
+    <div class="sub">${o.prox ? `Ônibus em ${Math.round(o.prox.eta_min)} min (${faixa}) · ` : ""}${cam1 ? `${cam1} min a pé até ` : "Embarque em "}${esc(o.stop_name_embarque)} · ${o.paradas_no_trecho ?? "?"} paradas · desce em ${esc(o.stop_name_desembarque || "")}${cam2 ? ` e anda ${cam2} min` : ""}</div>
     <div class="linha-acoes"><button class="btn contorno" data-usar="${i}">Usar na rotina</button></div>
   </div>`;
 }
@@ -630,7 +645,7 @@ function atualizar(){
 }
 async function atualizarUmaVez(){
   if (!rotina || rotina.auto){ await montarRotinaAuto(); }
-  relogioTopo($("#relogio")).then(r => { if (r) $("#relogio").innerHTML = `<b>${esc(r.agora_rio)}</b> ${r.fonte && r.fonte !== "ao_vivo" ? '<span class="simulado">SIMULADO</span>' : "ao vivo"}`; });
+  relogioTopo($("#relogio")).then(r => { if (r) $("#relogio").innerHTML = r.fonte && r.fonte !== "ao_vivo" ? `<span class="simulado">replay de sábado</span> · <b>${esc(r.agora_rio)}</b>` : `<b>${esc(r.agora_rio)}</b> ao vivo`; });
   await carregarPontosDaRotina();
   await Promise.all([carregarPonto(), perguntarAgente(), desenharLinhaRotina()]);
   if ($("#t-rotas").classList.contains("ativa") && !destinoBusca) carregarAlternativasRotina();

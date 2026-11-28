@@ -6,19 +6,20 @@
 **App no ar:** <https://monitor-rt-production.up.railway.app>
 
 - App do passageiro (celular): `/passageiro/`
-- Já Chego Gestão, painel da Secretaria: `/gestao/`
+- Já Chego Gestão, painel da Secretaria: `/gestor/` (sem login na demo; `/gestao/` redireciona)
 - APIs e ferramentas dos agentes: `/docs`
 - Decisões registradas, no formato da entrega: `/decisoes.csv`
+- Arquivos oficiais de entrega no repositório: `entregas/previsoes-caso-adicional.csv`, `entregas/previsoes-caso-principal.csv`, `entregas/eventos.csv` e `entregas/decisoes.csv`
 - Bônus, feed GTFS-realtime de Vehicle Positions: `/gtfs-rt/vehicle-positions` (protobuf) e `/gtfs-rt/vehicle-positions.json`
 
 ## Exemplo de uso
 **Ao vivo, na rede inteira (padrão).** O servidor baixa da API da SMTR, uma vez por minuto, a frota inteira de ônibus, BRT e VLT (cerca de 3.400 veículos em 390 linhas num sábado à tarde). A cada minuto novo, os detectores rodam em todas as linhas com veículo na rua (cerca de 350, em 6 s) e o agente de triagem avalia as situações novas de maior confiança.
 - Abra `/passageiro/` no celular e permita a localização. O app acha o ponto mais perto de você, mostra as próximas chegadas de **todas as linhas** desse ponto, com a hora prevista e a faixa de incerteza do modelo HistGB, e o agente calcula a hora de sair para a primeira linha que dá tempo de pegar a pé. Toque numa chegada para o agente acompanhar aquela linha; busque um destino no topo para comparar as linhas que chegam lá.
-- Abra `/gestao/`: o cenário vem em **Ao vivo: rede inteira**, e a fila recebe os cartões triados pelo agente sozinha, a cada minuto. **+1 min** força um ciclo na hora.
+- Abra `/gestor/`: o cenário vem em **Ao vivo: rede inteira**, e a fila recebe os cartões triados pelo agente sozinha, a cada minuto. **+1 min** força um ciclo na hora.
 - O estado da coleta está em `/health` (`frota_ao_vivo` e `ultimo_ciclo_ao_vivo`).
 
 **Replay dos casos do desafio.** Para mostrar um caso conhecido, troque o **Cenário** na Gestão:
-1. Abra `/gestao/`, escreva seu nome em **Operador** e clique em **+1 min**. O relógio simulado (replay do caso adicional, com rótulo SIMULADO) avança, os detectores encontram ocorrências e o agente de triagem avalia cada uma (o botão mostra "Agente triando…" por alguns segundos) e manda os cartões para a fila.
+1. Abra `/gestor/`, confira ou edite seu nome em **Operador** e clique em **+1 min**. O relógio simulado (replay do caso adicional, com rótulo de replay/SIMULADO) avança, os detectores encontram ocorrências e o agente de triagem avalia cada uma (o botão mostra "Agente triando…" por alguns segundos) e manda os cartões para a fila.
 2. Num cartão da linha 371, clique em **ver o raciocínio** para ver as ferramentas que o agente chamou, a justificativa e por que o caso chegou até você. Clique em **Publicar** (ou **Ajustar** para mudar o texto). A decisão fica registrada.
 3. Logo abaixo ficam as ocorrências em que **o agente sugere não avisar** (um comboio sem buraco atrás não muda a espera de ninguém). Abra a lista e escolha **Concordar** ou **Avisar mesmo assim**, que publica o texto que você escrever. As duas respostas contam na concordância entre o agente e a operação.
 4. Abra `/passageiro/` e, em **Rotina**, toque em "Usar o exemplo da demo" (371 do ponto Albano até a Praça Seca): a tela **Ponto** mostra as próximas chegadas com minutos e faixa de incerteza; a barra de baixo mostra a hora de sair de casa e a chance de pegar o ônibus, calculadas pelo agente do passageiro; o alerta publicado no passo 2 aparece no topo.
@@ -50,7 +51,7 @@ Modelos treinados com 31/10, 07 e 14/11; 21/11 só usado no teste final (cego). 
 
 Detalhes, protocolo de validação e comparação de 10 modelos: [modelagem/README.md](modelagem/README.md).
 
-No app ao vivo, cada previsão diz de onde veio no campo `fonte_previsao` de `/previsoes`: o HistGB, com faixa P10 a P90, quando o GPS do veículo traz um traçado que existe no GTFS; o tempo típico por trecho (v1), com o traçado inferido, quando não traz. É o caso do sentido Praça Seca da linha 371, usado na rotina de exemplo.
+No app ao vivo e nos replays, cada previsão diz de onde veio no campo `fonte_previsao` de `/previsoes`: o **HistGB (`v20261128-1445`)**, com faixa conformal `p10` a `p90` em todas as chegadas (inclusive quando o GPS traz um traçado de outro GTFS, usando o traçado inferido pelo monitor). Caso o modelo não esteja carregado, vale o perfil v1 por trecho com a mesma faixa por horizonte.
 
 ## O problema
 No Rio, quem pega ônibus não sabe quando ele chega de verdade: a tabela não bate com a rua, a viagem que não saiu não é avisada e a Secretaria descobre os problemas depois do passageiro. Os dados de GPS da frota existem, mas não viram informação útil, nem para quem espera no ponto, nem para quem opera.
