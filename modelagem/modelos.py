@@ -12,8 +12,6 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LinearRegression, TweedieRegressor
 from sklearn.tree import DecisionTreeRegressor
 from sklearn.ensemble import RandomForestRegressor, HistGradientBoostingRegressor
-import lightgbm as lgb
-import xgboost as xgb
 
 FEATS = ["t_hist", "dist_rest", "n_pontos", "frac_shape", "cobertura", "atraso_reg",
          "v3", "v5", "parado", "n_regs", "v_hist", "razao_v3", "razao_v5",
@@ -94,6 +92,7 @@ class Ref:
 
 
 def candidatos():
+    import lightgbm as lgb, xgboost as xgb   # só no treino
     return [
         Ref("1,3 min por ponto", lambda f: 78.0 * f["n_pontos"].to_numpy() - (f["T"] - f["t0"]).to_numpy()),
         Ref("v1 perfil por trecho", lambda f: f["t_hist"].to_numpy()),
