@@ -128,6 +128,25 @@ Roda ao vivo na rede inteira e não publica nada para o público.
 | Cobertura | BRT e VLT com previsão medida; trem e metrô |
 | Sustentação | Modelo de linguagem atrás de uma interface própria e nada preso a uma nuvem, para a Prefeitura operar sem depender de fornecedor |
 
+### Sugestões de evolução visual (v2) — Nicholas
+
+> Sugestões registradas para a próxima versão (fora do escopo do MVP das 17h30).
+
+#### App do Passageiro — experiência estilo Moovit
+- **Mapa em tela cheia + painel deslizável (bottom sheet):** mapa Leaflet/MapLibre leve (estilo CartoDB Positron combinando com o tema claro da marca) mostrando a localização do usuário, pontos próximos clicáveis, traçado da linha (`incluir_tracado=true`) e ícones dos ônibus se movendo em tempo real com o letreiro da linha.
+- **Busca "Para onde você vai?" no topo:** plugar `buscarEndereco` e `rotaAPe` já prontos em `web/src/geo/` para eliminar 100% os campos de `stop_id`. O usuário digita o endereço ou toca no ponto no mapa.
+- **Comparador de rotas A → B:** mostrar 2–4 opções ordenadas por tempo total (caminhada até o ponto + espera prevista pelo modelo ML com faixa ±min + tempo no ônibus + caminhada final), com badges claros ("Mais rápida", "Menos caminhada", "Sem alerta", "BRT"), linha do tempo visual e desenho no mapa (`camadasDaViagem`).
+- **Acompanhamento da viagem ao vivo:** tocar em um ônibus da lista abre a linha no mapa + termômetro vertical de paradas ("está em X · faltam 4 pontos · a 1,1 km"), velocidade/trânsito real e modo "Me avise quando sair de casa / descer".
+- **Múltiplas rotinas favoritas:** Casa, Trabalho, Faculdade com troca em 1 toque, e o bloco técnico "Como o agente decidiu" recolhido num botão discreto ("Ver detalhes da previsão").
+
+#### Painel Gestão / Operador (CCO visual)
+- **Layout split-screen (Mapa da rede + Fila de triagem):**
+  - Mapa central com pinos coloridos por tipo de ocorrência (crítico, desvio, buraco, atraso, comboio), posição dos ônibus da linha selecionada e camadas ligáveis de clima/alagamento (`/rt/cco/impacto-clima`) e segurança (Fogo Cruzado).
+  - Clicar num cartão da fila dá zoom automático no trecho afetado e destaca o veículo/traçado.
+- **Barra de KPIs no topo (4 cartões com semáforo de meta):** Pendentes vs Publicados · Previsão ≤ 2 min (meta 90%) · Concordância Agente × Operador (meta 85%) · Tempo sinal → alerta (meta ≤ 2 min).
+- **Diagrama de espaçamento da linha (drill-down):** clicar em uma linha em "Linhas com mais ocorrências" mostra uma barra linear do terminal A ao B com os ônibus plotados na distância real — comboios e buracos ficam óbvios em 1 segundo.
+- **Triagem rápida:** filtros por chips (Críticos, Buraco, Desvio, Atraso, Comboio, busca por linha), contador de relatos "não passou" dos passageiros direto no cartão, seletor **Ao vivo ↔ Replay** e painel lateral de clima/COR.
+
 ## Indicadores
 
 | Indicador | Meta | De onde vem |
