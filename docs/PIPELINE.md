@@ -1,6 +1,6 @@
 # Pipeline único — dados e back-end
 
-> Escrito às 11h42 de 28/11 e atualizado às 11h56: inclui o commit `cd3d235` da `frente/tempo-real` e as correções da branch `frente/tempo-real-pendencias`. Junta o pipeline do `docs/PRD.md` (Secretaria), o do passageiro (`ian/produto`), a modelagem (`modelagem/`) e o módulo de tempo real (`monitor_rt/`, na branch `frente/tempo-real`).
+> Escrito às 11h42 de 28/11 e atualizado às 12h08: alertas publicados sem depender do operador (seção "Quem decide o quê"); inclui o commit `cd3d235` da `frente/tempo-real` e as correções da branch `frente/tempo-real-pendencias`. Junta o pipeline do `docs/PRD.md` (Secretaria), o do passageiro (`ian/produto`), a modelagem (`modelagem/`) e o módulo de tempo real (`monitor_rt/`, na branch `frente/tempo-real`).
 > A numeração das etapas 1 a 7 é a mesma do PRD. Entraram a etapa 0 (ingestão), a C (contexto externo), a T (treino) e a divisão da etapa 5 em dois agentes.
 
 ## Um back-end só: avaliação
@@ -10,19 +10,41 @@
 | Camada | Secretaria (operador do centro de controle) | Passageiro |
 |---|---|---|
 | Dados, estado, previsão, detectores, contexto | **compartilhado** | **compartilhado** |
-| Agente | Triagem: avalia cada evento candidato e recomenda avisar ou não | Rotina: vigia o trajeto salvo e decide avisar, calar ou sugerir alternativa |
-| O que o agente enxerga | Candidatos, evidência, qualidade do dado, contexto, decisões anteriores | Previsão, **só avisos aprovados**, alternativas |
-| Tela | Fila de cartões com decisão em 1 clique | "Saia em X min" e cartões de aviso |
+| Agente | Triagem: avalia cada evento candidato, publica o alerta ou chama o operador | Rotina: vigia o trajeto salvo e decide avisar, calar ou sugerir alternativa |
+| O que o agente enxerga | Candidatos, evidência, qualidade do dado, contexto, decisões anteriores | Previsão, **só alertas publicados**, alternativas |
+| Tela | Alertas publicados para revisar e fila de decisões (envios e o que o agente não quis publicar sozinho) | "Saia em X min" e cartões de alerta |
 
 Três motivos:
-1. **Coerência.** O aviso aprovado e o "saia em X min" precisam sair da mesma previsão e do mesmo relógio. Com dois back-ends, o passageiro pode ver 6 min enquanto o aviso diz 18.
-2. **O ciclo entre os dois lados passa por dados comuns.** O aviso aprovado vai ao passageiro, e o "não passou" volta como evidência ao operador. Isso é uma tabela compartilhada, e não uma integração entre serviços.
+1. **Coerência.** O alerta e o "saia em X min" precisam sair da mesma previsão e do mesmo relógio. Com dois back-ends, o passageiro pode ver 6 min enquanto o alerta diz 18.
+2. **O ciclo entre os dois lados passa por dados comuns.** O alerta publicado vai ao passageiro, e o "não passou" volta como evidência ao agente de triagem. Isso é uma tabela compartilhada, e não uma integração entre serviços.
 3. **Um deploy só.** O `monitor_rt` já é um FastAPI que atende os dois lados.
 
 Três cuidados:
 - **Existiam duas previsões; agora dão o mesmo resultado.** `modelagem/eta.py` (v1) e `monitor_rt/analisador.py` usam o mesmo perfil por trecho. O `monitor_rt` ainda esticava a previsão pelo ritmo do veículo, e a medição mostrou que isso piorava a nota (75,0% contra 78,0% sem o ajuste; v1: 77,1%). O ajuste foi desligado. Ver etapa 4a.
-- **Permissão por agente.** O agente do passageiro nunca lê evento candidato nem contexto de segurança direto. Só chega a ele o que o operador aprovou. O catálogo de ferramentas já separa isso (`/rt/ferramentas/schema?agente=passageiro`).
+- **Permissão por agente.** O agente do passageiro nunca lê evento candidato nem contexto de segurança direto. Só chega a ele o alerta já publicado. O catálogo de ferramentas já separa isso (`/rt/ferramentas/schema?agente=passageiro`).
 - **O back-end precisa de um laço próprio**, que roda a cada minuto do relógio. Sem isso os agentes só reagem a clique, e o júri não conta isso como fluxo agêntico.
+
+## Quem decide o quê
+
+O operador deixa de aprovar cada alerta. O agente de triagem publica os alertas simples sozinho, para a Secretaria e para o passageiro, e o operador fica com as decisões que exigem uma pessoa.
+
+| Trilho | O que entra | Quem decide | Quando aparece | Registro |
+|---|---|---|---|---|
+| 1. Alerta automático | Evento dos cinco tipos com confiança alta e dado bom | Agente de triagem | No mesmo minuto da detecção, com o selo "alerta automático" | O operador revisa depois: mantém, corrige ou retira (`decisoes.csv`) |
+| 2. Alerta que sobe antes | Confiança baixa, linha com pouco traçado, qualquer contexto de segurança, chuva simulada, ferramenta indisponível | Operador | Só depois da decisão, com o selo "confirmado pelo operador" | `decisoes.csv` |
+| 3. Decisão de ação | Todo envio: agente de trânsito, bombeiro, reboque, reforço de frota | Operador, sempre | O agente monta o cartão com evidência e recomendação | `acoes.csv` (nosso, fora do formato de entrega) |
+
+Regra de autonomia do trilho 1 (valores iniciais, a calibrar com a taxa de retirada):
+- confiança da triagem ≥ 0,80;
+- pelo menos metade dos veículos da linha com traçado (senão um "buraco" pode ser só falta de dado);
+- nenhuma ocorrência de segurança no contexto e nada marcado como simulado;
+- todas as ferramentas consultadas responderam.
+
+Por que assim:
+- **Prazo.** A meta é alerta em até 2 min. Com o operador como porteiro, o tempo dele entra nessa conta.
+- **Fluxo agêntico.** O júri pede que o agente faça de ponta a ponta e saiba quando chamar o humano. O trilho 2 é a lista de quando ele chama.
+- **A entrega continua de pé.** O nível 3 do desafio exige a decisão humana registrada e mede a concordância. A revisão posterior preenche `decisoes.csv` do mesmo jeito: manteve = `aceitou`, corrigiu = `ajustou`, retirou = `rejeitou`. Alerta ainda não revisado não entra no arquivo.
+- **Envio está fora dos dados do desafio.** Não há fonte de acidentes nem como despachar de verdade. O trilho 3 entrega o cartão de ação recomendada e a decisão registrada, e é apresentado assim.
 
 ## Visão geral
 
@@ -40,11 +62,13 @@ Três cuidados:
  + modelo de resíduo ─────────► 4a PREVISÃO ──► 4b DETECTORES (regras)     (chuva × linhas na área)
                                   │    ┆              │ candidato + evidência     │ zona de risco
                                   │    └┄┄┄┄┄► 5a AGENTE DE TRIAGEM ◄─────────────┘
-                                  │                   │ recomendação + texto
-                                  │             6 OPERADOR ──► decisões registradas ┄┄► (exemplos para o 5a)
-                                  │                   │ aviso aprovado
-                                  ├┄┄┄┄┄┄┄┄┄┄► 5b AGENTE DO PASSAGEIRO ──► feedback "não passou" ┄┄► (evidência para o 5a)
-                                  ▼                   ▼
+                                  │               │                 │ dúvida, segurança, envios
+                                  │               │ alerta          ▼
+                                  │               │ automático   6 OPERADOR: decide envios e o que subiu,
+                                  │               │                 │       revisa os alertas publicados
+                                  │               ▼                 │ (mantém, corrige, retira) ┄┄► exemplos para o 5a
+                                  ├┄┄┄┄┄► 5b AGENTE DO PASSAGEIRO ◄─┘ ──► feedback "não passou" ┄┄► (evidência para o 5a)
+                                  ▼               ▼                 ▼
                        7 SAÍDAS: API única · fila do operador · tela do passageiro · CSVs de entrega · feed GTFS-realtime
 ```
 
@@ -61,10 +85,10 @@ Linha cheia é fluxo contínuo, executado a cada minuto do relógio. Linha ponti
 | 4b. Detectores | Regras para atraso, viagem que não saiu, desvio, comboio e buraco | Candidato com evidência e confiança (`eventos.csv`) | Alerta em ≤ 2 min | Regras prontas em `analisador.py`. Falta gravar `eventos.csv` |
 | C1. Contexto externo | Consulta chuva, alagamento, ocorrências de segurança e boletins perto de um trecho | Fatos com fonte, hora e distância | | Pronto em `contexto.py`, com Fogo Cruzado. Falta pôr as credenciais no `.env` e validar a Fogo Cruzado ao vivo |
 | C2. Impacto do clima | Cruza cada estação com chuva moderada ou mais forte com as linhas que têm pontos na área | Zona de risco: linhas afetadas, gravidade, recomendações | | Pronto (`/rt/cco/impacto-clima`). Falta ligar ao laço e à fila |
-| 5a. Agente de triagem | Avalia cada candidato com ferramentas e agrupa eventos do mesmo corredor | Recomendação, confiança, texto, justificativa | 85% de concordância com o operador | **A fazer** (catálogo com 7 ferramentas já existe) |
-| 6. Operador | Aceita, rejeita ou ajusta | Decisão registrada (`decisoes.csv`) e aviso aprovado | | **A fazer** |
-| 5b. Agente do passageiro | Vigia a rotina salva e decide avisar, calar ou sugerir alternativa | Cartão "saia em X min", aviso, alternativa | | **A fazer** (ferramentas de previsão, pontos e alternativas prontas) |
-| 7. Saídas | API única, CSVs, indicadores | Rotas da seção 7 | Bônus: feed GTFS-realtime | Rotas `/rt/*` prontas. Faltam fila, decisão, avisos e agentes |
+| 5a. Agente de triagem | Avalia cada candidato com ferramentas, agrupa eventos do mesmo corredor e escolhe o trilho | Alerta publicado, cartão para o operador ou nada | 85% de concordância com o operador | **A fazer** (catálogo com 7 ferramentas já existe) |
+| 6. Operador | Decide os envios e os alertas que subiram; revisa os alertas publicados | Decisões registradas (`decisoes.csv`, `acoes.csv`) | | **A fazer** |
+| 5b. Agente do passageiro | Vigia a rotina salva e decide avisar, calar ou sugerir alternativa | Cartão "saia em X min", alerta, alternativa | | **A fazer** (ferramentas de previsão, pontos e alternativas prontas) |
+| 7. Saídas | API única, CSVs, indicadores | Rotas da seção 7 | Bônus: feed GTFS-realtime | Rotas `/rt/*` prontas. Faltam alertas, fila, decisão, revisão e agentes |
 
 ## Fontes de dados
 
@@ -213,7 +237,7 @@ Regras do contexto:
 - **Entra nos agentes, e não na previsão.** O efeito de chuva ou bloqueio já aparece no GPS de quem acabou de passar. O contexto corrobora o alerta, explica a causa no texto e pesa na prioridade.
 - **Só vale no modo ao vivo.** Nos casos principal e adicional as datas foram trocadas. Em replay (`fonte=caso-adicional`, por exemplo), `/rt/linha/{servico}/contexto` e `/rt/cco/impacto-clima` respondem `disponivel: false` em vez de devolver a chuva de hoje para um evento de outro dia.
 - **Fonte fora do ar não trava nada.** A ferramenta devolve `disponivel: false` e o agente decide sem ela, registrando isso na justificativa.
-- **Segurança é dado sensível.** Ocorrência da Fogo Cruzado nunca vai direto ao passageiro. Só chega dentro de um aviso aprovado pelo operador.
+- **Segurança é dado sensível.** Um evento com ocorrência da Fogo Cruzado no contexto nunca vira alerta automático: sobe para o operador (trilho 2) e pode gerar um cartão de ação (trilho 3).
 - **Fogo Cruzado sem credenciais ou fora do ar:** o bloco `fogo_cruzado` vem com `disponivel: false` e o motivo, e o resto da resposta segue normal. Não usar ocorrência inventada como se fosse real (desclassifica).
 - **Chuva simulada só com rótulo.** As rotas de contexto aceitam `simular_estacao` e `simular_mm_15min`, para demonstrar em dia de sol, e devolvem `simulado: true` e `rotulo: "SIMULADO: ..."`. Em replay, só a estação simulada aparece. Quem liga a simulação é a pessoa que conduz a demo, nunca o agente: os dois parâmetros saíram do catálogo de ferramentas. **Falta a tela:** o cartão do operador e o texto do aviso precisam mostrar o rótulo.
 
@@ -227,19 +251,20 @@ O contexto deixa de ser só consulta e passa a gerar trabalho para o agente de t
 4. Devolve a zona de risco com as linhas afetadas e as recomendações (monitorar desvios e buracos, aviso preventivo, reforço de frota, integração com BRT).
 
 Como entra no pipeline:
-- **Não é um dos cinco tipos de evento** do desafio, então não vai para `eventos.csv`. Vira um **cartão preventivo** próprio na fila do operador, redigido pelo agente de triagem.
+- **Não é um dos cinco tipos de evento** do desafio, então não vai para `eventos.csv`. O alerta preventivo ("chuva forte na região, estas linhas podem atrasar") segue a regra de autonomia como qualquer outro. A recomendação de reforço de frota é envio: vai para o operador (trilho 3).
 - **Pesa nos eventos das linhas da zona.** Um buraco ou atraso em linha dentro de uma zona crítica sobe de prioridade, e a causa provável entra na justificativa.
 - **As recomendações são texto fixo de regra.** O agente de triagem decide quais valem para cada caso, com base no estado real das linhas. Sem isso, é "IA que só gera o texto da tela".
 - **Só ao vivo**, pelo mesmo motivo do C1.
 
 ### 5a. Agente de triagem (Secretaria)
 
-Dispara quando um candidato novo entra na fila ou quando o C2 abre uma zona de risco. Usa um modelo de linguagem com chamada de ferramentas; o detector é feito de regras, o que atende ao "modelo diferente" pedido pela Prefeitura.
+Dispara quando os detectores geram um candidato novo ou quando o C2 abre uma zona de risco. Usa um modelo de linguagem com chamada de ferramentas; o detector é feito de regras, o que atende ao "modelo diferente" pedido pela Prefeitura.
 
 ```
- candidato ─► agente lê a evidência ─► escolhe as ferramentas ─► decide ─► saída em JSON ─► fila do operador
-                                          ▲          │
-                                          └──────────┘ repete até ter o suficiente (máx. 6 chamadas)
+ candidato ─► agente lê a evidência ─► escolhe as ferramentas ─► decide ─► saída em JSON ─┬─► publica o alerta (trilho 1)
+                                          ▲          │                                     ├─► sobe para o operador (trilhos 2 e 3)
+                                          └──────────┘ repete até ter o suficiente          └─► não avisa (fica para revisão)
+                                                       (máx. 6 chamadas)
 ```
 
 | Ferramenta | Para quê | Situação |
@@ -261,7 +286,9 @@ Saída fixa (vira uma linha de `decisoes.csv`):
   "confianca_triagem": 0.86, "recomendacao": "avisar",
   "texto_sugerido": "Linha 371 para Praça Seca com intervalo acima do normal. Próximo ônibus em cerca de 18 min.",
   "justificativa": "Intervalo de 31 min contra mediana de 9. Qualidade do dado boa. Chuva forte na estação Madureira.",
-  "agrupa": ["ev-91b0aa12"], "prioridade": 0.74, "ferramentas_usadas": ["estado_da_linha", "contexto_externo"] }
+  "agrupa": ["ev-91b0aa12"], "prioridade": 0.74, "ferramentas_usadas": ["estado_da_linha", "contexto_externo"],
+  "trilho": "automatico", "motivo_trilho": "confiança 0,86 e 9 de 11 veículos com traçado",
+  "acao_recomendada": null }
 ```
 
 Decisões que o agente toma:
@@ -269,27 +296,32 @@ Decisões que o agente toma:
 - **É falta de dado?** Se poucos veículos da linha têm traçado, rebaixa a confiança e diz isso.
 - **Agrupar.** Eventos da mesma linha e trecho em 10 min viram um cartão.
 - **Prioridade** = confiança × gravidade × passageiros afetados (contagem de quem vigia o ponto).
-- **Quando chamar o humano.** Sempre: o agente nunca publica sozinho. Com confiança baixa ou ferramenta indisponível, o cartão vai marcado como "precisa de atenção".
+- **Publicar sozinho ou chamar o humano.** Aplica a regra de autonomia da seção "Quem decide o quê" e registra o motivo em `motivo_trilho`. Na dúvida, sobe.
+- **Recomendar ação.** Quando a evidência aponta um incidente (veículo parado há muito tempo no meio do trajeto, lentidão em todo o sentido, ocorrência do COR ou da Fogo Cruzado perto do traçado, zona crítica de chuva), preenche `acao_recomendada` com o tipo de envio e o local. Nunca aciona nada: quem decide é o operador.
 
-Proteções: se o modelo demorar mais de 8 s ou devolver JSON inválido, o cartão entra na fila com o texto padrão da regra e a marca "sem triagem". Cada chamada de ferramenta fica registrada (qual, com que entrada, o que voltou) e aparece na tela do operador.
+Proteções: se o modelo demorar mais de 8 s ou devolver JSON inválido, **nada é publicado**: o cartão sobe para o operador com o texto padrão da regra e a marca "sem triagem". Cada chamada de ferramenta fica registrada (qual, com que entrada, o que voltou) e aparece na tela do operador.
 
 ### 6. Operador
 
-1. Vê a fila ordenada por prioridade. Cada cartão traz evidência, justificativa, ferramentas usadas e texto pronto.
-2. Decide em 1 clique: **aceitar**, **rejeitar** ou **ajustar** (edita o texto).
-3. A decisão é gravada em `decisoes.csv`: `decisao_humana, operador, decidido_em, texto_final`.
-4. Aceitou ou ajustou → nasce um **aviso aprovado**, visível ao passageiro.
-5. A decisão volta ao agente como exemplo (ferramenta `decisoes_parecidas`) e alimenta o indicador de concordância (aceitos sem ajuste ÷ total).
+Três listas na mesma tela:
+
+1. **Decisões de ação.** Cartões com evidência e o envio recomendado (agente de trânsito, bombeiro, reboque, reforço de frota). O operador aprova, troca o tipo de envio ou descarta, e a decisão vai para `acoes.csv`. O sistema registra a decisão; não despacha.
+2. **Alertas que subiram.** O que o agente não quis publicar sozinho, com o motivo. O operador aceita, rejeita ou ajusta o texto em 1 clique. Aceitou ou ajustou: o alerta é publicado com o selo "confirmado pelo operador".
+3. **Alertas publicados, para revisar.** O que o agente publicou sozinho. O operador mantém, corrige o texto ou retira. Retirado: o alerta some para todos e quem recebeu é avisado.
+
+Toda decisão das listas 2 e 3 vira uma linha de `decisoes.csv` (`decisao_humana, operador, decidido_em, texto_final`), volta ao agente como exemplo (ferramenta `decisoes_parecidas`) e alimenta dois indicadores:
+- **concordância** = decisões sem mudança (aceitou ou manteve) ÷ decisões tomadas;
+- **taxa de retirada** = alertas automáticos retirados ÷ alertas automáticos revisados. É o freio da autonomia: se subir, o limiar de confiança sobe junto.
 
 ### 5b. Agente do passageiro
 
-Dispara a cada minuto do relógio, para cada rotina ativa, e na hora quando um aviso aprovado toca a linha ou o ponto da rotina. A rotina fica no aparelho; o servidor recebe só o necessário para a consulta.
+Dispara a cada minuto do relógio, para cada rotina ativa, e na hora quando um alerta publicado toca a linha ou o ponto da rotina. A rotina fica no aparelho; o servidor recebe só o necessário para a consulta.
 
 | Ferramenta | Para quê | Situação |
 |---|---|---|
 | `pontos_proximos` | Pontos a até 500 m da origem | Pronta (`/rt/pontos-proximos`) |
 | `previsao` | Próximos ônibus no ponto, com faixa | Pronta (`/rt/ponto/{stop_id}`) |
-| `avisos_da_linha` | **Só avisos aprovados** que afetam a linha ou o ponto | A fazer |
+| `avisos_da_linha` | **Só alertas publicados** que afetam a linha ou o ponto, com o selo (automático ou confirmado pelo operador) | A fazer |
 | `alternativas` | Outra linha que leva ao mesmo destino, com embarque e desembarque | Pronta (`/rt/linha/{servico}/alternativas`). Com o destino informado, só devolve linha que passa pelo embarque antes do desembarque no mesmo traçado. Sem destino, a resposta vem com `confere_destino: false` e o agente não deve prometer a alternativa |
 | `registrar_feedback` | Grava "peguei, perdi, não passou, lotado", sem identificação | A fazer |
 
@@ -298,7 +330,8 @@ Saída fixa: `{ "avisar": true, "hora_de_sair": "...", "texto": "...", "chance_d
 Decisões que o agente toma:
 - **Calar.** Se nada mudou a decisão do usuário desde o último aviso, não avisa.
 - **Hora de sair** = chegada prevista (P10, para não perder o ônibus) − caminhada − folga.
-- **Alternativa** quando há aviso aprovado ou a espera passa do limite da rotina.
+- **Alternativa** quando há alerta publicado ou a espera passa do limite da rotina.
+- **Correção.** Se o operador retira um alerta que o passageiro já recebeu, avisa que ele foi retirado.
 - **Sem GPS recente:** mostra o intervalo planejado e diz que é o planejado.
 
 As mesmas proteções do 5a valem aqui: saída em JSON, limite de tempo e registro das ferramentas chamadas.
@@ -314,23 +347,23 @@ Um serviço FastAPI. As rotas `/rt/*` já existem; as demais entram no mesmo ser
 | GET | `/rt/cco/impacto-clima` | Laço principal (C2), agente de triagem, tela do operador | Pronto |
 | GET | `/rt/linha/{servico}/alternativas` | Os dois agentes | Pronto |
 | GET | `/rt/ponto/{stop_id}`, `/rt/pontos-proximos`, `/rt/veiculo/{id}` | Agente do passageiro, tela do passageiro | Pronto |
-| GET | `/fila` | Tela do operador | A fazer |
-| POST | `/decisao` | Tela do operador | A fazer |
-| GET | `/avisos?linha=&stop_id=` | Agente e tela do passageiro | A fazer |
+| GET | `/fila` (ações, alertas que subiram e alertas publicados para revisar) | Tela do operador | A fazer |
+| POST | `/decisao` (aceitar, rejeitar, ajustar, manter, retirar, decidir envio) | Tela do operador | A fazer |
+| GET | `/avisos?linha=&stop_id=` (alertas publicados, com `selo` e `simulado`) | As duas telas e o agente do passageiro | A fazer |
 | POST | `/agente/passageiro` | Tela do passageiro | A fazer |
 | POST | `/feedback`, `/demanda` | Tela do passageiro | A fazer |
-| GET | `/indicadores` (concordância, tempo até a decisão, % dentro de 2 min) | As duas telas e o pitch | A fazer |
+| GET | `/indicadores` (tempo da detecção ao alerta, concordância, taxa de retirada, % dentro de 2 min) | As duas telas e o pitch | A fazer |
 | GET | `/gtfs-rt` (bônus) | Aplicativos de terceiros | Roteiro |
 
-Arquivos de entrega, gerados pelo mesmo código: `previsoes-caso-adicional.csv`, `previsoes-caso-principal.csv` (prontos com o v1 em `entregas/`), `eventos.csv` e `decisoes.csv` (a fazer).
+Arquivos de entrega, gerados pelo mesmo código: `previsoes-caso-adicional.csv`, `previsoes-caso-principal.csv` (prontos com o v1 em `entregas/`), `eventos.csv` e `decisoes.csv` (a fazer). O `acoes.csv` é registro nosso e não faz parte da entrega.
 
 As rotas novas precisam entrar em `docs/CONTRACTS.md` quando o time fechar o contrato.
 
 ## Atravessam todas as etapas
 
-- **Armazenamento.** Estado da rede em memória. Eventos, triagens, decisões, avisos, feedback e registro de ferramentas em um banco simples (SQLite no próprio serviço). Os CSVs de entrega são exportados desse banco.
+- **Armazenamento.** Estado da rede em memória. Eventos, triagens, alertas, decisões, ações, feedback e registro de ferramentas em um banco simples (SQLite no próprio serviço). Os CSVs de entrega são exportados desse banco.
 - **Avaliador.** Monta pedidos a partir do histórico e mede a nota antes de tocar no caso principal (`avalia_v1.py`).
-- **Rastreabilidade.** Cada aviso publicado tem o caminho completo: registros de GPS → evento → ferramentas chamadas → recomendação → decisão do operador.
+- **Rastreabilidade.** Cada alerta publicado tem o caminho completo: registros de GPS → evento → ferramentas chamadas → recomendação → trilho e motivo → revisão do operador.
 - **Segredos.** Chave do modelo de linguagem e credenciais da Fogo Cruzado só em `.env`.
 
 ## Decisões de desenho
@@ -342,7 +375,7 @@ As rotas novas precisam entrar em `docs/CONTRACTS.md` quando o time fechar o con
 - **Os agentes nunca leem GPS bruto.** O código calcula e o agente consulta.
 - **Contexto externo entra nos agentes, só ao vivo.** Nunca cruzar por data nos casos de entrega. Ele pode disparar um cartão preventivo (C2), mas não altera a previsão.
 - **Simulação sempre rotulada e fora do alcance do agente.**
-- **Nada chega ao passageiro sem o operador**, a não ser a previsão. Avisos e informações de segurança passam pela aprovação.
+- **Alerta não depende do operador; envio depende.** O agente publica sozinho os alertas simples, para a Secretaria e para o passageiro. O operador decide os envios, os casos que o agente fez subir e revisa o que foi publicado. Segurança e simulação nunca são automáticas.
 - **Um relógio.** Ao vivo ou simulado, todos usam a mesma hora.
 
 ## Recorte
@@ -351,10 +384,12 @@ As rotas novas precisam entrar em `docs/CONTRACTS.md` quando o time fechar o con
 1. Merge de `frente/tempo-real-pendencias` e `frente/tempo-real` em `main` e deploy do serviço (link público).
 2. Credenciais da Fogo Cruzado no `.env` e uma chamada real para validar.
 3. Relógio + laço por minuto + gravação de `eventos.csv`.
-4. Agente de triagem com as ferramentas prontas + fila + decisão em 1 clique + `decisoes.csv`.
-5. Avisos aprovados + agente do passageiro (avisar, calar, hora de sair).
-6. Impacto do clima (C2) ligado ao laço: cartão preventivo na fila e peso na prioridade.
-7. Feedback do passageiro como evidência no cartão do operador.
+4. Agente de triagem com as ferramentas prontas + regra de autonomia + alertas publicados (`/avisos`).
+5. Tela do operador: alertas que subiram e revisão dos publicados em 1 clique + `decisoes.csv`.
+6. Agente do passageiro (avisar, calar, hora de sair) lendo os alertas publicados.
+7. Cartões de ação recomendada (trilho 3) + `acoes.csv`.
+8. Impacto do clima (C2) ligado ao laço: alerta preventivo e peso na prioridade.
+9. Feedback do passageiro como evidência para o agente de triagem.
 
 **Roteiro:** clima e segurança como variáveis da previsão (exige histórico com datas reais, do BigQuery da Prefeitura), feed GTFS-realtime completo, re-treino noturno com as chegadas do dia, calibração dos limiares com as decisões do operador, outros dias da semana.
 
@@ -377,7 +412,9 @@ Abertas:
 |---|---|
 | Pôr `FOGO_CRUZADO_EMAIL` e `FOGO_CRUZADO_PASSWORD` no `.env` e validar com uma chamada real (inclusive o fuso do campo `date`) | Nickolas |
 | Revisar e fazer o merge da `frente/tempo-real-pendencias` | Nickolas |
-| Mostrar o rótulo "SIMULADO" no cartão do operador e no aviso | Matheus + Ian |
+| Mostrar o rótulo "SIMULADO" no cartão do operador e no alerta | Matheus + Ian |
+| Calibrar a regra de autonomia (confiança ≥ 0,80 e metade da frota com traçado são valores iniciais) | Matheus |
+| Trocar o selo "confirmado pelo CCO" do plano do passageiro pelos dois selos (automático e confirmado) | Ian |
 | Ligar o impacto do clima (C2) ao laço por minuto e à fila | Matheus |
 | `api.dados.rio` continua respondendo 503 (conferido de novo às 11h56). Vale a reserva | Nickolas |
 | Fechar as rotas novas em `docs/CONTRACTS.md` | Matheus + Ian |
