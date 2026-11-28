@@ -29,6 +29,20 @@ Protocolo: escolha por validação cruzada deixando um sábado de fora (07 ↔ 1
 
 Script oficial dos organizadores nos 5 exemplos de 21/11 (modelo treinado só com 07 e 14/11): **81,3%** (v1: 77,1%; linha de base deles: ~40%). Linha 867: 92,8%, acima da meta de 90%.
 
+### Validação estatística (teste cego 21/11, 117.910 pedidos; `valida.py`)
+IC 95% por bootstrap (1.000 reamostragens) e comparação pareada nos mesmos pedidos (bootstrap da diferença + McNemar):
+
+| HistGB contra | Diferença (p.p.) [IC 95%] | p (McNemar) | Leitura |
+|---|---|---|---|
+| LightGBM | −0,05 [−0,15; +0,04] | 0,29 | empate |
+| XGBoost | +0,01 [−0,08; +0,10] | 0,82 | empate |
+| Random Forest | +0,97 [+0,82; +1,10] | < 10⁻⁴² | HistGB melhor |
+| v1 perfil por trecho | +2,68 [+2,48; +2,87] | < 10⁻¹⁵⁰ | HistGB melhor |
+
+Os três boosting empatam; mantido o HistGB, escolhido na validação cruzada (sem trocar pelo resultado do teste) e o mais simples de operar (só scikit-learn).
+
+**Importância por permutação** (queda no % dentro de 2 min ao embaralhar, no teste cego): perfil histórico −56,3 p.p.; (a) ônibus agora −6,0 (pontos à frente −3,6); (c) rede agora −1,7 (ritmo 30 min −0,9); (b) próprio ônibus −0,8; (d) terminal ~0. Nenhuma feature com importância desproporcional que indique vazamento: todas usam só registros com `datetime` e `minuto_utc` anteriores a `feita_em`, e o ritmo ao vivo usa só chegadas até 60 s antes.
+
 Fora da comparação, com justificativa: kNN e SVR (custo e desempenho no artigo de referência), transformers e GNN/T-GCN (exigem séries longas e densas por sensor; temos 3 sábados × 90 min). Stacking: a decidir — o boosting perde para o v1 no horizonte curto (95,6% × 96,3% em 0–5 min) e ganha no longo.
 
 ## Como rodar
