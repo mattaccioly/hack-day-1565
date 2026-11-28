@@ -721,3 +721,504 @@ class IndiceRedeRT:
             else "Destino não informado: a lista não confere destino nem sentido. Não prometa a alternativa ao passageiro sem informar o destino.",
             "alternativas": alternativas,
         }
+
+    def _vizinhos_paradas(self, raio_m: float) -> dict[str, list[tuple[str, float]]]:
+        """Mapa lazy-cached stop_id -> [(stop_vizinho, dist_m)] dentro de raio_m (inclui o próprio ponto)."""
+        cache = getattr(self, "_cache_vizinhos", None)
+        if cache is None:
+            cache = {}
+            self._cache_vizinhos = cache
+        chave = int(round(raio_m))
+        if chave in cache:
+            return cache[chave]
+
+        cell = max(80.0, float(raio_m))
+        coords: dict[str, tuple[float, float]] = {}
+        grid: dict[tuple[int, int], list[tuple[str, float, float]]] = collections.defaultdict(list)
+        for st_id, (_, la, lo) in self.stops.items():
+            px = (lo + 43.2) * KX
+            py = (la - LAT0) * KY
+            coords[st_id] = (px, py)
+            grid[(int(px // cell), int(py // cell))].append((st_id, px, py))
+
+        viz: dict[str, list[tuple[str, float]]] = {}
+        for st_id, (x1, y1) in coords.items():
+            gx, gy = int(x1 // cell), int(y1 // cell)
+            lista: list[tuple[str, float]] = [(st_id, 0.0)]
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    for st2, x2, y2 in grid.get((gx + dx, gy + dy), ()):
+                        if st2 == st_id:
+                            continue
+                        d = math.hypot(x2 - x1, y2 - y1)
+                        if d <= raio_m:
+                            lista.append((st2, d))
+            viz[st_id] = lista
+        cache[chave] = viz
+        return viz
+
+    def planejar_rotas(
+        self,
+        origem_lat: float,
+        origem_lon: float,
+        destino_lat: float,
+        destino_lon: float,
+        raio_m: float = 900.0,
+        raio_destino_m: float = 900.0,
+        raio_baldeacao_m: float = 250.0,
+        incluir_baldeacao: bool = True,
+        max_baldeacoes: int = 2,
+        modo: str | None = None,
+        limite: int = 6,
+    ) -> dict[str, Any]:
+        """Planeja rotas completas A -> B (diretas, 1 baldeação e até 2 baldeações / 3 linhas) na rede GTFS.
+
+        Usa busca em camadas (diretas + 1 baldeação + meet-in-the-middle para 2 baldeações)
+        com tempos de viagem calibrados pelo histórico observado do hackathon.
+        """
+        raio_o = float(raio_m)
+        raio_d = float(raio_destino_m)
+        pts_o = self.pontos_proximos(origem_lat, origem_lon, raio_m=raio_o, limite=80, modo=modo)
+        if not pts_o and raio_o < 1600.0:
+            raio_o = 1600.0
+            pts_o = self.pontos_proximos(origem_lat, origem_lon, raio_m=raio_o, limite=80, modo=modo)
+
+        pts_d = self.pontos_proximos(destino_lat, destino_lon, raio_m=raio_d, limite=80, modo=modo)
+        if not pts_d and raio_d < 1600.0:
+            raio_d = 1600.0
+            pts_d = self.pontos_proximos(destino_lat, destino_lon, raio_m=raio_d, limite=80, modo=modo)
+
+        dist_o = {pt["stop_id"]: int(pt["dist_m"]) for pt in pts_o}
+        dist_d = {pt["stop_id"]: int(pt["dist_m"]) for pt in pts_d}
+        if not dist_o or not dist_d:
+            return {
+                "origem": {"lat": round(origem_lat, 6), "lon": round(origem_lon, 6), "raio_m": raio_o},
+                "destino": {"lat": round(destino_lat, 6), "lon": round(destino_lon, 6), "raio_m": raio_d},
+                "total": 0,
+                "total_diretas": 0,
+                "total_baldeacoes": 0,
+                "rotas": [],
+            }
+
+        def _penalidade_noturna(svc: str) -> float:
+            # Linhas SN* (Serviço Noturno) só rodam de madrugada; desempata em favor das diurnas
+            return 14.0 if svc.upper().startswith("SN") else 0.0
+
+        def _permitido(svc: str) -> bool:
+            if modo is None:
+                return True
+            return self.servicos_info.get(svc, {}).get("modo", "onibus") == modo
+
+        def _montar_trecho(
+            svc: str,
+            shp: str,
+            emb: tuple[int, str, str, float],
+            des: tuple[int, str, str, float],
+        ) -> dict[str, Any]:
+            info = self.servicos_info.get(svc, {})
+            info_shp = self.info_shape.get(shp, {})
+            _, emb_lat, emb_lon = self.stops[emb[1]]
+            _, des_lat, des_lon = self.stops[des[1]]
+            t_viag_s, _ = self.tempo_tipico(shp, svc, emb[3], des[3])
+            return {
+                "servico": svc,
+                "modo": info.get("modo", "onibus"),
+                "nome_linha": info.get("nome_linha", svc),
+                "operadora": info.get("operadora", ""),
+                "shape_id": shp,
+                "sentido_destino": info_shp.get("destino", ""),
+                "stop_id_embarque": emb[1],
+                "stop_name_embarque": emb[2],
+                "emb_lat": round(emb_lat, 6),
+                "emb_lon": round(emb_lon, 6),
+                "stop_id_desembarque": des[1],
+                "stop_name_desembarque": des[2],
+                "des_lat": round(des_lat, 6),
+                "des_lon": round(des_lon, 6),
+                "paradas_no_trecho": int(des[0] - emb[0]),
+                "viagem_min": round(max(1.0, t_viag_s / 60.0), 1),
+            }
+
+        def _est_viag_min(svc: str, d_ini: float, d_fim: float, r_ini: float | None, r_fim: float | None) -> float:
+            if r_ini is not None and r_fim is not None and r_fim > r_ini:
+                return max(1.0, (r_fim - r_ini) / 60.0)
+            vel_m_min = 466.0 if self.servicos_info.get(svc, {}).get("modo") == "brt" else 300.0
+            return max(1.0, (d_fim - d_ini) / vel_m_min)
+
+        svcs_o = sorted({svc for pt in pts_o for svc in pt["linhas"] if _permitido(svc)})
+        svcs_d = sorted({svc for pt in pts_d for svc in pt["linhas"] if _permitido(svc)})
+
+        # Rodada 1: rotas diretas (0 baldeações)
+        diretas_raw: list[dict[str, Any]] = []
+        svcs_diretos: set[str] = set()
+        for svc in svcs_o:
+            melhor: tuple[float, str, tuple[int, str, str, float], tuple[int, str, str, float], int, int] | None = None
+            for shp in self.shapes_por_servico.get(svc, []):
+                pts = self.pts_por_shape.get(shp, [])
+                emb: tuple[int, str, str, float, float | None, int] | None = None
+                for i, (_, st_id, nome_pt, d_pt, rel_s) in enumerate(pts):
+                    if st_id in dist_d and emb is not None and i > emb[0]:
+                        cam_o = emb[5] / 72.0
+                        cam_d = dist_d[st_id] / 72.0
+                        est = cam_o + _est_viag_min(svc, emb[3], float(d_pt), emb[4], rel_s) + cam_d
+                        if melhor is None or est < melhor[0]:
+                            melhor = (
+                                est,
+                                shp,
+                                (emb[0], emb[1], emb[2], emb[3]),
+                                (i, st_id, nome_pt, float(d_pt)),
+                                emb[5],
+                                dist_d[st_id],
+                            )
+                    if st_id in dist_o and (emb is None or dist_o[st_id] <= emb[5]):
+                        emb = (i, st_id, nome_pt, float(d_pt), rel_s, dist_o[st_id])
+            if melhor is None:
+                continue
+            _, shp, emb_t, des_t, dm_o, dm_d = melhor
+            trecho = _montar_trecho(svc, shp, emb_t, des_t)
+            cam_o_min = round(dm_o / 72.0, 1)
+            cam_d_min = round(dm_d / 72.0, 1)
+            tempo_total = round(cam_o_min + trecho["viagem_min"] + cam_d_min, 1)
+            svcs_diretos.add(svc)
+            diretas_raw.append(
+                {
+                    "tipo": "direta",
+                    "baldeacoes": 0,
+                    "caminhada_origem_m": dm_o,
+                    "caminhada_origem_min": cam_o_min,
+                    "caminhada_baldeacao_m": 0,
+                    "caminhada_baldeacao_min": 0.0,
+                    "caminhadas_baldeacao": [],
+                    "caminhada_destino_m": dm_d,
+                    "caminhada_destino_min": cam_d_min,
+                    "espera_baldeacao_min": 0.0,
+                    "tempo_estimado_min": tempo_total,
+                    "trechos": [trecho],
+                }
+            )
+
+        diretas_raw.sort(
+            key=lambda r: (
+                r["tempo_estimado_min"] + _penalidade_noturna(r["trechos"][0]["servico"]),
+                0 if r["trechos"][0]["modo"] == "brt" else 1,
+                r["caminhada_origem_m"] + r["caminhada_destino_m"],
+            )
+        )
+
+        # Rodada 2: rotas com 1 baldeação
+        baldeacoes_raw: list[dict[str, Any]] = []
+        if incluir_baldeacao and (len(diretas_raw) < limite or len(diretas_raw) < 3):
+            # Varredura de ida: top 3 serviços distintos alcançando cada parada intermediária
+            leg1_por_stop: dict[str, list[tuple[float, str, str, tuple[int, str, str, float], tuple[int, str, str, float], int]]] = {}
+            for svc1 in svcs_o:
+                pen1 = _penalidade_noturna(svc1)
+                for shp1 in self.shapes_por_servico.get(svc1, []):
+                    pts = self.pts_por_shape.get(shp1, [])
+                    emb1: tuple[int, str, str, float, float | None, int] | None = None
+                    for i, (_, st_id, nome_pt, d_pt, rel_s) in enumerate(pts):
+                        if st_id in dist_o and (emb1 is None or dist_o[st_id] < emb1[5]):
+                            emb1 = (i, st_id, nome_pt, float(d_pt), rel_s, dist_o[st_id])
+                            continue
+                        if emb1 is None or i <= emb1[0]:
+                            continue
+                        custo1 = emb1[5] / 72.0 + _est_viag_min(svc1, emb1[3], float(d_pt), emb1[4], rel_s) + pen1
+                        cand = (
+                            custo1,
+                            svc1,
+                            shp1,
+                            (emb1[0], emb1[1], emb1[2], emb1[3]),
+                            (i, st_id, nome_pt, float(d_pt)),
+                            emb1[5],
+                        )
+                        atual = leg1_por_stop.get(st_id)
+                        if atual is None:
+                            leg1_por_stop[st_id] = [cand]
+                        else:
+                            substituido = False
+                            for k, ex in enumerate(atual):
+                                if ex[1] == svc1:
+                                    if custo1 < ex[0]:
+                                        atual[k] = cand
+                                    substituido = True
+                                    break
+                            if not substituido:
+                                if len(atual) < 3:
+                                    atual.append(cand)
+                                else:
+                                    idx_pior = max(range(len(atual)), key=lambda idx: atual[idx][0])
+                                    if custo1 < atual[idx_pior][0]:
+                                        atual[idx_pior] = cand
+
+            # Varredura de volta: top 3 serviços distintos saindo de cada parada intermediária até destino
+            leg2_por_stop: dict[str, list[tuple[float, str, str, tuple[int, str, str, float], tuple[int, str, str, float], int]]] = {}
+            for svc2 in svcs_d:
+                pen2 = _penalidade_noturna(svc2)
+                for shp2 in self.shapes_por_servico.get(svc2, []):
+                    pts = self.pts_por_shape.get(shp2, [])
+                    des2: tuple[int, str, str, float, float | None, int] | None = None
+                    for i in range(len(pts) - 1, -1, -1):
+                        _, st_id, nome_pt, d_pt, rel_s = pts[i]
+                        if st_id in dist_d and (des2 is None or dist_d[st_id] < des2[5]):
+                            des2 = (i, st_id, nome_pt, float(d_pt), rel_s, dist_d[st_id])
+                            continue
+                        if des2 is None or i >= des2[0]:
+                            continue
+                        custo2 = _est_viag_min(svc2, float(d_pt), des2[3], rel_s, des2[4]) + des2[5] / 72.0 + pen2
+                        cand = (
+                            custo2,
+                            svc2,
+                            shp2,
+                            (i, st_id, nome_pt, float(d_pt)),
+                            (des2[0], des2[1], des2[2], des2[3]),
+                            des2[5],
+                        )
+                        atual = leg2_por_stop.get(st_id)
+                        if atual is None:
+                            leg2_por_stop[st_id] = [cand]
+                        else:
+                            substituido = False
+                            for k, ex in enumerate(atual):
+                                if ex[1] == svc2:
+                                    if custo2 < ex[0]:
+                                        atual[k] = cand
+                                    substituido = True
+                                    break
+                            if not substituido:
+                                if len(atual) < 3:
+                                    atual.append(cand)
+                                else:
+                                    idx_pior = max(range(len(atual)), key=lambda idx: atual[idx][0])
+                                    if custo2 < atual[idx_pior][0]:
+                                        atual[idx_pior] = cand
+
+            def _buscar_pares(raio_b: float) -> dict[tuple[str, str], tuple[float, Any, Any, float]]:
+                cell = max(80.0, float(raio_b))
+                grid: dict[tuple[int, int], list[tuple[str, float, float]]] = collections.defaultdict(list)
+                for st2 in leg2_por_stop:
+                    info_st2 = self.stops.get(st2)
+                    if not info_st2:
+                        continue
+                    _, la2, lo2 = info_st2
+                    x2 = (lo2 + 43.2) * KX
+                    y2 = (la2 - LAT0) * KY
+                    grid[(int(x2 // cell), int(y2 // cell))].append((st2, x2, y2))
+
+                melhores_pares: dict[tuple[str, str], tuple[float, Any, Any, float]] = {}
+                for st1, cands1 in leg1_por_stop.items():
+                    info_st1 = self.stops.get(st1)
+                    if not info_st1:
+                        continue
+                    _, la1, lo1 = info_st1
+                    x1 = (lo1 + 43.2) * KX
+                    y1 = (la1 - LAT0) * KY
+                    gx, gy = int(x1 // cell), int(y1 // cell)
+                    for dx in (-1, 0, 1):
+                        for dy in (-1, 0, 1):
+                            for st2, x2, y2 in grid.get((gx + dx, gy + dy), ()):
+                                d_trans = 0.0 if st1 == st2 else math.hypot(x2 - x1, y2 - y1)
+                                if d_trans > raio_b:
+                                    continue
+                                walk_b = 0.0 if st1 == st2 else d_trans / 72.0
+                                for c1 in cands1:
+                                    for c2 in leg2_por_stop[st2]:
+                                        if c1[1] == c2[1]:
+                                            continue
+                                        if diretas_raw and (c1[1] in svcs_diretos or c2[1] in svcs_diretos):
+                                            continue
+                                        est_total = c1[0] + walk_b + 5.0 + c2[0]
+                                        chave_par = (c1[1], c2[1])
+                                        prev_par = melhores_pares.get(chave_par)
+                                        if prev_par is None or est_total < prev_par[0]:
+                                            melhores_pares[chave_par] = (est_total, c1, c2, d_trans)
+                return melhores_pares
+
+            pares = _buscar_pares(float(raio_baldeacao_m))
+            if not pares and not diretas_raw and raio_baldeacao_m < 450.0:
+                pares = _buscar_pares(450.0)
+
+            melhor_direta_min = diretas_raw[0]["tempo_estimado_min"] if diretas_raw else None
+            top_pares = sorted(pares.values(), key=lambda x: x[0])[:24]
+            for _, c1, c2, d_trans in top_pares:
+                t1 = _montar_trecho(c1[1], c1[2], c1[3], c1[4])
+                t2 = _montar_trecho(c2[1], c2[2], c2[3], c2[4])
+                cam_o_min = round(c1[5] / 72.0, 1)
+                cam_b_m = int(round(d_trans))
+                cam_b_min = 0.0 if cam_b_m == 0 else round(cam_b_m / 72.0, 1)
+                cam_d_min = round(c2[5] / 72.0, 1)
+                espera_b_min = 5.0
+                tempo_total = round(
+                    cam_o_min + t1["viagem_min"] + cam_b_min + espera_b_min + t2["viagem_min"] + cam_d_min,
+                    1,
+                )
+                if melhor_direta_min is not None and tempo_total > melhor_direta_min * 1.45:
+                    continue
+                baldeacoes_raw.append(
+                    {
+                        "tipo": "baldeacao",
+                        "baldeacoes": 1,
+                        "caminhada_origem_m": c1[5],
+                        "caminhada_origem_min": cam_o_min,
+                        "caminhada_baldeacao_m": cam_b_m,
+                        "caminhada_baldeacao_min": cam_b_min,
+                        "caminhadas_baldeacao": [{"m": cam_b_m, "min": cam_b_min}],
+                        "caminhada_destino_m": c2[5],
+                        "caminhada_destino_min": cam_d_min,
+                        "espera_baldeacao_min": espera_b_min,
+                        "tempo_estimado_min": tempo_total,
+                        "trechos": [t1, t2],
+                    }
+                )
+            baldeacoes_raw.sort(
+                key=lambda r: (
+                    r["tempo_estimado_min"] + sum(_penalidade_noturna(t["servico"]) for t in r["trechos"]),
+                    0 if any(t["modo"] == "brt" for t in r["trechos"]) else 1,
+                    r["caminhada_baldeacao_m"],
+                )
+            )
+
+            # Rodada 3: rotas com 2 baldeações (3 linhas) via meet-in-the-middle
+            # Roda quando não há direta e (faltam opções de 1 baldeação OU a melhor de 1 baldeação é longa > 75 min)
+            if max_baldeacoes >= 2 and not diretas_raw and (
+                len(baldeacoes_raw) < limite
+                or (baldeacoes_raw and baldeacoes_raw[0]["tempo_estimado_min"] > 75.0)
+            ):
+                def _buscar_triplas(raio_b: float) -> dict[tuple[str, str, str], tuple[float, Any, Any, Any, float, float]]:
+                    viz = self._vizinhos_paradas(raio_b)
+                    alcan_1: dict[str, tuple[float, Any, float]] = {}
+                    for st1, cands1 in leg1_por_stop.items():
+                        c1 = min(cands1, key=lambda x: x[0])
+                        for st_m, d_m in viz.get(st1, ((st1, 0.0),)):
+                            custo = c1[0] + (0.0 if d_m == 0.0 else d_m / 72.0)
+                            prev = alcan_1.get(st_m)
+                            if prev is None or custo < prev[0]:
+                                alcan_1[st_m] = (custo, c1, d_m)
+
+                    chega_3: dict[str, tuple[float, Any, float]] = {}
+                    for st3, cands3 in leg2_por_stop.items():
+                        c3 = min(cands3, key=lambda x: x[0])
+                        for st_m, d_m in viz.get(st3, ((st3, 0.0),)):
+                            custo = c3[0] + (0.0 if d_m == 0.0 else d_m / 72.0)
+                            prev = chega_3.get(st_m)
+                            if prev is None or custo < prev[0]:
+                                chega_3[st_m] = (custo, c3, d_m)
+
+                    if not alcan_1 or not chega_3:
+                        return {}
+
+                    melhores_triplas: dict[tuple[str, str, str], tuple[float, Any, Any, Any, float, float]] = {}
+                    for svc_m, shps_m in self.shapes_por_servico.items():
+                        if not _permitido(svc_m):
+                            continue
+                        pen_m = _penalidade_noturna(svc_m)
+                        vel_m = 466.0 if self.servicos_info.get(svc_m, {}).get("modo") == "brt" else 300.0
+                        for shp_m in shps_m:
+                            pts = self.pts_por_shape.get(shp_m, [])
+                            if len(pts) < 2:
+                                continue
+                            melhor_emb: tuple[float, int, str, str, float, Any, float, float] | None = None
+                            for i, (_, st_id, nome_pt, d_pt, _) in enumerate(pts):
+                                d_f = float(d_pt)
+                                # Checa se dá para descer aqui e pegar a 3ª perna
+                                ch3 = chega_3.get(st_id)
+                                if ch3 is not None and melhor_emb is not None and i > melhor_emb[1]:
+                                    c1 = melhor_emb[5]
+                                    c3 = ch3[1]
+                                    if svc_m != c1[1] and svc_m != c3[1] and c1[1] != c3[1]:
+                                        mid_viag = max(1.0, (d_f - melhor_emb[4]) / vel_m)
+                                        est_total = melhor_emb[7] + 5.0 + mid_viag + pen_m + 5.0 + ch3[0]
+                                        chave_t = (c1[1], svc_m, c3[1])
+                                        prev_t = melhores_triplas.get(chave_t)
+                                        if prev_t is None or est_total < prev_t[0]:
+                                            mid_info = (
+                                                svc_m,
+                                                shp_m,
+                                                (melhor_emb[1], melhor_emb[2], melhor_emb[3], melhor_emb[4]),
+                                                (i, st_id, nome_pt, d_f),
+                                            )
+                                            melhores_triplas[chave_t] = (est_total, c1, mid_info, c3, melhor_emb[6], ch3[2])
+
+                                # Atualiza melhor embarque na perna do meio visto até agora
+                                a1 = alcan_1.get(st_id)
+                                if a1 is not None:
+                                    score_adj = a1[0] - d_f / vel_m
+                                    if melhor_emb is None or score_adj < melhor_emb[0]:
+                                        melhor_emb = (score_adj, i, st_id, nome_pt, d_f, a1[1], a1[2], a1[0])
+                    return melhores_triplas
+
+                triplas = _buscar_triplas(float(raio_baldeacao_m))
+                if not triplas and not baldeacoes_raw and raio_baldeacao_m < 450.0:
+                    triplas = _buscar_triplas(450.0)
+
+                melhor_1b_min = baldeacoes_raw[0]["tempo_estimado_min"] if baldeacoes_raw else None
+                baldeacoes2_raw: list[dict[str, Any]] = []
+                for _, c1, mid_info, c3, d_t1, d_t2 in sorted(triplas.values(), key=lambda x: x[0])[:18]:
+                    t1 = _montar_trecho(c1[1], c1[2], c1[3], c1[4])
+                    t2 = _montar_trecho(mid_info[0], mid_info[1], mid_info[2], mid_info[3])
+                    t3 = _montar_trecho(c3[1], c3[2], c3[3], c3[4])
+                    cam_o_min = round(c1[5] / 72.0, 1)
+                    cam_b1_m = int(round(d_t1))
+                    cam_b1_min = 0.0 if cam_b1_m == 0 else round(cam_b1_m / 72.0, 1)
+                    cam_b2_m = int(round(d_t2))
+                    cam_b2_min = 0.0 if cam_b2_m == 0 else round(cam_b2_m / 72.0, 1)
+                    cam_d_min = round(c3[5] / 72.0, 1)
+                    espera_b_min = 10.0  # 2 baldeações (~5 min cada)
+                    tempo_total = round(
+                        cam_o_min
+                        + t1["viagem_min"]
+                        + cam_b1_min
+                        + t2["viagem_min"]
+                        + cam_b2_min
+                        + espera_b_min
+                        + t3["viagem_min"]
+                        + cam_d_min,
+                        1,
+                    )
+                    if melhor_1b_min is not None and tempo_total > melhor_1b_min * 1.25:
+                        continue
+                    baldeacoes2_raw.append(
+                        {
+                            "tipo": "baldeacao",
+                            "baldeacoes": 2,
+                            "caminhada_origem_m": c1[5],
+                            "caminhada_origem_min": cam_o_min,
+                            "caminhada_baldeacao_m": cam_b1_m + cam_b2_m,
+                            "caminhada_baldeacao_min": round(cam_b1_min + cam_b2_min, 1),
+                            "caminhadas_baldeacao": [
+                                {"m": cam_b1_m, "min": cam_b1_min},
+                                {"m": cam_b2_m, "min": cam_b2_min},
+                            ],
+                            "caminhada_destino_m": c3[5],
+                            "caminhada_destino_min": cam_d_min,
+                            "espera_baldeacao_min": espera_b_min,
+                            "tempo_estimado_min": tempo_total,
+                            "trechos": [t1, t2, t3],
+                        }
+                    )
+                baldeacoes2_raw.sort(
+                    key=lambda r: (
+                        r["tempo_estimado_min"] + sum(_penalidade_noturna(t["servico"]) for t in r["trechos"]),
+                        0 if any(t["modo"] == "brt" for t in r["trechos"]) else 1,
+                        r["caminhada_baldeacao_m"],
+                    )
+                )
+                baldeacoes_raw = (baldeacoes_raw + baldeacoes2_raw[:limite])
+
+        # Combina priorizando menos baldeações (leve bônus de conveniência de 5 min por baldeação)
+        combinadas = diretas_raw[:limite] + baldeacoes_raw[: limite * 2]
+        combinadas.sort(
+            key=lambda r: (
+                r["tempo_estimado_min"]
+                + (5.0 * r["baldeacoes"])
+                + sum(_penalidade_noturna(t["servico"]) for t in r["trechos"]),
+                r["baldeacoes"],
+            )
+        )
+        rotas = combinadas[:limite]
+        return {
+            "origem": {"lat": round(origem_lat, 6), "lon": round(origem_lon, 6), "raio_m": raio_o},
+            "destino": {"lat": round(destino_lat, 6), "lon": round(destino_lon, 6), "raio_m": raio_d},
+            "total": len(rotas),
+            "total_diretas": sum(1 for r in rotas if r["baldeacoes"] == 0),
+            "total_baldeacoes": sum(1 for r in rotas if r["baldeacoes"] > 0),
+            "rotas": rotas,
+        }

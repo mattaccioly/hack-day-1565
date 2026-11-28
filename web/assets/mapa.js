@@ -66,3 +66,46 @@ function desenharLinha(camada, d, opt = {}) {
 function acharVeiculo(d, id) { for (const s of d.sentidos || []) for (const v of s.veiculos || []) if (v.id_veiculo === id) return v; return null; }
 function acharParada(d, stopId) { for (const s of d.sentidos || []) for (const p of s.paradas || []) if (p.stop_id === stopId) return p; return null; }
 function sentidoComParada(d, stopId) { return (d.sentidos || []).find(s => (s.paradas || []).some(p => p.stop_id === stopId)); }
+
+// marcadores estilo Moovit com paleta oficial Já Chego
+function iconeOrigemMoovit() {
+  return L.divIcon({
+    className: "",
+    html: `<div class="mk-orig-mv" aria-label="Origem"></div>`,
+    iconSize: [0, 0], iconAnchor: [0, 0],
+  });
+}
+function iconeDestinoCheck() {
+  return L.divIcon({
+    className: "",
+    html: `<div class="mk-dest-mv" aria-label="Destino"><span>✓</span></div>`,
+    iconSize: [0, 0], iconAnchor: [0, 0],
+  });
+}
+function iconeParadaBadge(modo = "onibus", tipo = "embarque") {
+  const txt = tipo === "baldeacao" ? "⇄" : (modo === "brt" ? "BRT" : "🚌");
+  const cls = ["mk-badge-mv", tipo, modo === "brt" ? "brt" : ""].filter(Boolean).join(" ");
+  return L.divIcon({
+    className: "",
+    html: `<div class="${cls}"><span>${txt}</span></div>`,
+    iconSize: [0, 0], iconAnchor: [0, 0],
+  });
+}
+
+// recorta o traçado [lat, lon][] entre o embarque e o desembarque para destacar o trecho exato da viagem
+function recortarTrecho(tracado, emb, des) {
+  if (!Array.isArray(tracado) || tracado.length < 2 || !emb || !des) return tracado || [];
+  const dist2 = (p, q) => { const dy = p[0] - q.lat, dx = p[1] - q.lon; return dx * dx + dy * dy; };
+  let iEmb = 0, dEmb = Infinity;
+  for (let i = 0; i < tracado.length; i++) {
+    const d = dist2(tracado[i], emb);
+    if (d < dEmb) { dEmb = d; iEmb = i; }
+  }
+  let iDes = tracado.length - 1, dDes = Infinity;
+  for (let i = iEmb; i < tracado.length; i++) {
+    const d = dist2(tracado[i], des);
+    if (d < dDes) { dDes = d; iDes = i; }
+  }
+  if (iDes <= iEmb) return tracado;
+  return [[emb.lat, emb.lon], ...tracado.slice(iEmb, iDes + 1), [des.lat, des.lon]];
+}

@@ -392,6 +392,37 @@ def alternativas_linha(
     )
 
 
+@app.get("/rt/rotas", tags=["Passageiro / Espacial"])
+def planejar_rotas_ab(
+    origem_lat: float = Query(..., description="Latitude do ponto de origem (Ponto A)"),
+    origem_lon: float = Query(..., description="Longitude do ponto de origem (Ponto A)"),
+    destino_lat: float = Query(..., description="Latitude do destino (Ponto B)"),
+    destino_lon: float = Query(..., description="Longitude do destino (Ponto B)"),
+    raio_m: float = Query(900.0, ge=150.0, le=2000.0, description="Raio máximo de caminhada na origem (m)"),
+    raio_destino_m: float = Query(900.0, ge=150.0, le=2000.0, description="Raio máximo de caminhada no destino (m)"),
+    raio_baldeacao_m: float = Query(250.0, ge=0.0, le=600.0, description="Caminhada máxima na baldeação (m)"),
+    incluir_baldeacao: bool = Query(True, description="Inclui trajetos completos com baldeação quando necessário ou vantajoso"),
+    max_baldeacoes: int = Query(2, ge=0, le=2, description="Máximo de baldeações (0=direta, 1 ou 2 baldeações / até 3 linhas)"),
+    modo: Literal["onibus", "brt"] | None = Query(None, description="Filtrar modal: onibus ou brt"),
+    limite: int = Query(6, ge=1, le=12),
+) -> dict[str, Any]:
+    """Planeja trajetos completos de A até B (linhas diretas, 1 ou 2 baldeações) na rede GTFS completa do Rio."""
+    rede = get_rede()
+    return rede.planejar_rotas(
+        origem_lat=origem_lat,
+        origem_lon=origem_lon,
+        destino_lat=destino_lat,
+        destino_lon=destino_lon,
+        raio_m=raio_m,
+        raio_destino_m=raio_destino_m,
+        raio_baldeacao_m=raio_baldeacao_m,
+        incluir_baldeacao=incluir_baldeacao,
+        max_baldeacoes=max_baldeacoes,
+        modo=modo,
+        limite=limite,
+    )
+
+
 @app.get("/rt/cco/impacto-clima", tags=["Decisão CCO / Secretaria"])
 def impacto_clima_cco(
     raio_m: float = Query(1500.0, ge=300.0, le=5000.0, description="Raio ao redor das estações com chuva para mapear linhas afetadas"),

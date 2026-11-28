@@ -9,6 +9,36 @@ import {
 const cache = new Map();          // texto normalizado -> resultado
 const cacheReverso = new Map();   // "lat,lon" -> {nome}
 
+// Lugares de referencia do Rio para sugestoes instantaneas e plano B resiliente
+export const LUGARES_RIO = [
+  { titulo: 'Praça Seca', bairro: 'Jacarepaguá', nome: 'Praça Seca, Jacarepaguá, Rio de Janeiro', lat: -22.8965, lon: -43.3522 },
+  { titulo: 'Central do Brasil', bairro: 'Centro', nome: 'Estação Central do Brasil, Centro, Rio de Janeiro', lat: -22.9035, lon: -43.1910 },
+  { titulo: 'Rua Visconde de Pirajá, 517', bairro: 'Ipanema', nome: 'Rua Visconde de Pirajá, 517, Ipanema, Rio de Janeiro', lat: -22.9840, lon: -43.2089 },
+  { titulo: 'Alfa Barra II', bairro: 'Barra da Tijuca', nome: 'Alfa Barra II, Avenida Lúcio Costa, Barra da Tijuca, Rio de Janeiro', lat: -23.0088, lon: -43.3801 },
+  { titulo: 'Terminal Alvorada', bairro: 'Barra da Tijuca', nome: 'Terminal Alvorada (BRT), Barra da Tijuca, Rio de Janeiro', lat: -23.0012, lon: -43.3657 },
+  { titulo: 'Copacabana (Posto 4)', bairro: 'Copacabana', nome: 'Avenida Nossa Senhora de Copacabana, Copacabana, Rio de Janeiro', lat: -22.9711, lon: -43.1882 },
+  { titulo: 'Botafogo Praia Shopping', bairro: 'Botafogo', nome: 'Praia de Botafogo, Botafogo, Rio de Janeiro', lat: -22.9476, lon: -43.1825 },
+  { titulo: 'Praça Saens Peña', bairro: 'Tijuca', nome: 'Praça Saens Peña, Tijuca, Rio de Janeiro', lat: -22.9245, lon: -43.2325 },
+  { titulo: 'Madureira (Mercadão)', bairro: 'Madureira', nome: 'Estação Madureira / Mercadão, Madureira, Rio de Janeiro', lat: -22.8752, lon: -43.3372 },
+  { titulo: 'Estádio do Maracanã', bairro: 'Maracanã', nome: 'Maracanã, Rio de Janeiro', lat: -22.9121, lon: -43.2302 },
+  { titulo: 'Largo da Carioca', bairro: 'Centro', nome: 'Largo da Carioca, Centro, Rio de Janeiro', lat: -22.9073, lon: -43.1777 },
+  { titulo: 'Rodoviária Novo Rio', bairro: 'Santo Cristo', nome: 'Rodoviária do Rio, Santo Cristo, Rio de Janeiro', lat: -22.8992, lon: -43.2094 },
+  { titulo: 'Aeroporto Santos Dumont', bairro: 'Centro', nome: 'Aeroporto Santos Dumont, Centro, Rio de Janeiro', lat: -22.9105, lon: -43.1631 },
+  { titulo: 'Recreio Shopping', bairro: 'Recreio', nome: 'Avenida das Américas, Recreio dos Bandeirantes, Rio de Janeiro', lat: -23.0218, lon: -43.4658 },
+  { titulo: 'Méier (Rua Dias da Cruz)', bairro: 'Méier', nome: 'Rua Dias da Cruz, Méier, Rio de Janeiro', lat: -22.9022, lon: -43.2797 },
+  { titulo: 'Campo Grande (Calçadão)', bairro: 'Campo Grande', nome: 'Estação Campo Grande, Rio de Janeiro', lat: -22.9016, lon: -43.5561 },
+];
+
+export function lugaresPopulares(texto = '') {
+  const q = normalizar(texto);
+  if (!q) return LUGARES_RIO.slice(0, 6);
+  return LUGARES_RIO.filter((l) =>
+    normalizar(l.titulo).includes(q) ||
+    normalizar(l.bairro).includes(q) ||
+    normalizar(l.nome).includes(q)
+  ).slice(0, 5);
+}
+
 // Fila simples: garante 1 consulta por segundo para o Nominatim.
 let ultima = Promise.resolve();
 let ultimoInstante = 0;
@@ -116,9 +146,14 @@ export async function buscarEndereco(texto, opcao = {}) {
 
   if (!resultado || !resultado.length) {
     const arq = nomeMock(texto);
-    if (!arq) return resultado || [];
-    try { resultado = await lerMock(arq); } catch (_) { return []; }
+    if (arq) {
+      try { resultado = await lerMock(arq); } catch (_) { resultado = []; }
+    }
   }
+  if (!resultado || !resultado.length) {
+    resultado = lugaresPopulares(texto);
+  }
+  if (!resultado || !resultado.length) return [];
 
   cache.set(chave, resultado);
   return resultado;
