@@ -57,10 +57,14 @@ def _api():
     return api
 
 
-def ferramenta_prever_chegadas(stop_id: str, servico: Optional[str] = None) -> dict[str, Any]:
+def ferramenta_prever_chegadas(
+    stop_id: str,
+    servico: Optional[str] = None,
+    hora_simulada: Optional[str] = None,
+) -> dict[str, Any]:
     api = _api()
     try:
-        r = api.chegadas_no_ponto(stop_id, servico=servico, fonte=None, hora_simulada=None, janela_min=6)
+        r = api.chegadas_no_ponto(stop_id, servico=servico, fonte=None, hora_simulada=hora_simulada, janela_min=10)
     except Exception as e:  # HTTPException do GTFS (ponto ou linha inexistente)
         return {"erro": getattr(e, "detail", str(e)), "proximas_chegadas": []}
     chegadas = [
@@ -144,9 +148,9 @@ FERRAMENTAS_LLM = [
 ]
 
 
-def _executar(nome: str, entrada: dict) -> Any:
+def _executar(nome: str, entrada: dict, hora_simulada: Optional[str] = None) -> Any:
     if nome == "prever_chegadas_no_ponto":
-        return ferramenta_prever_chegadas(entrada["stop_id"], entrada.get("servico"))
+        return ferramenta_prever_chegadas(entrada["stop_id"], entrada.get("servico"), hora_simulada=hora_simulada)
     if nome == "buscar_linhas_alternativas":
         return ferramenta_alternativas(entrada["servico"], entrada["stop_id"], entrada.get("stop_id_destino"))
     if nome == "consultar_avisos":
@@ -261,7 +265,13 @@ def _extrair_json(texto: str) -> dict:
     return json.loads(texto[ini : fim + 1])
 
 
-def _agente_llm(rotina: dict, base: dict, chamadas: list[dict], prazo: float) -> Optional[dict]:
+def _agente_llm(
+    rotina: dict,
+    base: dict,
+    chamadas: list[dict],
+    prazo: float,
+    hora_simulada: Optional[str] = None,
+) -> Optional[dict]:
     if not os.environ.get("ANTHROPIC_API_KEY"):
         return None
     try:
@@ -274,15 +284,26 @@ def _agente_llm(rotina: dict, base: dict, chamadas: list[dict], prazo: float) ->
     msgs: list[dict] = [{
         "role": "user",
         "content": "Rotina: " + json.dumps(rotina, ensure_ascii=False)
-        + "\nDecisão de base (código): " + json.dumps(base_sem_ruido, ensure_ascii=False, default=str),
+        + "\nDecisão de base (código, já consultou previsão no ponto de embarque e avisos): "
+        + json.dumps(base_sem_ruido, ensure_ascii=False, default=str),
     }]
-    for _ in range(cfg["max_rodadas"] + 1):
+    haiku = "haiku" in cfg["modelo"]
+    for rodada in range(cfg["max_rodadas"] + 1):
         restante = prazo - time.monotonic()
         if restante < 1.0:
             return None
-        resp = cliente.with_options(timeout=restante).messages.create(
-            model=cfg["modelo"], max_tokens=700, system=PROMPT_SISTEMA, tools=FERRAMENTAS_LLM, messages=msgs,
-        )
+        kwargs: dict[str, Any] = {
+            "model": cfg["modelo"],
+            "max_tokens": 700,
+            "system": PROMPT_SISTEMA,
+            "tools": FERRAMENTAS_LLM,
+            "messages": msgs,
+        }
+        if haiku:
+            kwargs["thinking"] = {"type": "disabled"}
+        if rodada >= cfg["max_rodadas"] or restante < 2.2:
+            kwargs["tool_choice"] = {"type": "none"}
+        resp = cliente.with_options(timeout=restante).messages.create(**kwargs)
         if resp.stop_reason != "tool_use":
             texto = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
             saida = _extrair_json(texto)
@@ -293,7 +314,7 @@ def _agente_llm(rotina: dict, base: dict, chamadas: list[dict], prazo: float) ->
         for b in resp.content:
             if getattr(b, "type", "") != "tool_use":
                 continue
-            saida = _executar(b.name, dict(b.input))
+            saida = _executar(b.name, dict(b.input), hora_simulada=hora_simulada)
             chamadas.append({"nome": b.name, "entrada": dict(b.input), "resumo": _resumo(b.name, saida), "por": "agente"})
             resultados.append({"type": "tool_result", "tool_use_id": b.id, "content": json.dumps(saida, ensure_ascii=False, default=str)[:6000]})
         msgs.append({"role": "user", "content": resultados})
@@ -321,7 +342,7 @@ def responder(rotina: dict, agora_utc: Optional[str] = None) -> dict[str, Any]:
     stop = rotina["stop_embarque"]
     chamadas: list[dict] = []
 
-    prev = ferramenta_prever_chegadas(stop, servico)
+    prev = ferramenta_prever_chegadas(stop, servico, hora_simulada=agora_utc)
     chamadas.append({"nome": "prever_chegadas_no_ponto", "entrada": {"stop_id": stop, "servico": servico}, "resumo": _resumo("prever_chegadas_no_ponto", prev), "por": "codigo"})
     avisos = ferramenta_avisos(servico, None)
     chamadas.append({"nome": "consultar_avisos", "entrada": {"servico": servico}, "resumo": _resumo("consultar_avisos", avisos), "por": "codigo"})
@@ -339,7 +360,7 @@ def responder(rotina: dict, agora_utc: Optional[str] = None) -> dict[str, Any]:
         "agora_utc": agora.strftime("%Y-%m-%dT%H:%M:%SZ"), "decidido_por": "regra",
     }
     try:
-        llm = _agente_llm(rotina, base, chamadas, prazo)
+        llm = _agente_llm(rotina, base, chamadas, prazo, hora_simulada=agora_utc)
     except Exception as e:
         log.warning("agente do passageiro caiu para a regra: %s", e)
         llm = None
