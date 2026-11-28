@@ -1,20 +1,27 @@
-"""Banco da triagem (SQLite, biblioteca padrão, sem ORM).
+"""Banco da triagem (SQLite local ou PostgreSQL/Supabase em produção, sem ORM).
 
-Uma conexão compartilhada com ``check_same_thread=False`` e um lock: o laço por minuto
-(frente 1) e as rotas FastAPI rodam em threads diferentes.
+Uma conexão compartilhada e um lock: o laço por minuto (frente 1) e as rotas FastAPI rodam em
+threads diferentes.
 
-Caminho em ``TRIAGEM_DB`` (padrão ``triagem/triagem.db``). As tabelas nascem na importação.
+Com ``DATABASE_URL`` definida (Supabase, Session pooler, porta 5432) usa PostgreSQL via psycopg 3;
+as consultas continuam escritas no dialeto SQLite e ``_Pg`` traduz o pouco que muda (``?``,
+``INSERT OR IGNORE``, ``lastrowid``). Sem ela, SQLite em ``TRIAGEM_DB`` (padrão
+``triagem/triagem.db``). As tabelas nascem na importação.
 Campos JSON ficam como texto e voltam decodificados. IDs e ``servico`` sempre texto.
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 import time
 import threading
 from datetime import datetime, timezone
 from typing import Any, Optional
+
+DATABASE_URL = (os.environ.get("DATABASE_URL") or "").strip()
+USA_PG = DATABASE_URL.startswith(("postgres://", "postgresql://"))
 
 DB_PATH = os.environ.get(
     "TRIAGEM_DB", os.path.join(os.path.dirname(os.path.abspath(__file__)), "triagem.db")
@@ -48,7 +55,7 @@ JSON_CAMPOS = {"stop_ids", "ferramentas_usadas", "casos_parecidos", "solucao_pro
 BOOL_CAMPOS = {"simulado", "ok"}
 
 _lock = threading.RLock()
-_conn: Optional[sqlite3.Connection] = None
+_conn: Any = None
 
 # Último "agora" do relógio simulado visto por processar(); as rotas usam para carimbar datas.
 _agora_simulado: Optional[str] = None
@@ -90,7 +97,7 @@ def _enc(campo: str, valor: Any) -> Any:
     return valor
 
 
-def _dec(row: Optional[sqlite3.Row]) -> Optional[dict]:
+def _dec(row: Any) -> Optional[dict]:
     if row is None:
         return None
     d = dict(row)
@@ -105,16 +112,67 @@ def _dec(row: Optional[sqlite3.Row]) -> Optional[dict]:
     return d
 
 
-def _con() -> sqlite3.Connection:
+class _PgCursor:
+    def __init__(self, cur, lastrowid=None):
+        self._cur, self.lastrowid, self.rowcount = cur, lastrowid, cur.rowcount
+
+    def fetchone(self):
+        return self._cur.fetchone() if self._cur.description else None
+
+    def fetchall(self):
+        return self._cur.fetchall() if self._cur.description else []
+
+
+class _Pg:
+    """Mesma interface usada aqui da conexão sqlite3, sobre psycopg 3 em autocommit."""
+
+    _RETORNA_SEQ = re.compile(r"\s*INSERT INTO (cartoes|alertas)\b", re.I)
+
+    def __init__(self, url: str):
+        self.url, self._c = url, None
+
+    def _get(self):
+        if self._c is None or self._c.closed:
+            import psycopg
+            from psycopg.rows import dict_row
+            # prepare_threshold=None: compatível também com o Transaction pooler (porta 6543).
+            self._c = psycopg.connect(self.url, row_factory=dict_row, autocommit=True,
+                                      connect_timeout=10, prepare_threshold=None)
+        return self._c
+
+    def execute(self, sql: str, params=()):
+        sql = sql.replace("?", "%s")
+        if re.match(r"\s*INSERT OR IGNORE\b", sql, re.I):
+            sql = re.sub(r"INSERT OR IGNORE", "INSERT", sql, count=1, flags=re.I) + " ON CONFLICT DO NOTHING"
+        retorna = bool(self._RETORNA_SEQ.match(sql))
+        if retorna:
+            sql += " RETURNING seq"
+        import psycopg
+        try:
+            cur = self._get().execute(sql, list(params))
+        except (psycopg.OperationalError, psycopg.InterfaceError):
+            # conexão caiu (pooler fecha ociosas): reconecta uma vez
+            self._c = None
+            cur = self._get().execute(sql, list(params))
+        return _PgCursor(cur, cur.fetchone()["seq"] if retorna else None)
+
+    def commit(self):  # autocommit
+        pass
+
+
+def _con():
     global _conn
     if _conn is None:
-        os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
-        _conn = sqlite3.connect(DB_PATH, check_same_thread=False)
-        _conn.row_factory = sqlite3.Row
+        if USA_PG:
+            _conn = _Pg(DATABASE_URL)
+        else:
+            os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
+            _conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+            _conn.row_factory = sqlite3.Row
     return _conn
 
 
-def _exec(sql: str, params: tuple | list = ()) -> sqlite3.Cursor:
+def _exec(sql: str, params: tuple | list = ()):
     with _lock:
         c = _con()
         cur = c.execute(sql, params)
@@ -211,7 +269,25 @@ def _garantir_modos() -> None:
         )
 
 
+# Mesmo esquema no PostgreSQL (Supabase). As migrações em supabase/migrations criam isto com RLS;
+# aqui fica idempotente para um banco novo e para as colunas que entraram depois.
+SCHEMA_PG = [
+    re.sub(r"\bREAL\b", "DOUBLE PRECISION",
+           stmt.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY"))
+    for stmt in (x.strip() for x in SCHEMA.split(";")) if stmt
+]
+
+
 def iniciar() -> None:
+    if USA_PG:
+        with _lock:
+            c = _con()
+            for stmt in SCHEMA_PG:
+                c.execute(stmt)
+            for tabela, coluna, tipo in _COLUNAS_NOVAS:
+                c.execute(f"ALTER TABLE {tabela} ADD COLUMN IF NOT EXISTS {coluna} {tipo}")
+        _garantir_modos()
+        return
     with _lock:
         _con().executescript(SCHEMA)
         for tabela, coluna, tipo in _COLUNAS_NOVAS:
@@ -226,6 +302,11 @@ def limpar() -> None:
     """Apaga todos os dados e zera os contadores de ID (usado pelo seed)."""
     with _lock:
         c = _con()
+        if USA_PG:
+            c.execute(f"TRUNCATE {', '.join(TABELAS)} RESTART IDENTITY")
+            definir_agora(None)
+            _garantir_modos()
+            return
         for t in TABELAS:
             c.execute(f"DELETE FROM {t}")
         try:

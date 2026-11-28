@@ -20,6 +20,8 @@ import tempfile
 _TMP = tempfile.mkdtemp(prefix="triagem-fluxo-")
 os.environ["TRIAGEM_DB"] = os.path.join(_TMP, "triagem.db")  # antes de importar triagem.db
 os.environ.pop("TRIAGEM_FONTE", None)
+if "supabase" in os.environ.get("DATABASE_URL", ""):  # o teste limpa as tabelas: nunca no banco real
+    os.environ.pop("DATABASE_URL")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
