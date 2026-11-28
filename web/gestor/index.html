@@ -79,6 +79,63 @@
   details.calar .lote{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:0 0 12px;font-size:14px;color:var(--texto-2)}
   details.calar .lote .btn{min-height:40px;padding:0 16px;font-size:14px}
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:30px;background:var(--azul);color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;z-index:9}
+  /* painel da gestão (dashboard) */
+  .painel-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:6px}
+  .painel-cab h1{font-size:40px}
+  .painel-ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--texto-2)}
+  .painel-ctl .btn{min-height:40px;padding:0 16px;font-size:14px}
+  .painel-ctl .hora{font-family:Saira,'Arial Narrow',Arial,sans-serif;font-stretch:72%;font-weight:800;font-size:30px;color:var(--azul)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 22px}
+  .chip{border:1px solid var(--linha);background:var(--branco);color:var(--texto-2);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .chip.ativo{background:var(--azul);border-color:var(--azul);color:#fff}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-bottom:30px}
+  .tile{background:var(--branco);border:1px solid var(--linha);border-radius:12px;padding:14px 16px;display:grid;gap:4px;text-decoration:none;color:inherit}
+  a.tile:hover{border-color:var(--azul)}
+  .tile b{font-family:Saira,'Arial Narrow',Arial,sans-serif;font-stretch:72%;font-weight:800;font-size:36px;line-height:1;color:var(--azul)}
+  .tile span{font-size:13px;color:var(--texto-2)}
+  .tile .meta{font-size:12px;font-weight:700}
+  .tile.ok b,.tile.ok .meta{color:var(--ok)} .tile.mal b,.tile.mal .meta{color:var(--atrasado)}
+  .barra-meta{height:6px;border-radius:99px;background:var(--nevoa);position:relative;overflow:visible;margin-top:4px}
+  .barra-meta i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--azul)}
+  .tile.ok .barra-meta i{background:var(--ok)} .tile.mal .barra-meta i{background:var(--atrasado)}
+  .barra-meta em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--texto)}
+  .grade-painel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 40px}
+  .grade-painel .larga{grid-column:1 / -1}
+  @media (max-width:1000px){.grade-painel{grid-template-columns:1fr}}
+  .funil{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:12px}
+  @media (max-width:800px){.funil{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .etapa{background:var(--nevoa);border-radius:10px;padding:12px 14px;position:relative}
+  .etapa b{display:block;font-family:Saira,'Arial Narrow',Arial,sans-serif;font-stretch:72%;font-weight:800;font-size:30px;color:var(--azul);line-height:1.1}
+  .etapa span{font-size:13px;color:var(--texto-2)}
+  .etapa .quem{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--texto-2);margin-bottom:4px}
+  .etapa.agente{box-shadow:inset 4px 0 0 var(--ciano)} .etapa.humano{box-shadow:inset 4px 0 0 var(--ambar)}
+  .hbar{display:grid;grid-template-columns:150px minmax(0,1fr) 48px;gap:10px;align-items:center;padding:7px 0;font-size:14px}
+  .hbar .trilho{height:14px;background:var(--nevoa);border-radius:4px;overflow:hidden}
+  .hbar .trilho i{display:block;height:100%;border-radius:4px}
+  .hbar .v{text-align:right;font-weight:700;color:var(--azul)}
+  .hbar.clic{cursor:pointer;border-radius:6px} .hbar.clic:hover{background:var(--nevoa)}
+  .colunas{display:flex;align-items:flex-end;gap:6px;height:150px;margin-top:14px;border-bottom:1px solid var(--linha);padding-bottom:2px}
+  .colunas .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;min-width:0}
+  .colunas .col i{display:block;width:100%;max-width:38px;background:var(--azul);border-radius:4px 4px 0 0}
+  .colunas .col small{font-size:12px;font-weight:700;color:var(--azul)}
+  .eixo{display:flex;gap:6px;font-size:11px;color:var(--texto-2)} .eixo span{flex:1;text-align:center;min-width:0;overflow:hidden}
+  .modo-linha{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--linha);font-size:14px}
+  .modo-linha .tag{justify-self:end;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--nevoa);color:var(--azul)}
+  .modo-linha .tag.supervisionado{background:#FFF3D6;color:#7A4B00} .modo-linha .tag.autonomo{background:#E3F4EA;color:var(--ok)}
+  .modo-linha .progresso{grid-column:1 / -1;height:6px;background:var(--nevoa);border-radius:99px;overflow:hidden}
+  .modo-linha .progresso i{display:block;height:100%;background:var(--ciano)}
+  .frota{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+  .frota .etapa b{font-size:26px}
+  .ativ{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--linha);font-size:14px}
+  .ativ .h{font-weight:700;color:var(--azul)}
+  .ativ .d{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--nevoa);color:var(--azul);white-space:nowrap}
+  .ativ .d.diverge{background:#FDE8DD;color:var(--atrasado)}
+  .rotina{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:12px}
+  .rotina a{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;text-decoration:none;color:inherit;background:var(--branco);border:1px solid var(--linha);border-radius:10px;padding:12px 14px}
+  .rotina a:hover{border-color:var(--azul)}
+  .rotina .st{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;background:var(--ok)}
+  .rotina .st.pend{background:var(--atrasado)} .rotina .st.info{background:var(--azul)}
+  .rotina b{font-size:15px} .rotina .sub{grid-column:2;font-size:13px}
 </style>
 </head>
 <body>
@@ -102,6 +159,7 @@
   <a class="marca" href="../index.html"><img src="../assets/marca/simbolo.svg" alt=""><b>Já Chego</b><span>Gestão</span></a>
   <nav class="menu">
     <a href="#operacao" data-p="operacao" class="ativo">Operação ao vivo</a>
+    <a href="#painel" data-p="painel">Painel da gestão</a>
     <a href="#modos" data-p="modos">Modos do agente</a>
     <a href="#registro" data-p="registro">Indicadores e registro</a>
   </nav>
@@ -154,6 +212,70 @@
     <div id="l-linhas"><p class="vazio">—</p></div>
   </div>
  </div>
+</div>
+
+<div class="wrap pagina" id="p-painel">
+  <div class="painel-cab">
+    <div>
+      <h1>Painel da gestão</h1>
+      <div class="sub">Visão geral da operação, do agente e das decisões da Secretaria · atualiza a cada 10 s</div>
+    </div>
+    <div class="painel-ctl">
+      <span class="hora" id="pn-hora">—</span>
+      <span id="pn-fonte"></span>
+      <button class="btn contorno" id="pn-atualizar" title="Busca de novo todos os dados do painel">Atualizar agora</button>
+      <a class="btn contorno" href="#operacao">Ir para a operação</a>
+    </div>
+  </div>
+  <p class="resumo" id="pn-resumo">Carregando o painel…</p>
+  <div class="chips" id="pn-filtro" role="group" aria-label="Filtrar o painel por tipo de ocorrência"></div>
+
+  <div class="tiles" id="pn-tiles"></div>
+
+  <div class="grade-painel">
+    <div class="secao larga">
+      <div class="secao-cab"><h2>Fluxo do agente até o passageiro</h2><span class="sub">detector → agente de triagem → operador → aviso publicado</span></div>
+      <div class="funil" id="pn-funil"></div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-cab"><h2>Ocorrências por tipo</h2><span class="sub">fila + avisos ativos · clique para filtrar</span></div>
+      <div id="pn-tipos"><p class="vazio">—</p></div>
+    </div>
+    <div class="secao">
+      <div class="secao-cab"><h2>Linhas mais afetadas</h2><span class="sub">clique para ver na operação</span></div>
+      <div class="lateral" id="pn-linhas"><p class="vazio">—</p></div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-cab"><h2>Decisões ao longo do tempo</h2><span class="sub">a cada 15 min · horário do Rio</span></div>
+      <div id="pn-tempo"><p class="vazio">—</p></div>
+    </div>
+    <div class="secao">
+      <div class="secao-cab"><h2>O que a operação decidiu</h2><span class="sub">decisões registradas no decisoes.csv</span></div>
+      <div id="pn-decisoes"><p class="vazio">—</p></div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-cab"><h2>Modos do agente</h2><a class="sub" href="#modos">ajustar modos</a></div>
+      <div id="pn-modos"><p class="vazio">—</p></div>
+    </div>
+    <div class="secao">
+      <div class="secao-cab"><h2>Avisos para o passageiro</h2><span class="sub">ativos agora</span></div>
+      <div class="lateral" id="pn-avisos"><p class="vazio">—</p></div>
+      <h3 style="margin-top:22px">Frota ao vivo</h3>
+      <div class="frota" id="pn-frota"><p class="vazio">Consultando a SMTR…</p></div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-cab"><h2>Atividade recente</h2><span class="sub">últimas decisões, com quem decidiu</span></div>
+      <div id="pn-ativ"><p class="vazio">—</p></div>
+    </div>
+    <div class="secao">
+      <div class="secao-cab"><h2>Rotina do gestor</h2><span class="sub">o que precisa de você agora</span></div>
+      <div class="rotina" id="pn-rotina"></div>
+    </div>
+  </div>
 </div>
 
 <div class="wrap pagina" id="p-modos">
@@ -577,6 +699,192 @@ async function tudo(forcar){ await Promise.all([relogio(), atualizarFila(forcar)
 tudo();
 setInterval(() => { relogio(); atualizarFila(); }, 5000);
 setInterval(carregarModos, 30000);
+
+// ---------- painel da gestão (dashboard) ----------
+// Junta, numa página só, tudo o que o gestor acompanha: fila, agente, modos, avisos, frota e o registro das decisões.
+// Usa só as rotas do CONTRACTS.md (/fila, /indicadores, /avisos, /modos, /relogio, /decisoes.csv) e /rt/modos/resumo.
+const PN = {filtro: "todos", ind: null, avisos: [], modos: {}, decisoes: [], frota: null, frotaEm: 0, carregando: false};
+const PN_DECISAO = {aceitar:"Publicou / concordou", ajustar:"Ajustou o texto", rejeitar:"Rejeitou", manter:"Manteve", corrigir:"Corrigiu", retirar:"Retirou", enviar:"Enviou (crítico)", nao_enviar:"Não enviou", outra:"Outra ação"};
+const PN_CONCORDA = new Set(["aceitar", "manter"]);
+const PN_MODAL = {onibus:"Ônibus", brt:"BRT", vlt:"VLT"};
+
+// CSV com aspas e quebras de linha dentro do texto
+function pnCSV(txt){
+  const linhas = []; let campo = "", linha = [], aspas = false;
+  for (let i = 0; i < txt.length; i++){
+    const ch = txt[i];
+    if (aspas){ if (ch === '"'){ if (txt[i + 1] === '"'){ campo += '"'; i++; } else aspas = false; } else campo += ch; }
+    else if (ch === '"') aspas = true;
+    else if (ch === ","){ linha.push(campo); campo = ""; }
+    else if (ch === "\n"){ linha.push(campo); linhas.push(linha); linha = []; campo = ""; }
+    else if (ch !== "\r") campo += ch;
+  }
+  if (campo || linha.length){ linha.push(campo); linhas.push(linha); }
+  const [cab, ...resto] = linhas;
+  return cab ? resto.filter(l => l.length > 1).map(l => Object.fromEntries(cab.map((k, j) => [k, l[j] ?? ""]))) : [];
+}
+const pnPct = v => v == null ? "—" : Math.round(v * 100) + "%";
+const pnPassa = c => PN.filtro === "todos" || c.tipo === PN.filtro;
+
+async function pnCarregar(){
+  if (PN.carregando) return; PN.carregando = true;
+  const tarefas = [
+    api("/indicadores").then(v => PN.ind = v).catch(() => {}),
+    api("/avisos").then(v => PN.avisos = Array.isArray(v) ? v : []).catch(() => {}),
+    api("/modos").then(v => PN.modos = v || {}).catch(() => {}),
+    fetch(API + "/decisoes.csv").then(r => r.ok ? r.text() : "").then(t => PN.decisoes = pnCSV(t || "")).catch(() => {}),
+  ];
+  // a frota ao vivo consulta a SMTR: no máximo uma vez por minuto
+  if (Date.now() - PN.frotaEm > 60000){ PN.frotaEm = Date.now(); tarefas.push(api("/rt/modos/resumo").then(v => PN.frota = v).catch(() => { PN.frota = PN.frota || {erro: true}; })); }
+  await Promise.all(tarefas);
+  PN.carregando = false;
+  pnRender();
+}
+
+function pnRender(){
+  if (!document.getElementById("p-painel")?.classList.contains("ativa")) return;
+  const ind = PN.ind || {};
+  const fCrit = fila.criticos.filter(pnPassa), fSub = fila.subiram.filter(pnPassa), fRev = fila.revisar.filter(pnPassa);
+  const avisar = fSub.filter(c => c.recomendacao !== "nao_avisar"), calar = fSub.filter(c => c.recomendacao === "nao_avisar");
+  const avisos = PN.avisos.filter(pnPassa);
+  const esperando = avisar.length + fCrit.length;
+  const dec = PN.decisoes;
+
+  // relógio do replay (mesma fonte do topo da operação)
+  $("#pn-hora").textContent = $("#hora").textContent || "—";
+  $("#pn-fonte").innerHTML = $("#fonte").innerHTML || "";
+
+  // filtro por tipo
+  const tipos = new Set([...fila.criticos, ...fila.subiram, ...fila.revisar, ...PN.avisos].map(c => c.tipo).filter(Boolean));
+  Object.keys(PN.modos).forEach(t => tipos.add(t));
+  if (PN.filtro !== "todos" && !tipos.has(PN.filtro)) PN.filtro = "todos";
+  $("#pn-filtro").innerHTML = ["todos", ...tipos].map(t => `<button class="chip ${t === PN.filtro ? "ativo" : ""}" data-pn-tipo="${esc(t)}">${t === "todos" ? "Todos os tipos" : esc(rotuloTipo(t).replace(/^./, x => x.toUpperCase()))}</button>`).join("");
+
+  // resumo em texto
+  const r = [`Há <b>${esperando} ${esperando === 1 ? "alerta" : "alertas"}</b> esperando decisão${fCrit.length ? `, sendo <b>${fCrit.length} ${fCrit.length === 1 ? "caso crítico" : "casos críticos"}</b>` : ""}.`];
+  r.push(`<b>${avisos.length}</b> ${avisos.length === 1 ? "aviso ativo" : "avisos ativos"} para o passageiro e <b>${dec.length}</b> ${dec.length === 1 ? "decisão registrada" : "decisões registradas"} no decisoes.csv.`);
+  if (ind.n_decisoes) r.push(`O agente concorda com a operação em <b>${pnPct(ind.concordancia)}</b> das decisões.`);
+  $("#pn-resumo").innerHTML = r.join(" ");
+
+  // indicadores com meta
+  const tile = (v, rot, cls, meta, barra, href) => `<${href ? `a href="${href}"` : "div"} class="tile ${cls || ""}"><b>${esc(v)}</b><span>${esc(rot)}</span>${barra != null ? `<div class="barra-meta"><i style="width:${Math.max(0, Math.min(100, barra.v * 100))}%"></i>${barra.meta != null ? `<em style="left:${barra.meta * 100}%" title="meta"></em>` : ""}</div>` : ""}${meta ? `<span class="meta">${esc(meta)}</span>` : ""}</${href ? "a" : "div"}>`;
+  const t = [];
+  t.push(tile(esperando, "esperando sua decisão", esperando ? "mal" : "ok", esperando ? "abrir a fila" : "fila em dia", null, "#operacao"));
+  t.push(tile(fCrit.length, "casos críticos", fCrit.length ? "mal" : "ok", fCrit.length ? "decisão sempre humana" : "nenhum agora", null, "#operacao"));
+  t.push(tile(fRev.length, "publicados para revisar", fRev.length ? "mal" : "ok", "modo supervisionado", null, "#operacao"));
+  t.push(tile(avisos.length, "avisos ativos ao passageiro", "", (n => `${n} ${n === 1 ? "confirmado" : "confirmados"} por pessoa`)(avisos.filter(a => a.selo === "confirmado").length)));
+  if (ind.concordancia != null) t.push(tile(pnPct(ind.concordancia), `concordância em ${ind.n_decisoes || 0} decisões`, ind.concordancia >= .85 ? "ok" : "mal", "meta 85%", {v: ind.concordancia, meta: .85}, "#registro"));
+  if (ind.previsao_2min != null) t.push(tile(pnPct(ind.previsao_2min), "previsão de chegada ≤ 2 min", ind.previsao_2min >= .9 ? "ok" : "mal", "meta 90%", {v: ind.previsao_2min, meta: .9}));
+  if (ind.tempo_ate_alerta_s != null) t.push(tile(ind.tempo_ate_alerta_s < 60 ? "< 1 min" : Math.round(ind.tempo_ate_alerta_s / 60) + " min", "do sinal ao alerta", ind.tempo_ate_alerta_s <= 120 ? "ok" : "mal", "meta até 2 min", {v: Math.min(1, ind.tempo_ate_alerta_s / 240), meta: .5}));
+  if (ind.retirada != null) t.push(tile(pnPct(ind.retirada), "alertas retirados", ind.retirada <= .1 ? "ok" : "mal", "quanto menor, melhor"));
+  $("#pn-tiles").innerHTML = t.join("");
+
+  // funil do fluxo agêntico
+  const triados = fila.criticos.length + fila.subiram.length + fila.revisar.length + dec.length;
+  const etapa = (n, rot, quem, cls) => `<div class="etapa ${cls}"><span class="quem">${quem}</span><b>${n}</b><span>${rot}</span></div>`;
+  $("#pn-funil").innerHTML = [
+    etapa(triados, "ocorrências triadas pelo agente", "Agente", "agente"),
+    etapa(calar.length, "o agente sugere não avisar", "Agente", "agente"),
+    etapa(esperando, "esperando o operador", "Operador", "humano"),
+    etapa(dec.length, "decisões registradas", "Operador", "humano"),
+    etapa(PN.avisos.length, "avisos no ar para o passageiro", "Passageiro", ""),
+  ].join("");
+
+  // ocorrências por tipo (sempre todas, para servir de filtro)
+  const porTipo = {};
+  [...fila.criticos, ...fila.subiram, ...fila.revisar, ...PN.avisos].forEach(c => { if (c.tipo) porTipo[c.tipo] = (porTipo[c.tipo] || 0) + 1; });
+  const maxT = Math.max(1, ...Object.values(porTipo));
+  $("#pn-tipos").innerHTML = Object.keys(porTipo).length ? Object.entries(porTipo).sort((a, b) => b[1] - a[1]).map(([tp, n]) =>
+    `<div class="hbar clic" data-pn-tipo="${esc(tp)}" title="Filtrar o painel por ${esc(rotuloTipo(tp))}" style="${PN.filtro === tp ? "background:var(--nevoa)" : ""}"><span>${esc(rotuloTipo(tp).replace(/^./, x => x.toUpperCase()))}</span><span class="trilho"><i style="width:${n / maxT * 100}%;background:${COR_TIPO[tp] || "#004B87"}"></i></span><span class="v">${n}</span></div>`).join("")
+    : `<p class="vazio">Sem ocorrências agora.</p>`;
+
+  // linhas mais afetadas
+  const porLinha = {};
+  [...fCrit, ...fSub, ...fRev, ...avisos].forEach(c => { if (!c.servico) return; const k = porLinha[c.servico] = porLinha[c.servico] || {n: 0, crit: 0, dest: destinoDoTexto(c.texto_sugerido || c.texto)}; k.n++; if (c.classe === "critico") k.crit++; });
+  const topL = Object.entries(porLinha).sort((a, b) => b[1].n - a[1].n).slice(0, 7);
+  $("#pn-linhas").innerHTML = topL.length ? topL.map(([s, v]) => `<div class="item" style="cursor:pointer" data-pn-linha="${esc(s)}">${letreiro(s, v.dest)}<span class="n">${v.n} ${v.n > 1 ? "ocorrências" : "ocorrência"}${v.crit ? ` · ${v.crit} crítico` : ""}</span></div>`).join("")
+    : `<p class="vazio">Nenhuma linha com ocorrência${PN.filtro !== "todos" ? " neste tipo" : ""}.</p>`;
+
+  // decisões ao longo do tempo (blocos de 15 min)
+  const blocos = {};
+  dec.forEach(d => { const h = hhmm(d.decidido_em); if (!h) return; const [hh, mm] = h.split(":"); const k = `${hh}:${String(Math.floor(+mm / 15) * 15).padStart(2, "0")}`; blocos[k] = (blocos[k] || 0) + 1; });
+  const ks = Object.keys(blocos).sort().slice(-12); const maxB = Math.max(1, ...ks.map(k => blocos[k]));
+  $("#pn-tempo").innerHTML = ks.length ? `<div class="colunas">${ks.map(k => `<div class="col" title="${blocos[k]} decisões a partir de ${k}"><small>${blocos[k]}</small><i style="height:${blocos[k] / maxB * 100}%"></i></div>`).join("")}</div><div class="eixo">${ks.map(k => `<span>${k}</span>`).join("")}</div>`
+    : `<p class="vazio">Nenhuma decisão registrada ainda. Elas aparecem aqui conforme a operação decide na fila.</p>`;
+
+  // distribuição das decisões
+  const porDec = {}; dec.forEach(d => { const k = d.decisao_humana || "—"; porDec[k] = (porDec[k] || 0) + 1; });
+  const maxD = Math.max(1, ...Object.values(porDec));
+  const conc = dec.filter(d => PN_CONCORDA.has(d.decisao_humana)).length;
+  $("#pn-decisoes").innerHTML = dec.length ? Object.entries(porDec).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
+    `<div class="hbar"><span>${esc(PN_DECISAO[k] || k)}</span><span class="trilho"><i style="width:${n / maxD * 100}%;background:${PN_CONCORDA.has(k) ? "var(--ok)" : k === "retirar" || k === "rejeitar" ? "var(--atrasado)" : "var(--ambar)"}"></i></span><span class="v">${n}</span></div>`).join("")
+    + `<p class="sub" style="margin-top:10px">${conc} de ${dec.length} decisões confirmaram a proposta do agente. <a href="${esc(API)}/decisoes.csv" download="decisoes.csv">Baixar decisoes.csv</a></p>`
+    : `<p class="vazio">Nenhuma decisão registrada ainda.</p>`;
+
+  // modos do agente
+  const modos = Object.entries(PN.modos).filter(([tp]) => PN.filtro === "todos" || tp === PN.filtro);
+  $("#pn-modos").innerHTML = modos.length ? modos.map(([tp, v]) => {
+    const n = v.n || 0, prog = Math.min(1, n / 10);
+    return `<div class="modo-linha"><span><b>${esc(rotuloTipo(tp).replace(/^./, x => x.toUpperCase()))}</b><br><span class="sub">${n ? `${n} ${n === 1 ? "decisão" : "decisões"} · concordância ${pnPct(v.concordancia || 0)}` : "sem decisões ainda"}${v.teto ? ` · teto ${esc(v.teto === "autonomo" ? "autônomo" : v.teto)}` : ""}</span></span>
+      <span class="tag ${esc(v.modo)}">${esc(v.modo === "autonomo" ? "autônomo" : v.modo)}</span>
+      <span class="progresso" title="${n} de 10 decisões para o agente poder propor subir de modo"><i style="width:${prog * 100}%"></i></span>
+      ${v.proposta && v.proposta !== v.modo ? `<span class="sub" style="grid-column:1 / -1;color:var(--ok)">O agente já pode subir para ${esc(v.proposta === "autonomo" ? "autônomo" : v.proposta)}. <a href="#modos">Decidir</a></span>` : ""}</div>`;
+  }).join("") : `<p class="vazio">Modos indisponíveis neste servidor.</p>`;
+
+  // avisos ativos
+  const sAuto = avisos.filter(a => a.selo !== "confirmado").length, sConf = avisos.length - sAuto, sim = avisos.filter(a => a.simulado).length;
+  $("#pn-avisos").innerHTML = avisos.length ? `<div class="frota">
+      <div class="etapa"><b>${avisos.length}</b><span>ativos</span></div>
+      <div class="etapa humano"><b>${sConf}</b><span>confirmados por pessoa</span></div>
+      <div class="etapa agente"><b>${sAuto}</b><span>publicados pelo agente</span></div></div>
+      ${avisos.slice(0, 4).map(a => `<div class="item">${letreiro(a.servico, destinoDoTexto(a.texto) || rotuloTipo(a.tipo))}<span class="sub">${hhmm(a.publicado_em)}${a.proximo_onibus_min != null ? ` · próximo em ${esc(a.proximo_onibus_min)} min` : ""}</span></div>`).join("")}
+      ${sim ? `<p class="sub" style="margin-top:8px">${sim} com dados <span class="simulado">SIMULADO</span> do replay.</p>` : ""}`
+    : `<p class="vazio">Nenhum aviso ativo${PN.filtro !== "todos" ? " neste tipo" : ""}.</p>`;
+
+  // frota ao vivo (SMTR)
+  const fm = PN.frota && PN.frota.modos;
+  $("#pn-frota").innerHTML = fm ? Object.entries(PN_MODAL).map(([k, rot]) => {
+    const m = fm[k] || {};
+    return `<div class="etapa"><span class="quem">${rot}</span><b>${m.ok ? esc(m.veiculos_amostra) : "—"}</b><span>${m.ok ? `veículos na amostra · ${esc(m.pct_com_shape_id)}% com traçado` : "sem resposta agora"}</span></div>`;
+  }).join("") + `<p class="sub" style="grid-column:1 / -1;margin:4px 0 0">Amostra da API da SMTR às ${hhmm(PN.frota.referencia_utc) || "—"}.</p>`
+    : PN.frota ? `<p class="vazio">A frota ao vivo não respondeu agora.</p>` : `<p class="vazio">Consultando a SMTR…</p>`;
+
+  // atividade recente
+  const ult = [...dec].sort((a, b) => String(b.decidido_em).localeCompare(String(a.decidido_em))).slice(0, 8);
+  $("#pn-ativ").innerHTML = ult.length ? ult.map(d => {
+    const diverge = !PN_CONCORDA.has(d.decisao_humana);
+    return `<div class="ativ"><span class="h">${hhmm(d.decidido_em) || "—"}</span><span><b>${esc(d.operador || "—")}</b> <span class="sub">· agente: ${esc(d.recomendacao === "nao_avisar" ? "não avisar" : d.recomendacao || "—")}${d.confianca_triagem ? ` (${esc(String(d.confianca_triagem).replace(".", ","))})` : ""}</span><br><span class="sub">${esc((d.texto_final || d.texto_sugerido || d.justificativa || "").slice(0, 140))}</span></span><span class="d ${diverge ? "diverge" : ""}">${esc(PN_DECISAO[d.decisao_humana] || d.decisao_humana)}</span></div>`;
+  }).join("") : `<p class="vazio">Sem atividade registrada ainda.</p>`;
+
+  // rotina do gestor: cada funcionalidade do portal com o status do momento
+  const propostas = Object.values(PN.modos).filter(v => v.proposta && v.proposta !== v.modo).length;
+  const item = (st, ic, tit, sub, href, extra) => `<a href="${href}" ${extra || ""}><span class="st ${st}">${ic}</span><b>${tit}</b><span class="sub">${sub}</span></a>`;
+  $("#pn-rotina").innerHTML = [
+    item(fCrit.length ? "pend" : "", fCrit.length ? "!" : "✓", "Casos críticos", fCrit.length ? `${fCrit.length} esperando você decidir o envio` : "Nenhum caso crítico aberto", "#operacao"),
+    item(avisar.length ? "pend" : "", avisar.length ? "!" : "✓", "Alertas do agente", avisar.length ? `${avisar.length} para publicar, ajustar ou rejeitar` : "Nada esperando publicação", "#operacao"),
+    item(calar.length ? "pend" : "", calar.length ? "!" : "✓", "Sugestões de não avisar", calar.length ? `${calar.length} para confirmar em lote` : "Nenhuma pendente", "#operacao"),
+    item(fRev.length ? "pend" : "", fRev.length ? "!" : "✓", "Publicados para revisar", fRev.length ? `${fRev.length} para manter, corrigir ou retirar` : "Nada para revisar", "#operacao"),
+    item(propostas ? "pend" : "info", propostas ? "!" : "i", "Modos do agente", propostas ? `${propostas} ${propostas === 1 ? "tipo pode" : "tipos podem"} subir de modo` : "Assistido, supervisionado ou autônomo por tipo", "#modos"),
+    item("info", "i", "Indicadores e registro", ind.n_decisoes ? `Concordância ${pnPct(ind.concordancia)} · previsão ${pnPct(ind.previsao_2min)}` : "Metas da Prefeitura e histórico", "#registro"),
+    item("info", "↓", "Baixar decisoes.csv", `${dec.length} ${dec.length === 1 ? "linha" : "linhas"}, com operador e horário`, `${esc(API)}/decisoes.csv`, 'download="decisoes.csv"'),
+    item("info", "→", "App do passageiro", "Ver os avisos como o cidadão vê", "../passageiro/index.html", 'target="_blank" rel="noopener"'),
+  ].join("");
+}
+
+document.addEventListener("click", ev => {
+  const f = ev.target.closest("[data-pn-tipo]");
+  if (f){ PN.filtro = PN.filtro === f.dataset.pnTipo && f.dataset.pnTipo !== "todos" ? "todos" : f.dataset.pnTipo; pnRender(); return; }
+  const l = ev.target.closest("[data-pn-linha]");
+  if (l){
+    location.hash = "#operacao";
+    const c = [...fila.criticos, ...fila.subiram, ...fila.revisar].find(x => x.servico === l.dataset.pnLinha);
+    if (c) setTimeout(() => focarNoMapa(c.id), 120);
+  }
+});
+$("#pn-atualizar").onclick = async () => { const b = $("#pn-atualizar"); b.disabled = true; PN.frotaEm = 0; await Promise.all([relogio(), atualizarFila(true)]); await pnCarregar(); b.disabled = false; aviso("Painel atualizado."); };
+addEventListener("hashchange", () => { if (location.hash === "#painel") pnCarregar(); });
+setInterval(() => { if (location.hash === "#painel") pnCarregar(); }, 10000);
+if (location.hash === "#painel") setTimeout(pnCarregar, 400);
 </script>
 </body>
 </html>
