@@ -49,6 +49,30 @@ class Rede:
                     self.pts(s)
             pickle.dump((self.stops, self.seq, self.shapes, self.info, self._pts), open(p, "wb"))
 
+    def headway(self, s, T):
+        """Intervalo programado (s) do shape no sábado, no horário do Rio de T (epoch UTC). NaN se não houver."""
+        if not hasattr(self, "_hw"):
+            p = os.path.join(CACHE, "headways.pkl")
+            if os.path.exists(p):
+                self._hw = pickle.load(open(p, "rb"))
+            else:
+                import zipfile
+                z = zipfile.ZipFile(os.path.join(DATA, "referencias", "gtfs_schedule.zip"))
+                rd = lambda n: csv.DictReader(io.TextIOWrapper(z.open(n), "utf-8-sig"))
+                sab = {r["service_id"] for r in rd("calendar.txt") if r["saturday"] == "1"}
+                trip_shape = {r["trip_id"]: r["shape_id"] for r in rd("trips.txt") if r["service_id"] in sab}
+                hms = lambda x: sum(int(a) * b for a, b in zip(x.split(":"), (3600, 60, 1)))
+                hw = collections.defaultdict(list)
+                for r in rd("frequencies.txt"):
+                    sh = trip_shape.get(r["trip_id"])
+                    if sh:
+                        hw[sh].append((hms(r["start_time"]), hms(r["end_time"]), int(r["headway_secs"])))
+                self._hw = dict(hw)
+                pickle.dump(self._hw, open(p, "wb"))
+        seg = (T - 3 * 3600) % 86400
+        cand = [h for a, b, h in self._hw.get(s, []) if a <= seg < b]
+        return float(min(cand)) if cand else np.nan
+
     def pts(self, s):
         """Lista de (stop_sequence, stop_id, nome, distancia_no_shape) em ordem."""
         if s not in self._pts:
@@ -292,6 +316,22 @@ def features(rede, perfil: PerfilTrechos, gps: GPS, pedidos: pd.DataFrame, aoviv
                     r.update(aovivo.feats(vid, s, k_atual - 1, k, T))
         rows.append(r)
     f = pd.DataFrame(rows)
+    # (e) interação com os outros ônibus da linha: distância até o ônibus à frente e atrás no mesmo traçado,
+    #     em metros e em tempo típico; e o intervalo programado (GTFS, sábado) no horário
+    pos = collections.defaultdict(list)
+    for (vid, T), e in cache_estado.items():
+        if e and e.get("shape"):
+            pos[(T, e["shape"])].append((e["d0"], vid))
+    gap = {}
+    for (T, sh), L in pos.items():
+        L.sort()
+        for i, (d, vid) in enumerate(L):
+            fr = L[i + 1][0] - d if i + 1 < len(L) else np.nan
+            tr = d - L[i - 1][0] if i > 0 else np.nan
+            gap[(vid, T)] = (fr, tr, len(L), rede.headway(sh, T))
+    if len(f) and "shape" in f.columns:
+        g = [gap.get((v, T), (np.nan,) * 4) for v, T in zip(f["id_veiculo"], f["T"])]
+        f["gap_frente_m"], f["gap_tras_m"], f["frota_shape"], f["hw_prog"] = map(list, zip(*g))
     # previsão v1: posição em t0 + tempo típico; nunca antes de T
     f["prev_v1"] = np.where(f["ok"] == 1, np.maximum(f["T"], f["t0"] + f["t_hist"]), np.nan)
     return f

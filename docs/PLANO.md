@@ -128,6 +128,37 @@ Roda ao vivo na rede inteira e não publica nada para o público.
 | Cobertura | BRT e VLT com previsão medida; trem e metrô |
 | Sustentação | Modelo de linguagem atrás de uma interface própria e nada preso a uma nuvem, para a Prefeitura operar sem depender de fornecedor |
 
+### Sugestões de evolução (v2 / pós-MVP) — Nicholas
+
+> Sugestões registradas por Nicholas para evolução do produto (fora do escopo obrigatório do MVP das 17h30; o toggle Replay ↔ Ao vivo pode entrar antes se sobrar tempo após o congelamento).
+
+#### Opção de rodar Replay ↔ Ao vivo de ponta a ponta (ônibus, BRT e VLT)
+- **Objetivo:** manter o Replay (`caso-adicional`) como padrão seguro para a entrega e os CSVs, mas oferecer um toggle de 1 clique para ligar dados **ao vivo** da SMTR (ônibus, BRT e VLT) + previsão HistGB + contexto real (Alerta Rio, COR, Open-Meteo e Fogo Cruzado).
+- **1. Ligar os detectores no laço ao vivo (`monitor_rt/relogio.py` — Frente 1, Nicholas):**
+  - Hoje `_executar_minuto_sync` retorna lista vazia (`[]`) quando `self.fonte == "ao_vivo"`.
+  - Passar a monitorar uma lista curta com os 3 modais (ex.: ônibus `371`, `483`, `629`, um BRT ativo e `VLT-Linha 1`, configurável via `RELOGIO_LINHAS_AO_VIVO`), chamando `coletar_ao_vivo(...)` → `analisar_servico(...)` → `notificar_triagem(...)` (5–8 linhas para não estourar tempo nem rate limit da SMTR).
+- **2. Fazer o agente de triagem seguir a fonte do `/relogio` (`triagem/ferramentas.py` — Frente 2, Matheus):**
+  - Hoje `fonte_padrao()` está fixo em `"caso-adicional"`.
+  - Quando `fonte` não for passado, ler `get_relogio().fonte` do `monitor_rt.api` (caindo em `"caso-adicional"` só se não houver relógio), destravando GPS ao vivo e contexto externo real na triagem.
+- **3. Botão `Ao vivo ↔ Replay` na barra do relógio (`web/gestao/index.html` — Frente 3, Ian):**
+  - Adicionar botão/seletor que chama `POST /relogio` com `{"acao": "resetar", "fonte": "ao_vivo"}` ou `{"acao": "resetar", "fonte": "caso-adicional"}`. O topo do app do passageiro (`web/assets/comum.js`) já alterna o selo `SIMULADO` / `ao vivo` automaticamente.
+  - **Cuidado na entrega:** gerar o `decisoes.csv` oficial no modo Replay antes de usar o modo Ao vivo, para não misturar linhas.
+
+#### App do Passageiro — experiência estilo Moovit
+- **Mapa em tela cheia + painel deslizável (bottom sheet):** mapa Leaflet/MapLibre leve (estilo CartoDB Positron combinando com o tema claro da marca) mostrando a localização do usuário, pontos próximos clicáveis, traçado da linha (`incluir_tracado=true`) e ícones dos ônibus se movendo em tempo real com o letreiro da linha.
+- **Busca "Para onde você vai?" no topo:** plugar `buscarEndereco` e `rotaAPe` já prontos em `web/src/geo/` para eliminar 100% os campos de `stop_id`. O usuário digita o endereço ou toca no ponto no mapa.
+- **Comparador de rotas A → B:** mostrar 2–4 opções ordenadas por tempo total (caminhada até o ponto + espera prevista pelo modelo ML com faixa ±min + tempo no ônibus + caminhada final), com badges claros ("Mais rápida", "Menos caminhada", "Sem alerta", "BRT"), linha do tempo visual e desenho no mapa (`camadasDaViagem`).
+- **Acompanhamento da viagem ao vivo:** tocar em um ônibus da lista abre a linha no mapa + termômetro vertical de paradas ("está em X · faltam 4 pontos · a 1,1 km"), velocidade/trânsito real e modo "Me avise quando sair de casa / descer".
+- **Múltiplas rotinas favoritas:** Casa, Trabalho, Faculdade com troca em 1 toque, e o bloco técnico "Como o agente decidiu" recolhido num botão discreto ("Ver detalhes da previsão").
+
+#### Painel Gestão / Operador (CCO visual)
+- **Layout split-screen (Mapa da rede + Fila de triagem):**
+  - Mapa central com pinos coloridos por tipo de ocorrência (crítico, desvio, buraco, atraso, comboio), posição dos ônibus da linha selecionada e camadas ligáveis de clima/alagamento (`/rt/cco/impacto-clima`) e segurança (Fogo Cruzado).
+  - Clicar num cartão da fila dá zoom automático no trecho afetado e destaca o veículo/traçado.
+- **Barra de KPIs no topo (4 cartões com semáforo de meta):** Pendentes vs Publicados · Previsão ≤ 2 min (meta 90%) · Concordância Agente × Operador (meta 85%) · Tempo sinal → alerta (meta ≤ 2 min).
+- **Diagrama de espaçamento da linha (drill-down):** clicar em uma linha em "Linhas com mais ocorrências" mostra uma barra linear do terminal A ao B com os ônibus plotados na distância real — comboios e buracos ficam óbvios em 1 segundo.
+- **Triagem rápida:** filtros por chips (Críticos, Buraco, Desvio, Atraso, Comboio, busca por linha), contador de relatos "não passou" dos passageiros direto no cartão, seletor **Ao vivo ↔ Replay** e painel lateral de clima/COR.
+
 ## Indicadores
 
 | Indicador | Meta | De onde vem |
