@@ -1,38 +1,82 @@
 # Já Chego — 1565 Builders Day
 
-> Trilha: **mobilidade urbana (Prefeitura do Rio)**. O ônibus, o BRT e o VLT do Rio no horário em que realmente chegam.
+> **Time:** 1565 · **Trilha:** Mobilidade Urbana (Prefeitura do Rio — Desafio 10, SMTR)  
+> **Resumo:** Uma base única de previsão em tempo real (ônibus SPPO, BRT e VLT) alimenta dois agentes em produção: um **Agente do Passageiro** (planejador A → B com até 2 baldeações, previsão com faixa de incerteza e aviso de quando sair de casa) e um **Agente de Triagem para a Secretaria** (fila priorizada com confiança, autonomia gradual e decisão humana registrada).
 
-## Acesse
-**App no ar:** <https://monitor-rt-production.up.railway.app>
+---
 
-- App do passageiro (celular): `/passageiro/`
-- Já Chego Gestão, painel da Secretaria: `/gestor/` (sem login na demo; `/gestao/` redireciona)
-- APIs e ferramentas dos agentes: `/docs`
-- Decisões registradas, no formato da entrega: `/decisoes.csv`
-- Arquivos oficiais de entrega no repositório: `entregas/previsoes-caso-adicional.csv`, `entregas/previsoes-caso-principal.csv`, `entregas/eventos.csv` e `entregas/decisoes.csv`
-- Bônus, feed GTFS-realtime de Vehicle Positions: `/gtfs-rt/vehicle-positions` (protobuf) e `/gtfs-rt/vehicle-positions.json`
+## 🔗 Deploy e Acesso Direto (sem login)
 
-## Exemplo de uso
-**Ao vivo, na rede inteira (padrão).** O servidor baixa da API da SMTR, uma vez por minuto, a frota inteira de ônibus, BRT e VLT (cerca de 3.400 veículos em 390 linhas num sábado à tarde). A cada minuto novo, os detectores rodam em todas as linhas com veículo na rua (cerca de 350, em 6 s) e o agente de triagem avalia as situações novas de maior confiança.
-- Abra `/passageiro/` no celular e permita a localização. O app acha o ponto mais perto de você, mostra as próximas chegadas de **todas as linhas** desse ponto, com a hora prevista e a faixa de incerteza do modelo HistGB, e o agente calcula a hora de sair para a primeira linha que dá tempo de pegar a pé. Toque numa chegada para o agente acompanhar aquela linha; busque um destino no topo para comparar as linhas que chegam lá.
-- Abra `/gestor/`: o cenário vem em **Ao vivo: rede inteira**, e a fila recebe os cartões triados pelo agente sozinha, a cada minuto. **+1 min** força um ciclo na hora.
-- O estado da coleta está em `/health` (`frota_ao_vivo` e `ultimo_ciclo_ao_vivo`).
+**Aplicação em produção (Railway — frontend + backend + base GTFS):**  
+👉 **<https://monitor-rt-production.up.railway.app>**
 
-**Replay dos casos do desafio.** Para mostrar um caso conhecido, troque o **Cenário** na Gestão:
-1. Abra `/gestor/`, confira ou edite seu nome em **Operador** e clique em **+1 min**. O relógio simulado (replay do caso adicional, com rótulo de replay/SIMULADO) avança, os detectores encontram ocorrências e o agente de triagem avalia cada uma (o botão mostra "Agente triando…" por alguns segundos) e manda os cartões para a fila.
-2. Num cartão da linha 371, clique em **ver o raciocínio** para ver as ferramentas que o agente chamou, a justificativa e por que o caso chegou até você. Clique em **Publicar** (ou **Ajustar** para mudar o texto). A decisão fica registrada.
-3. Logo abaixo ficam as ocorrências em que **o agente sugere não avisar** (um comboio sem buraco atrás não muda a espera de ninguém). Abra a lista e escolha **Concordar** ou **Avisar mesmo assim**, que publica o texto que você escrever. As duas respostas contam na concordância entre o agente e a operação.
-4. Abra `/passageiro/` e, em **Rotina**, toque em "Usar o exemplo da demo" (371 do ponto Albano até a Praça Seca): a tela **Ponto** mostra as próximas chegadas com minutos e faixa de incerteza; a barra de baixo mostra a hora de sair de casa e a chance de pegar o ônibus, calculadas pelo agente do passageiro; o alerta publicado no passo 2 aparece no topo.
-5. Em **Rotas**, veja a linha do tempo (sair de casa, embarque), as linhas alternativas que chegam ao mesmo destino e, em **Como o agente decidiu**, as ferramentas que ele chamou. Em **Alertas**, o botão "o ônibus não passou" manda um aviso anônimo para a operação.
-6. De volta à Gestão, troque o **Cenário** para **caso crítico na linha 483** e clique em **+1 min**. Aparece um caso crítico real do replay: veículo parado com o sentido inteiro lento. O agente não publica nem decide: ele traz a situação, o envio proposto (agente de trânsito), o local e o aviso pronto, e quem decide é você (**Enviar**, **Outra ação** ou **Não enviar**).
-7. **Baixar decisoes.csv** entrega as suas decisões no formato pedido pela Prefeitura. Em **Modos do agente**, passar um tipo para *supervisionado* faz o agente publicar sozinho os alertas de confiança alta e mandar para **Publicados para revisar**.
+- **App do Passageiro (Direções A → B, Linhas e Alertas):** <https://monitor-rt-production.up.railway.app/passageiro/>
+- **Já Chego Gestão (Painel do CCO / Secretaria):** <https://monitor-rt-production.up.railway.app/gestor/>
+- **Documentação interativa das APIs e ferramentas dos agentes:** <https://monitor-rt-production.up.railway.app/docs>
+- **Saúde da rede ao vivo (`/health`):** <https://monitor-rt-production.up.railway.app/health>
+- **Bônus — Feed GTFS-realtime (Vehicle Positions):** `/gtfs-rt/vehicle-positions` (protobuf) e `/gtfs-rt/vehicle-positions.json`
+- **Exportação de decisões registradas (Nível 3):** `/decisoes.csv`
+- **Vídeo de demonstração:** [pitch/video/ja-chego-v3.mp4](pitch/video/ja-chego-v3.mp4)
+- **Arquivos oficiais da trilha no repositório:**
+  - `entregas/previsoes-caso-adicional.csv` (226 previsões)
+  - `entregas/previsoes-caso-principal.csv` (42.480 previsões — 100% preenchidas)
+  - `entregas/eventos.csv` (36.986 eventos detectados) e `entregas/eventos-caso-adicional.csv`
 
-O replay tem cerca de 1 hora de dados. Quando acaba, **+1 min** recomeça do início; o botão **Recomeçar** faz o mesmo a qualquer momento. As decisões já tomadas continuam registradas.
+---
 
-Pela API: `curl -X POST <link>/agente/passageiro -H 'content-type: application/json' -d '{"rotina":{"servico":"371","stop_embarque":"4124O00003C0","stop_destino":"4124O00004C0","caminhada_min":4,"folga_min":2}}'`
+## 🎯 Guia Rápido para o Júri (pelos 6 critérios de avaliação)
 
-## Resultados — Nível 1: previsão de chegada
-Meta da Prefeitura: 90% das previsões com erro de até 2 minutos.
+| Critério (peso) | O que entregamos | Onde conferir em 30 segundos |
+|---|---|---|
+| **Impacto Real (30 pts)** | Atende **cidadão e operador da SMTR** sobre a rede inteira ao vivo (~3.000+ veículos, 494 linhas, 7.694 pontos), com previsão **80,6% ≤ 2 min** (vs 46% baseline) e rotas A → B com até **2 baldeações** sem exigir códigos de ponto. | Abrir `/passageiro/` e testar **Ipanema → Alfa Barra** ou **Vargem Grande → Galeão** (`GET /rt/rotas`). |
+| **Fluxo Agêntico (20 pts)** | **Dois agentes reais com tool calling** (Anthropic SDK, separados dos detectores de regra): o **Agente de Triagem** consulta frota, evidências, clima/COR e histórico para decidir avisar/calar ou escalar críticos ao humano; o **Agente do Passageiro** decide quando sair e replaneja alternativas. Tudo rastreável na tela. | Em `/gestor/`: clicar em **"ver o raciocínio"**. Em `/passageiro/`: abrir **"Como o agente decidiu"** no cartão **Minha Rotina**. |
+| **Produto (15 pts)** | UX familiar estilo Moovit nas cores oficiais Já Chego: **Ponto A ⇅ Ponto B**, sugestões de endereço no Rio, caminhada nas ruas (OSRM), rotas diretas e multi-baldeação no mapa, **Minha Rotina** em 1 clique sem `stop_id` e feedback anônimo ("ônibus não passou"). | Testar `/passageiro/` (desktop split-screen ou celular) + `/gestor/`. |
+| **Engenharia (15 pts)** | Modelo **HistGB** com faixa conformal P10–P90 (cobertura 79,4%), motor de roteamento *meet-in-the-middle* (< 15 ms para 0/1/2 baldeações), coletor único da frota SMTR ao vivo, **feed GTFS-RT (protobuf)** e fallback resiliente sem quebrar se a LLM falhar. | `/health`, `/docs`, `/gtfs-rt/vehicle-positions`, [modelagem/README.md](modelagem/README.md). |
+| **Ideia (10 pts)** | **Autonomia progressiva auditável** no CCO: cada tipo de evento só sobe de modo (*assistido → supervisionado → autônomo*) com concordância ≥ 85% do operador humano; casos críticos/segurança sempre ficam com o humano. | Em `/gestor/`: bloco **Modos do agente** e **Indicadores**. |
+| **Apresentação (10 pts)** | Fluxo demonstrável ao vivo na rede inteira + modo **Replay dos casos oficiais** (`caso-adicional` e `linha-483` crítica) + vídeo em [pitch/video/ja-chego-v3.mp4](pitch/video/ja-chego-v3.mp4). | Alternar **Cenário** no topo de `/gestor/`. |
+
+---
+
+## 🧪 Como testar (passo a passo + exemplos de entrada)
+
+### 1. Jornada do Passageiro (ao vivo na rede inteira do Rio)
+1. Acesse **<https://monitor-rt-production.up.railway.app/passageiro/>**.
+2. Na aba **Direções**, informe:
+   - **Rota direta:** Ponto A `Praça Seca, Jacarepaguá` → Ponto B `Central do Brasil, Centro`
+   - **Com 1 baldeação:** Ponto A `Rua Visconde de Pirajá, 517, Ipanema` → Ponto B `Alfa Barra II, Barra da Tijuca` *(atalho pronto na tela)*
+   - **Com 2 baldeações (3 linhas):** Ponto A `Vargem Grande` → Ponto B `Galeão` (retorna `810 → BRT 35 → BRT 42`)
+3. Clique em uma rota sugerida para ver o passo a passo, a caminhada tracejada e os veículos ao vivo no mapa.
+4. Clique em **★ Salvar como minha Rotina**: o **Agente do Passageiro** passa a calcular *"Saia em X min"* e a chance de pegar o ônibus; abra **"Como o agente decidiu"** para auditar as ferramentas chamadas.
+5. Explore também as abas **Linhas** (busca entre as 494 linhas + chegadas no ponto) e **Alertas** (avisos da Secretaria + relato anônimo *"O ônibus não passou"*).
+
+### 2. Jornada da Secretaria / CCO (Agente de Triagem + Decisão Humana)
+1. Acesse **<https://monitor-rt-production.up.railway.app/gestor/>** (inicia em **Ao vivo: rede inteira**; clique em **+1 min** para disparar um ciclo imediato, ou troque o **Cenário** para `caso-adicional` / `caso crítico na linha 483`).
+2. Num cartão da fila, clique em **ver o raciocínio** para conferir as ferramentas usadas, a confiança e a justificativa do agente.
+3. Clique em **Publicar**, **Ajustar** ou **Rejeitar** (ou **Enviar / Outra ação / Não enviar** em casos críticos). A decisão é gravada imediatamente e exportável em **Baixar `decisoes.csv`**.
+4. Em **Modos do agente**, altere um tipo de ocorrência para *supervisionado* para ver o agente publicar sozinho alertas de alta confiança e enviá-los para auditoria posterior.
+
+### 3. Teste rápido via API (`curl`)
+```bash
+# Roteamento A -> B com até 2 baldeações (Vargem Grande -> Galeão)
+curl "https://monitor-rt-production.up.railway.app/rt/rotas?origem_lat=-22.9875&origem_lon=-43.4950&destino_lat=-22.8140&destino_lon=-43.2460&max_baldeacoes=2"
+
+# Agente do Passageiro (decisão + ferramentas usadas)
+curl -X POST https://monitor-rt-production.up.railway.app/agente/passageiro \
+  -H 'content-type: application/json' \
+  -d '{"rotina":{"servico":"371","stop_embarque":"4124O00003C0","stop_destino":"4124O00004C0","caminhada_min":4,"folga_min":2}}'
+```
+
+---
+
+## ❗ O Problema
+- **Quem tem a dor:** o **passageiro carioca** (que espera no ponto sem saber quando o ônibus passa ou se a viagem saiu) e o **operador do CCO/SMTR** (que monitora centenas de linhas simultaneamente e descobre falhas depois da reclamação do cidadão).
+- **Como resolvem hoje:** passageiros dependem de tabelas estáticas que não batem com a rua ou grupos informais; operadores acompanham painéis manuais sem triagem automatizada nem histórico estruturado de decisões.
+- **Quanto custa:** dezenas de minutos perdidos por dia em espera incerta no ponto, abandono do transporte público para modos individuais e sobrecarga operacional para comunicar falhas em tempo útil (meta da Prefeitura: alerta em ≤ 2 min).
+
+---
+
+## 📊 Resultados — Nível 1: Previsão de Chegada
+Meta da Prefeitura: **90% das previsões com erro ≤ 2 minutos**.
 
 | Indicador | Linha de base dos organizadores | v1: tempo típico por trecho | **HistGB: v1 + correção ao vivo** |
 |---|---|---|---|
@@ -44,67 +88,69 @@ Meta da Prefeitura: 90% das previsões com erro de até 2 minutos.
 | **Erro médio (min)** — indicador do Anexo I | 2,81¹ | 1,50 | **1,28** |
 | Distância até a meta de 90% | −43 p.p. | −12 p.p. | **−9 p.p.** |
 
-¹ Na rede inteira, a linha de base é a regra de bolso de 1,3 min por ponto que os organizadores dão como referência (46% no caso principal); o script oficial deles só tem resultado publicado para os 5 exemplos.
-Modelos treinados com 31/10, 07 e 14/11; 21/11 só usado no teste final (cego). O modelo publicado é retreinado com os 4 sábados. Até 5 min o modelo já supera a meta de 90%; a linha 867 chega a 93,3%. O que falta para a meta está no horizonte de 10 a 20 min, onde mais histórico de sábados deve ajudar.
+¹ Na rede inteira, a linha de base é a regra de bolso de 1,3 min por ponto dos organizadores (46% no caso principal). Modelos treinados em 31/10, 07/11 e 14/11; 21/11 usado apenas no teste cego; modelo publicado retreinado nos 4 sábados.  
+**Faixa de incerteza (conformal 80%):** cobre **79,4%** das chegadas reais (largura média de 3,9 min). Detalhes completos em [modelagem/README.md](modelagem/README.md).
 
-**Faixa de incerteza:** intervalo de predição conformal de 80%, medido em sábados que o modelo não viu: cobre **79,4%** das chegadas reais, com largura média de 3,9 min (a de 95% cobre 94,9%, com 7,4 min).
+---
 
-Detalhes, protocolo de validação e comparação de 10 modelos: [modelagem/README.md](modelagem/README.md).
+## 🏗️ Arquitetura e Fluxo dos Agentes
 
-No app ao vivo e nos replays, cada previsão diz de onde veio no campo `fonte_previsao` de `/previsoes`: o **HistGB (`v20261128-1445`)**, com faixa conformal `p10` a `p90` em todas as chegadas (inclusive quando o GPS traz um traçado de outro GTFS, usando o traçado inferido pelo monitor). Caso o modelo não esteja carregado, vale o perfil v1 por trecho com a mesma faixa por horizonte.
-
-## O problema
-No Rio, quem pega ônibus não sabe quando ele chega de verdade: a tabela não bate com a rua, a viagem que não saiu não é avisada e a Secretaria descobre os problemas depois do passageiro. Os dados de GPS da frota existem, mas não viram informação útil, nem para quem espera no ponto, nem para quem opera.
-
-## A solução
-Uma base só, calculada a partir do GPS e do GTFS, alimenta duas faces:
-- **Passageiro:** previsão de chegada no ponto com faixa de incerteza, aviso de quando sair de casa, alertas da Secretaria e rota alternativa que chega ao mesmo destino.
-- **Secretaria (Já Chego Gestão):** fila de alertas do agente para publicar, ajustar ou rejeitar, com o raciocínio à vista, modos de autonomia por tipo de evento e indicadores de concordância.
-
-## Como os agentes funcionam
-- **Detectores por regra** (código) acham candidatos no GPS: atraso, viagem que não saiu, desvio, comboio e intervalo longo.
-- **Agente de triagem** (modelo de linguagem, `triagem/`): chama ferramentas (estado da linha, evidência, contexto externo, decisões parecidas), recomenda avisar ou não, escreve o texto e justifica. Pode publicar sozinho no modo supervisionado; casos críticos ficam sempre com o operador.
-- **Operador** decide na tela de Gestão; cada decisão fica registrada (`decisoes.csv`) e mede a concordância que libera subir de modo.
-- **Agente do passageiro** (`passageiro/`): recebe a rotina, consulta a previsão no ponto e os alertas publicados, decide avisar ou calar, calcula a hora de sair e a chance de pegar, e procura alternativa com destino conferido. Se o modelo não responder em 8 s, vale a regra, e a tela diz isso.
-
-```
-GPS + GTFS → saneamento → localização → estado da rede → previsão ─────────────► app do passageiro
-                                                       → detectores → agente de triagem → operador → avisos
+```text
+GPS SMTR (ao vivo/replay) + GTFS (494 linhas, 7.694 pontos)
+   │
+   ├─► Saneamento + Map-Matching + Previsão HistGB (P10–P90)
+   │      ├─► Motor de Rotas A→B (0, 1 e 2 baldeações) ──► App Passageiro (/passageiro)
+   │      ├─► Feed GTFS-realtime (/gtfs-rt/vehicle-positions)
+   │      └─► Agente do Passageiro (LLM + tools: previsão, avisos, alternativas)
+   │
+   └─► Detectores por regra (atraso, buraco, comboio, desvio, não saiu)
+          └─► Agente de Triagem (LLM + tools: estado, contexto/clima/COR, casos parecidos)
+                 └─► Fila do CCO (/gestor) ──► Decisão humana (decisoes.csv) ──► Alertas publicados
 ```
 
-## Stack e como rodar localmente
-Python 3.11, FastAPI, SQLite, Anthropic SDK; telas em HTML, CSS e JavaScript sem build, servidas pela própria API.
+- **Onde entra a decisão humana:** no modo *assistido*, todo alerta sugerido pelo agente passa pelo operador (publicar, ajustar ou rejeitar); casos críticos (segurança / envio de equipe) **sempre** exigem aprovação humana. As decisões alimentam o indicador de concordância que permite promover (ou rebaixar) a autonomia por tipo de ocorrência.
+- **Resiliência:** se `ANTHROPIC_API_KEY` não estiver ativa ou a LLM exceder o timeout (8 s), os dois agentes degradam de forma transparente para regras determinísticas indicando isso na interface.
+
+### Como a IA foi usada para construir o projeto
+O time de 4 pessoas trabalhou em paralelo com agentes de código (**Claude Code** e **Antigravity**) guiados por um conjunto único de contratos congelados (`docs/PRD.md`, `docs/CONTRACTS.md`, `docs/DECISIONS.md`):
+- **Frente de Modelagem:** experimentação de 10 modelos, validação temporal cega e calibração conformal.
+- **Frente de Tempo Real e Rotas:** coletor SMTR ao vivo, detectores, feed GTFS-RT e roteador multi-baldeação.
+- **Frente de Triagem:** arquitetura de ferramentas do agente de triagem, modos de autonomia e persistência SQLite/CSV.
+- **Frente de Produto/UX:** design e implementação das interfaces `/passageiro` (estilo Moovit) e `/gestor`, além do agente do passageiro e testes automatizados.
+
+---
+
+## ⚙️ Stack e Execução Local
+Python 3.11, FastAPI, Uvicorn, SQLite (WAL), scikit-learn (HistGB), Anthropic SDK, Leaflet + OpenStreetMap/Nominatim/OSRM; frontend estático sem passo de build servido diretamente pelo FastAPI no Railway (`infra/Dockerfile`).
+
 ```bash
-git submodule update --init      # dados do builders-day-rio
+git submodule update --init      # dados oficiais builders-day-rio
 cp .env.example .env             # preencher ANTHROPIC_API_KEY
-pip install -r monitor_rt/requirements.txt anthropic
+pip install -r monitor_rt/requirements.txt -r modelagem/requirements.txt anthropic
 uvicorn monitor_rt.api:app --port 8001   # abre em http://localhost:8001
 ```
-Deploy: `infra/Dockerfile` no Railway, acompanhando a `main` (ver `infra/README.md`).
 
-Sem `ANTHROPIC_API_KEY` o sistema continua de pé: a triagem sobe para o operador com o texto da regra e a marca "sem triagem", e o agente do passageiro responde pela regra, dizendo isso na tela.
-
-Variáveis do modo ao vivo: `RELOGIO_FONTE_PADRAO` (`ao_vivo` por padrão; um replay, como `caso-adicional`, para a demo offline), `FROTA_AO_VIVO=0` (desliga o coletor da rede inteira), `TRIAGEM_MAX_NOVOS_AO_VIVO` (situações novas triadas pelo modelo por minuto ao vivo, padrão 6; cada uma é uma chamada ao modelo).
-
-### Como testar
+Testes automatizados:
 ```bash
-python3 -m monitor_rt.test_smoke   # rotas da plataforma, relógio, catálogo de ferramentas e feed GTFS-realtime
-python3 -m triagem.test_fluxo      # o fluxo inteiro: relógio → detectores → triagem → fila → decisão → aviso
-                                   # → agente do passageiro → modos → caso crítico → decisoes.csv
+python3 -m monitor_rt.test_smoke
+python3 -m triagem.test_fluxo
+node web/src/geo/teste.mjs
 ```
-Os dois rodam sem rede e sem chave (fixam `RELOGIO_FONTE_PADRAO=caso-adicional` e `FROTA_AO_VIVO=0`) (no teste de fluxo a triagem é uma regra fixa). Os agentes de verdade são conferidos pelo exemplo de uso acima, com a chave no `.env`.
 
-## O que veio pronto
-- Dados, GTFS, scripts de linha de base e de avaliação: [builders-day-rio](https://github.com/mattaccioly/builders-day-rio) (SMTR, Prefeitura do Rio de Janeiro)
-- Skills do Claude Code `grill-me`, `grilling`, `prototype` e `handoff` ([mattpocock/skills](https://github.com/mattpocock/skills), MIT) e modelos de documentação do time (`docs/`), escritos antes das 10h, sem código
-- Bibliotecas: FastAPI, Uvicorn, Pydantic, NumPy, pandas, scikit-learn, httpx, Anthropic SDK; fontes Saira, Outfit e Doto (Google Fonts)
+---
 
-## Time
-- Nome do time: 1565
+## 📦 O que veio pronto
+- Dados, GTFS, scripts de linha de base e avaliação: [builders-day-rio](https://github.com/mattaccioly/builders-day-rio) (SMTR, Prefeitura do Rio de Janeiro)
+- Skills do Claude Code `grill-me`, `grilling`, `prototype` e `handoff` ([mattpocock/skills](https://github.com/mattpocock/skills), MIT) e templates de documentação (`docs/`) sem código
+- Bibliotecas open-source: FastAPI, Uvicorn, Pydantic, NumPy, pandas, scikit-learn, httpx, Anthropic SDK, Leaflet; serviços públicos Nominatim e OSRM; fontes Saira, Outfit e Doto (Google Fonts)
+
+---
+
+## 👥 Time 1565
 - **Ian** — produto, marca, telas do passageiro e da Secretaria, agente do passageiro
-- **Nicholas** — dados públicos, plataforma em tempo real, infraestrutura e deploy
+- **Nicholas** — dados públicos, plataforma em tempo real, roteamento, infraestrutura e deploy
 - **Matheus** — agente de triagem, modos de autonomia, fila e decisões da Secretaria
-- **Igor** — modelo de previsão de chegada, avaliação e arquivos de entrega
+- **Igor** — modelo de previsão de chegada (HistGB + conformal), avaliação e arquivos de entrega
 
 ---
 Docs internos: [PRD](docs/PRD.md) · [Contratos](docs/CONTRACTS.md) · [Tarefas](docs/TASKS.md) · [Decisões](docs/DECISIONS.md) · [Regras do evento](docs/EVENTO.md) · [Resumo das frentes](docs/RESUMO-FRENTES.md) · [Marca](docs/marca/DESIGN.md)
