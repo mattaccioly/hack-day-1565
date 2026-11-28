@@ -1,6 +1,6 @@
 # Modelagem preditiva — contexto e decisões (frente do Igor)
 
-> Registro do grill me e da pesquisa feita até 11h16 de 28/11. Complementa o pipeline do `docs/PRD.md` (etapa 4a).
+> Registro do grill me e da pesquisa feita até 11h28 de 28/11. Complementa o pipeline do `docs/PRD.md` (etapa 4a).
 
 ## Divisão do time
 - **Igor:** modelagem preditiva (Nível 1, previsão de chegada).
@@ -23,13 +23,28 @@
 | D7 | Saída para o produto: previsão central + **faixa (percentis 10 e 90)** + motivos | O agente usa a confiança para decidir se avisa o público; a tela mostra "chega em 6–8 min" |
 | D8 | Contexto externo (clima etc.) **entra no agente, não na previsão** (decisão do PRD) | O efeito já aparece no GPS de quem acabou de passar; as datas dos casos foram trocadas |
 
-## Em aberto (próxima rodada do grill me)
-- **Q3 — features do modelo dinâmico** (recomendação: sim):
-  - (a) ônibus agora: distância restante, pontos à frente, velocidade recente suavizada (no espírito de um filtro de Kalman), tempo parado;
-  - (b) o próprio ônibus no dia: ritmo nos últimos trechos comparado com o típico;
-  - (c) a rede agora: ritmo dos outros ônibus nos trechos à frente, nos últimos 30 min;
-  - (d) regime de terminal: parado no começo do traçado + espera típica no terminal.
-- LSTM como **comparação opcional** no fim, só depois de os CSVs finais estarem garantidos.
+## Decisões do grill me (11h20–11h28)
+| # | Decisão | Por quê |
+|---|---|---|
+| D9 | **Foco em sábado.** Depois afirmamos que a mesma metodologia se replica para os outros dias e horários (histórico do BigQuery da Prefeitura, projeto `rj-smtr`) | Todos os dados e todos os casos avaliados são sábado das 10h às 11h10; features de dia e hora não teriam efeito agora |
+| D10 | **Treino com 07, 14 e 21/11.** Escolha de modelo e hiperparâmetros por validação cruzada deixando um sábado de fora por vez, só dentro do treino | Usa todo o histórico, como a validação cruzada no treino do artigo da UTI (Peres et al., 2022) |
+| D11 | **Teste cego: hoje, 28/11 (sábado), das 10h às 11h10**, com dados abertos (estudo do Nickolas) ou com o `baixar_gps.py` dos organizadores. Chegadas calculadas com o `chegadas_observadas.py` deles. Pedidos gerados como os oficiais | Mesmo regime dos casos, o dado mais recente possível, e não pode ser um dos dias do caso (risco de vazamento descartado) |
+| D12 | **Treinar vários modelos e escolher pelo desempenho**, sem escolher nenhum de antemão | Metodologia do artigo da UTI: vários modelos de ML + stacking, comparados na mesma base |
+| D13 | Validação externa = casos de entrega, medidos pelos jurados | Equivalente à validação externa do artigo |
+| D14 | **Features (Q3 aprovada):** (a) ônibus agora: distância restante, pontos à frente, velocidade recente suavizada, tempo parado; (b) o próprio ônibus no dia: ritmo nos últimos trechos comparado com o típico; (c) a rede agora: ritmo dos outros ônibus nos trechos à frente, nos últimos 30 min; (d) regime de terminal | Híbrido histórico + tempo real, apontado pela literatura como o melhor |
+
+## Pipeline de modelagem (adaptado de Peres et al., 2022 e TRIPOD+AI/CRISP-DM)
+1. **Preparação:** saneamento dos organizadores (repetidos, relógio errado, regra de disponibilidade, projeção no traçado). Casos extremos do alvo tratados pelo método do intervalo interquartil. O alvo já é truncado em 20 min pela definição dos pedidos.
+2. **Divisão:** treino 07+14+21/11 (validação cruzada por dia) → teste cego 28/11 → validação externa com os jurados.
+3. **Pré-processamento ajustado só no treino:** preencher faltantes, normalizar para os modelos que precisam, analisar correlação entre features.
+4. **Modelos candidatos:**
+   - referências: linha de base dos organizadores, 1,3 min por ponto, v1;
+   - do artigo da UTI: regressão linear, GLM, kNN, CART, Random Forest, Bagging, SVR, GBM;
+   - da literatura: XGBoost, LightGBM, Kalman sobre o ritmo do ônibus, LSTM/GRU;
+   - stacking (ex.: Random Forest + regressão linear, com meta-modelo GBM, GLM ou Random Forest).
+   - Fora: GNN/T-GCN (exige grafo viário e séries longas). SVR e kNN em subamostra (2 núcleos).
+5. **Métricas:** % dentro de 2 min (a do júri), erro absoluto médio, erro quadrático médio, % por horizonte (0–5, 5–10, 10–20 min), calibração observado × previsto, cobertura da faixa P10–P90, intervalos de confiança por bootstrap. Reportar **cada sábado separado e juntos** e o **corte só com os pedidos das 11h10** (o instante dos pedidos oficiais). Em caso de empate estatístico, fica o modelo mais simples.
+6. **Entrega:** importância das features, tabela comparativa no README (no formato da Tabela 1 do artigo), CSVs finais com o modelo escolhido.
 
 ## Resultados até agora (dentro de 2 min)
 | Modelo | Teste | Nota |
