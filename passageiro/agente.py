@@ -300,10 +300,12 @@ def _com_aviso_final(msgs: list[dict]) -> list[dict]:
 
 
 def _extrair_json(texto: str) -> dict:
-    ini, fim = texto.find("{"), texto.rfind("}")
-    if ini < 0 or fim <= ini:
+    ini = texto.find("{")
+    if ini < 0:
         raise ValueError("resposta sem JSON")
-    saida = json.loads(texto[ini : fim + 1])
+    # raw_decode lê o primeiro objeto e ignora texto depois dele (ex.: "{...} Espero ter ajudado {")
+    texto = texto[ini:].replace("```json", "").replace("```", "")
+    saida, _ = json.JSONDecoder().raw_decode(texto)
     if not isinstance(saida, dict):
         raise ValueError("resposta não é um objeto JSON")
     return saida
@@ -374,6 +376,8 @@ def _agente_llm(
             if texto.strip():
                 msgs.append({"role": "assistant", "content": texto})
                 msgs.append({"role": "user", "content": AVISO_FINAL})
+            else:  # sem texto (só ferramenta pedida): o reparo vai com o aviso de resposta final
+                msgs = _com_aviso_final(msgs)
             continue
         saida["_modelo"] = resp.model
         return saida
