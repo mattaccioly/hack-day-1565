@@ -5,16 +5,17 @@
 ## Resumo: indicadores do case (Nível 1 — meta da Prefeitura: 90% com erro ≤ 2 min)
 | Indicador | Linha de base dos organizadores | v1: tempo típico por trecho | **HistGB: v1 + correção ao vivo** |
 |---|---|---|---|
-| **Nota do script oficial nos 5 exemplos** (4.193 pedidos) | 40,3% | 77,1% | **81,3%** |
-| **Teste cego na rede inteira, 21/11** (117.910 pedidos) | 47,0%¹ | 77,6% | **80,3%** |
-| ↳ chegada em até 5 min | 67,9%¹ | 96,3% | **95,6%** |
-| ↳ chegada de 5 a 10 min | 37,1%¹ | 80,6% | **81,1%** |
-| ↳ chegada de 10 a 20 min | 35,4%¹ | 56,1% | **64,2%** |
-| **Erro médio (min)** — indicador do Anexo I | 2,81¹ | 1,52 | **1,29** |
-| Distância até a meta de 90% | −43 p.p. | −12 p.p. | **−10 p.p.** |
+| **Nota do script oficial nos 5 exemplos** (4.193 pedidos; versão anterior, treino 07+14)² | 40,3% | 77,1% | **81,3%** |
+| **Teste cego na rede inteira, 21/11** (117.910 pedidos) | 47,0%¹ | 78,0% | **80,6%** |
+| ↳ chegada em até 5 min | 67,9%¹ | 96,6% | **95,9%** |
+| ↳ chegada de 5 a 10 min | 37,1%¹ | 81,3% | **81,9%** |
+| ↳ chegada de 10 a 20 min | 35,4%¹ | 56,4% | **64,0%** |
+| **Erro médio (min)** — indicador do Anexo I | 2,81¹ | 1,50 | **1,28** |
+| Distância até a meta de 90% | −43 p.p. | −12 p.p. | **−9 p.p.** |
 
 ¹ Na rede inteira, a linha de base é a regra de bolso de 1,3 min por ponto que os organizadores dão como referência (46% no caso principal); o script oficial deles só tem resultado publicado para os 5 exemplos.
-Modelos treinados com 07 e 14/11; 21/11 só usado no teste final (cego). Até 5 min o modelo já supera a meta de 90%; a linha 867 chega a 92,8%. O que falta para a meta está no horizonte de 10 a 20 min, onde mais histórico de sábados deve ajudar.
+² Não recalculado com a versão nova: os 5 exemplos são de 21/11, que agora entra no modelo final.
+Modelos treinados com 31/10, 07 e 14/11; 21/11 só usado no teste final (cego). O modelo publicado é retreinado com os 4 sábados. Até 5 min o modelo já supera a meta de 90%; a linha 867 chega a 92,8%. O que falta para a meta está no horizonte de 10 a 20 min, onde mais histórico de sábados deve ajudar.
 
 Detalhe dos 10 modelos e testes estatísticos mais abaixo. Relatório completo (discriminação, importância, calibração, indicadores e stacking): [RELATORIO_VALIDACAO.md](RELATORIO_VALIDACAO.md).
 
@@ -28,20 +29,20 @@ Detalhe dos 10 modelos e testes estatísticos mais abaixo. Relatório completo (
 3. **Faixa de incerteza:** P10/P90 do erro por horizonte, medidos no teste cego (`artefatos/atual/faixas.json`).
 
 ## Resultados (dentro de 2 min)
-Protocolo: escolha por validação cruzada deixando um sábado de fora (07 ↔ 14/11); **teste cego em 21/11, rodado uma vez**; validação externa = casos de entrega (jurados).
+Protocolo: escolha por validação cruzada deixando um sábado de fora (31/10, 07 e 14/11); **teste cego em 21/11, rodado uma vez**; validação externa = casos de entrega (jurados).
 
 | Modelo | Validação cruzada | **Teste cego 21/11** [IC 95%] | Pedidos das 11h10 | 0–5 min | 5–10 | 10–20 |
 |---|---|---|---|---|---|---|
-| 1,3 min por ponto (regra dos organizadores) | 48,7% | 47,0% | 47,8% | 67,9% | 37,1% | 35,4% |
-| v1 perfil por trecho | 73,6% | 77,6% | 75,1% | 96,3% | 80,6% | 56,1% |
-| Kalman (ritmo) | 74,6% | 77,5% | 75,3% | 96,4% | 80,3% | 55,9% |
-| Regressão linear | 72,7% | 74,7% | 74,3% | 88,7% | 75,3% | 60,1% |
-| GLM (Gamma, log) | 73,3% | 75,7% | 74,2% | 93,2% | 77,3% | 56,8% |
-| CART | 75,0% | 78,6% | 77,5% | 93,7% | 78,6% | 63,6% |
-| Random Forest | 76,2% | 79,3% | 78,1% | 93,6% | 79,5% | 64,8% |
-| **HistGB (escolhido)** | **76,9%** | **80,3%** [80,1–80,5] | **79,2%** | 95,6% | 81,1% | 64,2% |
-| LightGBM | 76,7% | 80,3% | 79,0% | 95,5% | 81,2% | 64,4% |
-| XGBoost | 76,8% | 80,3% | 79,3% | 95,4% | 81,1% | 64,4% |
+| 1,3 min por ponto (regra dos organizadores) | 49,8% | 47,0% | 47,8% | 67,9% | 37,1% | 35,4% |
+| v1 perfil por trecho | 77,5% | 78,0% | 75,4% | 96,6% | 81,3% | 56,4% |
+| Kalman (ritmo) | 77,4% | 77,4% | 75,0% | 96,4% | 80,2% | 55,8% |
+| Regressão linear | 75,6% | 76,2% | 74,7% | 90,8% | 77,5% | 60,3% |
+| GLM (Gamma, log) | 75,6% | 76,4% | 74,5% | 94,2% | 78,7% | 56,4% |
+| CART | 78,3% | 79,3% | 78,2% | 94,2% | 79,6% | 64,1% |
+| Random Forest | 79,3% | 79,9% | 77,9% | 94,3% | 80,5% | 64,9% |
+| **HistGB (escolhido)** | **80,1%** | **80,6%** [80,4–80,8] | **79,2%** | 95,9% | 81,9% | 64,0% |
+| LightGBM | 79,9% | 80,5% | 79,2% | 95,8% | 81,7% | 64,0% |
+| XGBoost | 80,1% | 80,5% | 79,4% | 95,7% | 81,7% | 64,2% |
 
 Script oficial dos organizadores nos 5 exemplos de 21/11 (modelo treinado só com 07 e 14/11): **81,3%** (v1: 77,1%; linha de base deles: ~40%). Linha 867: 92,8%, acima da meta de 90%.
 

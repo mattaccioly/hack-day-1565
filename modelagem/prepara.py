@@ -12,6 +12,7 @@ Onde procura os arquivos de um dia AAAA-MM-DD (o primeiro que existir):
 Uso: python3 prepara.py [--refaz]   -> cache/ds-DIA.parquet
 """
 import os, sys, time
+import numpy as np
 import pandas as pd
 import eta
 
@@ -32,9 +33,18 @@ def dias():
     return list(zip(d["dia"], d["papel"]))
 
 
-def instantes(dia):
+def instantes(dia, gps=None):
+    """10h20 ... 11h10 (Rio) a cada 5 min; se o arquivo do dia for curto (download parcial),
+    a cada 3 min dentro da janela disponível, deixando 3 min de histórico antes do primeiro pedido."""
     base = eta.epoch_s(pd.Series([f"{dia}T13:20:00Z"]))[0]
-    return [base + 300 * i for i in range(11)]          # 10h20 ... 11h10 (Rio)
+    padrao = [base + 300 * i for i in range(11)]
+    if gps is None:
+        return padrao
+    ts = [r[6] for regs, _ in gps.tr.values() for r in regs]
+    ini, fim = min(ts), max(ts)
+    if fim - ini >= 80 * 60:
+        return padrao
+    return list(np.arange(ini + 180, fim - 120, 180))
 
 
 def main(refaz=False):
@@ -55,7 +65,7 @@ def main(refaz=False):
         fontes = [x for x in treino if x != d and x in ch]
         perfil = eta.PerfilTrechos(rede, pd.concat([ch[x] for x in fontes]))
         gps = eta.GPS([arquivos(d)[0]])
-        ped = eta.gera_pedidos(rede, gps, instantes(d))
+        ped = eta.gera_pedidos(rede, gps, instantes(d, gps))
         f = eta.features(rede, perfil, gps, ped, eta.AoVivo(rede, perfil, ch[d]))
         f = eta.rotula(f, ch[d]).assign(dia=d, papel=papel)
         f.to_parquet(saida)

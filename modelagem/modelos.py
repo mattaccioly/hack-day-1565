@@ -17,6 +17,7 @@ FEATS = ["t_hist", "dist_rest", "n_pontos", "frac_shape", "cobertura", "atraso_r
          "v3", "v5", "parado", "n_regs", "v_hist", "razao_v3", "razao_v5",
          "live_ratio", "live_n", "live_cob", "live_ratio15", "live_tend", "prox_ratio", "prox_n",
          "own_ratio", "own_n", "terminal"]
+FEATS_NOVAS = ["gap_frente_m", "gap_tras_m", "frota_shape", "hw_prog", "gap_frente_rel"]
 
 
 def prepara(f):
@@ -26,6 +27,9 @@ def prepara(f):
     f["razao_v5"] = f["v5"] / f["v_hist"]
     # (d) regime de terminal: no começo do traçado e parado há mais de 1 min
     f["terminal"] = ((f["frac_shape"] < 0.05) & (f["parado"] > 60)).astype(float)
+    if "gap_frente_m" in f.columns:
+        # buraco à frente relativo ao normal: distância ao ônibus da frente ÷ (velocidade típica × intervalo programado)
+        f["gap_frente_rel"] = f["gap_frente_m"] / (f["v_hist"] * f["hw_prog"]).clip(lower=1)
     return f
 
 
