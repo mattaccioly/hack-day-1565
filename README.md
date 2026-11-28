@@ -16,7 +16,7 @@
 - **Saúde da rede ao vivo (`/health`):** <https://monitor-rt-production.up.railway.app/health>
 - **Bônus — Feed GTFS-realtime (Vehicle Positions):** `/gtfs-rt/vehicle-positions` (protobuf) e `/gtfs-rt/vehicle-positions.json`
 - **Exportação de decisões registradas (Nível 3):** `/decisoes.csv`
-- **Vídeo de demonstração:** [pitch/video/ja-chego-v3.mp4](pitch/video/ja-chego-v3.mp4)
+- **Vídeo de demonstração:** https://github.com/mattaccioly/hack-day-1565/blob/main/pitch/video/ja-chego-unificado-1min.mp4 
 - **Arquivos oficiais da trilha no repositório:**
   - `entregas/previsoes-caso-adicional.csv` (226 previsões)
   - `entregas/previsoes-caso-principal.csv` (42.480 previsões — 100% preenchidas)
