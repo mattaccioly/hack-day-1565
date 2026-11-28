@@ -17,6 +17,15 @@ from .coletor import to_iso_rio, to_iso_utc
 from .gtfs_index import IndiceRedeRT, haversine_m, projeta, xy
 
 
+# Peso do ritmo do próprio veículo na previsão de chegada.
+# Medido em 28/11 nos 5 exemplos (4.193 pedidos, perfil aprendido só com 07 e 14/11; ver medir_previsao.py):
+#   peso 0,35 -> 75,0% dentro de 2 min (erro médio 1,86 min)
+#   peso 0    -> 78,0% dentro de 2 min (erro médio 1,42 min); o v1 de modelagem/eta.py dá 77,1%
+# O ritmo continua calculado para o índice de lentidão e os detectores. Só deixa de esticar a previsão,
+# até o modelo de resíduo (v2) entrar com essa informação medida.
+PESO_RITMO_ETA = 0.0
+
+
 def _id_evento(tipo: str, servico: str, chave: str, minuto_bucket: int) -> str:
     raw = f"{tipo}|{servico}|{chave}|{minuto_bucket}".encode("utf-8")
     return "ev-" + hashlib.sha1(raw).hexdigest()[:8]
@@ -219,7 +228,7 @@ def _analisar_veiculo_no_gtfs(
             base["ultimo_ponto"] = {"stop_sequence": p_ant[0], "stop_id": p_ant[1], "stop_name": p_ant[2]}
 
         # Fator suave de trânsito do próprio veículo (evita super-reagir a 1 semáforo)
-        mult_local = 1.0 + 0.35 * ((fator_ritmo or 1.0) - 1.0)
+        mult_local = 1.0 + PESO_RITMO_ETA * ((fator_ritmo or 1.0) - 1.0)
         proximas = []
         for n, sid, nome, d_pt, _ in pts:
             if d_pt <= d_atual + 25.0:
@@ -632,7 +641,7 @@ def prever_chegadas_no_ponto(
             if not alvo:
                 continue
             t_hist, cob = rede.tempo_tipico(s, svc, float(d_atual), alvo[3])
-            mult = 1.0 + 0.35 * ((v.get("fator_ritmo_veiculo") or 1.0) - 1.0)
+            mult = 1.0 + PESO_RITMO_ETA * ((v.get("fator_ritmo_veiculo") or 1.0) - 1.0)
             eta_s = max(15.0, (regs[-1]["t"] + t_hist * mult) - t_ref)
             if eta_s > 3600:
                 continue
