@@ -49,7 +49,10 @@ class Previsor:
         for f in self.faixas:
             if h <= f["horizonte_min"][1]:
                 return 60 * f["p10_min"], 60 * f["p90_min"]
-        return 60 * self.faixas[-1]["p10_min"], 60 * self.faixas[-1]["p90_min"]
+        # além de 20 min não há medida (os pedidos do case vão até 20 min): extrapola a última faixa
+        # proporcionalmente ao horizonte, para não prometer precisão de 20 min numa chegada de 40
+        k = h / self.faixas[-1]["horizonte_min"][1]
+        return 60 * k * self.faixas[-1]["p10_min"], 60 * k * self.faixas[-1]["p90_min"]
 
     def _aovivo(self, chave, gps, T):
         k = (chave, int(T // 60))

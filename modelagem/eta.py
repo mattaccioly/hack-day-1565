@@ -332,6 +332,9 @@ def features(rede, perfil: PerfilTrechos, gps: GPS, pedidos: pd.DataFrame, aoviv
     if len(f) and "shape" in f.columns:
         g = [gap.get((v, T), (np.nan,) * 4) for v, T in zip(f["id_veiculo"], f["T"])]
         f["gap_frente_m"], f["gap_tras_m"], f["frota_shape"], f["hw_prog"] = map(list, zip(*g))
+    for c in ("t0", "t_hist"):          # nenhum pedido no traçado: colunas ausentes
+        if c not in f.columns:
+            f[c] = np.nan
     # previsão v1: posição em t0 + tempo típico; nunca antes de T
     f["prev_v1"] = np.where(f["ok"] == 1, np.maximum(f["T"], f["t0"] + f["t_hist"]), np.nan)
     return f

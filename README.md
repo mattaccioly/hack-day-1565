@@ -13,7 +13,7 @@
 
 ## Exemplo de uso
 **Ao vivo, na rede inteira (padrão).** O servidor baixa da API da SMTR, uma vez por minuto, a frota inteira de ônibus, BRT e VLT (cerca de 3.400 veículos em 390 linhas num sábado à tarde). A cada minuto novo, os detectores rodam em todas as linhas com veículo na rua (cerca de 350, em 6 s) e o agente de triagem avalia as situações novas de maior confiança.
-- Abra `/passageiro/` no celular e permita a localização. O app acha o ponto mais perto de você, mostra as próximas chegadas de **todas as linhas** desse ponto, com faixa de incerteza (o selo "modelo" marca as previsões do HistGB), e o agente calcula a hora de sair para a primeira linha que dá tempo de pegar a pé. Toque numa chegada para o agente acompanhar aquela linha; busque um destino no topo para comparar as linhas que chegam lá.
+- Abra `/passageiro/` no celular e permita a localização. O app acha o ponto mais perto de você, mostra as próximas chegadas de **todas as linhas** desse ponto, com a hora prevista e a faixa de incerteza do modelo HistGB, e o agente calcula a hora de sair para a primeira linha que dá tempo de pegar a pé. Toque numa chegada para o agente acompanhar aquela linha; busque um destino no topo para comparar as linhas que chegam lá.
 - Abra `/gestao/`: o cenário vem em **Ao vivo: rede inteira**, e a fila recebe os cartões triados pelo agente sozinha, a cada minuto. **+1 min** força um ciclo na hora.
 - O estado da coleta está em `/health` (`frota_ao_vivo` e `ultimo_ciclo_ao_vivo`).
 

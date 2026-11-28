@@ -105,7 +105,7 @@
     <a href="#modos" data-p="modos">Modos do agente</a>
     <a href="#registro" data-p="registro">Indicadores e registro</a>
   </nav>
-  <div class="sessao"><span>Operador <b id="op-nome">—</b></span><input id="op" type="hidden"><button class="btn texto" id="b-sair">Sair</button></div>
+  <div class="sessao operador"><label for="op">Operador</label><input id="op" title="Seu nome vai em cada decisão registrada" placeholder="Seu nome"><b id="op-nome" hidden></b></div>
 </header>
 
 <div class="operacao pagina ativa" id="p-operacao">
@@ -230,7 +230,14 @@ function solucaoHTML(c){
 
 // ---------- sessão do operador (entrada do /gestor) ----------
 function sessao(){ return guardado("jachego.sessao_gestor"); }
+// Acesso aberto para a demo (Secretaria e júri testam sem login): entra direto com um nome padrão,
+// editável no topo; o nome vai em cada decisão do decisoes.csv.
+const NOME_PADRAO = "Operador da demo";
 function aplicarSessao(){
+  if (!sessao()){
+    const nome = guardado("jachego.operador") || NOME_PADRAO;
+    guardar("jachego.sessao_gestor", {nome, email: null, entrou_em: new Date().toISOString()});
+  }
   const s = sessao();
   $("#entrada").classList.toggle("oculto", !!s);
   $("#op").value = s?.nome || "";
@@ -245,7 +252,11 @@ $("#f-entrada").onsubmit = ev => {
   guardar("jachego.operador", nome);
   aplicarSessao(); setTimeout(() => mapa.invalidateSize(), 50);
 };
-$("#b-sair").onclick = () => { try{ localStorage.removeItem("jachego.sessao_gestor"); }catch(_){} aplicarSessao(); };
+$("#op").addEventListener("change", () => {
+  const nome = $("#op").value.trim() || NOME_PADRAO;
+  guardar("jachego.sessao_gestor", {...(sessao() || {}), nome}); guardar("jachego.operador", nome); aplicarSessao();
+  aviso(`Decisões registradas em nome de ${nome}.`);
+});
 aplicarSessao();
 $("#link-decisoes").href = API + "/decisoes.csv";
 

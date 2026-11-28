@@ -83,8 +83,8 @@ def _taxas(decisoes: list[dict]) -> tuple[float, float, int]:
 def motivo_reducao(tipo: str, triagens_ciclo: Optional[list[dict]] = None) -> Optional[str]:
     """Motivo para descer o modo do tipo, ou None. Só olha decisões depois da última troca de modo,
     para não descer dois degraus com as mesmas decisões."""
-    desde = db.ultima_troca_modo(tipo)
-    decisoes = db.listar_decisoes(tipo=tipo, ultimas=JANELA_DECISOES, desde=desde)
+    apos = db.decisao_na_ultima_troca(tipo)
+    decisoes = db.listar_decisoes(tipo=tipo, ultimas=JANELA_DECISOES, apos_seq=apos)
     conc, ret, n = _taxas(decisoes)
     if n >= MIN_DECISOES and conc < CONCORDANCIA_MIN:
         return f"concordância {_fmt(conc)} abaixo de {_fmt(CONCORDANCIA_MIN)} nas últimas {n} decisões"
