@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Já Chego — ônibus, BRT e VLT do Rio na hora real</title>
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/assets/marca/icone-app.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@50..125,400..800&family=Outfit:wght@400..800&family=Doto:wght@600..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/estilo.css">
+<style>
+  body{background:var(--nevoa)}
+  .app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--branco);display:flex;flex-direction:column;position:relative}
+  header.topo{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 6px}
+  .relogio{font-size:13px;color:var(--texto-2);text-align:right;line-height:1.3}
+  main{flex:1;padding-bottom:150px}
+  .cab{padding:14px 20px 16px}
+  .cab h1{margin-bottom:6px}
+  .chegada{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:16px 20px;border-bottom:1px solid var(--linha)}
+  .chegada .min{grid-row:1 / span 2;grid-column:2;text-align:right;color:var(--azul);font-family:Saira,'Arial Narrow',Arial,sans-serif;font-stretch:72%;font-weight:800;font-size:52px;line-height:.9}
+  .chegada .min small{font-size:15px;margin-left:2px}
+  .chegada .faixa-min{grid-column:1;font-size:13px;color:var(--texto-2)}
+  .rotina{position:fixed;bottom:62px;left:0;right:0;max-width:480px;margin:0 auto;background:var(--nevoa);border-top:1px solid var(--linha);padding:12px 20px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .rotina b{display:block}
+  .rotina .sub{font-size:14px}
+  .rotina .chance{font-family:Saira,'Arial Narrow',Arial,sans-serif;font-stretch:72%;font-weight:800;color:var(--azul);font-size:26px;white-space:nowrap}
+  nav.abas{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;background:var(--branco);border-top:1px solid var(--linha);display:grid;grid-template-columns:repeat(4,1fr)}
+  nav.abas button{background:none;border:none;border-top:3px solid transparent;padding:16px 0 18px;font-weight:600;color:var(--texto-2);min-height:58px}
+  nav.abas button[aria-selected=true]{border-top-color:var(--azul);color:var(--azul)}
+  section.tela{display:none} section.tela.ativa{display:block}
+  .bloco{padding:16px 20px}
+  .evid{background:var(--nevoa);border-radius:8px;padding:12px 14px;font-size:14px;color:var(--texto-2);margin:14px 0}
+  .tempo{list-style:none;margin:16px 0 0;padding:0;position:relative}
+  .tempo li{display:grid;grid-template-columns:58px 1fr;gap:10px;padding:0 0 18px 26px;position:relative}
+  .tempo li::before{content:"";position:absolute;left:6px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--azul)}
+  .tempo li:not(:last-child)::after{content:"";position:absolute;left:11px;top:18px;bottom:-4px;width:2px;background:var(--azul)}
+  .tempo li:last-child::before{background:var(--ambar);box-shadow:0 0 0 2px var(--azul)}
+  .tempo .h{font-weight:700;color:var(--azul)}
+  .opcao{border-top:1px solid var(--linha);padding:16px 0;display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+  .opcao .min{font-family:Saira,'Arial Narrow',Arial,sans-serif;font-stretch:72%;font-weight:800;color:var(--azul);font-size:30px;text-align:right}
+  .aviso{border-top:1px solid var(--linha);padding:16px 0}
+  .aviso p{margin:8px 0}
+  .linha-acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .pontos-sug button{display:block;width:100%;text-align:left;background:var(--branco);border:1px solid var(--linha);border-radius:8px;padding:10px 12px;margin:6px 0;min-height:44px}
+  .grade2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:140px;background:var(--azul);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;z-index:9}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topo">
+    <a class="marca" href="/"><img src="/assets/marca/simbolo.svg" alt=""><b>Já Chego</b></a>
+    <div class="relogio" id="relogio">—</div>
+  </header>
+
+  <main>
+    <!-- PONTO -->
+    <section class="tela ativa" id="t-ponto" aria-label="Meu ponto">
+      <div class="cab">
+        <h1 id="ponto-nome">Carregando…</h1>
+        <div class="sub" id="ponto-sub"></div>
+      </div>
+      <div class="faixa oculto" id="ponto-alerta"><span class="bol"></span><p id="ponto-alerta-txt"></p></div>
+      <div id="chegadas"><p class="vazio">Buscando os ônibus que estão chegando…</p></div>
+    </section>
+
+    <!-- ROTAS / ALERTA COM ROTA ALTERNATIVA -->
+    <section class="tela" id="t-rotas" aria-label="Rotas">
+      <div class="bloco">
+        <h1 id="rota-titulo">Sua rota</h1>
+        <p id="rota-texto" style="font-size:18px;margin:12px 0 0"></p>
+        <div class="evid oculto" id="rota-evid"></div>
+        <ol class="tempo" id="rota-tempo"></ol>
+        <h3 style="margin-top:18px">Outras opções que chegam ao seu destino</h3>
+        <div id="rota-opcoes"><p class="vazio">Consultando…</p></div>
+        <div style="margin-top:18px;display:grid;gap:10px">
+          <button class="btn contorno grande" id="btn-naopassou">Informar que o ônibus não passou</button>
+        </div>
+        <h3 style="margin-top:24px">Como o agente decidiu</h3>
+        <p class="sub" id="rota-motivo"></p>
+        <ul class="ferr" id="rota-ferr"></ul>
+      </div>
+    </section>
+
+    <!-- ALERTAS -->
+    <section class="tela" id="t-alertas" aria-label="Alertas">
+      <div class="bloco">
+        <h1>Alertas</h1>
+        <p class="sub">Avisos da Secretaria para a sua linha. <span class="selo automatico">Automático</span> saiu direto do agente; <span class="selo confirmado">Confirmado</span> passou pela operação.</p>
+        <div id="lista-avisos"><p class="vazio">Consultando…</p></div>
+      </div>
+    </section>
+
+    <!-- ROTINA -->
+    <section class="tela" id="t-rotina" aria-label="Rotina">
+      <div class="bloco">
+        <h1>Rotina</h1>
+        <p class="sub">Fica salva só neste aparelho. O agente usa a rotina para dizer a hora de sair de casa.</p>
+        <form id="form-rotina">
+          <label for="r-nome">Nome da rotina</label>
+          <input id="r-nome" placeholder="Trabalho">
+          <label for="r-servico">Linha</label>
+          <input id="r-servico" required placeholder="371" inputmode="text">
+          <label for="r-emb">Ponto de embarque (código)</label>
+          <input id="r-emb" required>
+          <div class="linha-acoes"><button type="button" class="btn texto" id="btn-perto">Usar minha localização</button></div>
+          <div class="pontos-sug" id="sug-emb"></div>
+          <label for="r-dest">Ponto de destino (código)</label>
+          <input id="r-dest">
+          <div class="grade2">
+            <div><label for="r-cam">Caminhada até o ponto (min)</label><input id="r-cam" type="number" min="0" max="30" value="4"></div>
+            <div><label for="r-folga">Folga (min)</label><input id="r-folga" type="number" min="0" max="15" value="2"></div>
+          </div>
+          <div style="margin-top:20px"><button class="btn grande" type="submit">Salvar rotina</button></div>
+          <div style="margin-top:8px;text-align:center"><button type="button" class="btn texto" id="btn-exemplo">Usar o exemplo da demo (371 até a Praça Seca)</button></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div class="rotina" id="barra-rotina">
+    <div><b id="rot-titulo">Rotina</b><span class="sub" id="rot-sub">Calculando a hora de sair…</span></div>
+    <div class="chance" id="rot-chance"></div>
+  </div>
+
+  <nav class="abas" role="tablist">
+    <button role="tab" data-t="ponto" aria-selected="true">Ponto</button>
+    <button role="tab" data-t="rotas" aria-selected="false">Rotas</button>
+    <button role="tab" data-t="alertas" aria-selected="false">Alertas</button>
+    <button role="tab" data-t="rotina" aria-selected="false">Rotina</button>
+  </nav>
+</div>
+
+<script src="/assets/comum.js"></script>
+<script>
+const EXEMPLO = {nome:"Casa → Praça Seca", servico:"371", stop_embarque:"4124O00003C0", stop_destino:"4124O00004C0", caminhada_min:4, folga_min:2};
+function lerRotina(){ return guardado("jachego.rotina") || EXEMPLO; }
+let rotina = lerRotina();
+let ultimaDecisao = null;
+
+// abas
+document.querySelectorAll("nav.abas button").forEach(b => b.onclick = () => abrir(b.dataset.t));
+function abrir(t){
+  document.querySelectorAll("nav.abas button").forEach(x => x.setAttribute("aria-selected", x.dataset.t === t));
+  document.querySelectorAll("section.tela").forEach(s => s.classList.toggle("ativa", s.id === "t-" + t));
+  if (t === "rotas") carregarRotas();
+  if (t === "alertas") carregarAvisos();
+  if (t === "rotina") preencherForm();
+  window.scrollTo(0,0);
+}
+
+// MEU PONTO
+async function carregarPonto(){
+  try{
+    const r = await api(`/rt/ponto/${encodeURIComponent(rotina.stop_embarque)}`);
+    $("#ponto-nome").textContent = r.stop_name || rotina.stop_embarque;
+    $("#ponto-sub").innerHTML = `Atualizado ${hhmm(r.referencia_utc)} · linhas ${esc((r.linhas_no_ponto||[]).slice(0,6).join(", "))}`;
+    const ch = (r.proximas_chegadas || []).slice(0, 8);
+    $("#chegadas").innerHTML = ch.length ? ch.map(c => `
+      <div class="chegada">
+        ${letreiro(c.servico, c.destino)}
+        <div class="min">${Math.max(0, Math.round(c.eta_min))}<small>MIN</small></div>
+        <div>${statusTransito(c.status_transito)} <span class="faixa-min">· entre ${Math.max(0, Math.round(c.eta_min - c.margem_min))} e ${Math.round(c.eta_min + c.margem_min)} min</span></div>
+      </div>`).join("") : `<p class="vazio">Nenhum veículo previsto neste ponto nos próximos minutos.</p>`;
+  }catch(e){ $("#chegadas").innerHTML = `<p class="vazio erro">Não foi possível consultar o ponto agora (${esc(e.message)}).</p>`; }
+}
+
+// AGENTE DO PASSAGEIRO
+async function perguntarAgente(){
+  try{
+    const d = await api("/agente/passageiro", {method:"POST", body:{rotina:{
+      servico: rotina.servico, stop_embarque: rotina.stop_embarque, stop_destino: rotina.stop_destino || null,
+      caminhada_min: +rotina.caminhada_min || 0, folga_min: +rotina.folga_min || 0}}});
+    ultimaDecisao = d;
+    $("#rot-titulo").textContent = `${rotina.nome || "Rotina"} · linha ${rotina.servico}`;
+    if (d.sair_em_min != null){
+      $("#rot-sub").textContent = `Saia às ${hhmm(d.hora_de_sair)}, em ${Math.round(d.sair_em_min)} min`;
+      $("#rot-chance").textContent = `${Math.round((d.chance_de_pegar||0)*100)}%`;
+      $("#rot-chance").title = "Chance de pegar o ônibus";
+    } else {
+      $("#rot-sub").textContent = d.texto; $("#rot-chance").textContent = "";
+    }
+    const al = $("#ponto-alerta");
+    if (d.avisar && (d.aviso || d.alternativa || d.sair_em_min == null)){
+      al.classList.remove("oculto");
+      $("#ponto-alerta-txt").innerHTML = `${esc(d.texto)} <button class="btn texto" onclick="abrir('rotas')">Ver rota</button>`;
+    } else al.classList.add("oculto");
+  }catch(e){ $("#rot-sub").textContent = "Agente indisponível agora."; }
+}
+
+// ROTAS (alerta e rota alternativa)
+async function carregarRotas(){
+  const d = ultimaDecisao || {};
+  const s = rotina.servico;
+  $("#rota-titulo").textContent = d.aviso ? `Linha ${s}: ${rotuloTipo(d.aviso.tipo)}` : (d.sair_em_min != null ? `Saia em ${Math.round(d.sair_em_min)} min` : `Linha ${s}`);
+  $("#rota-texto").textContent = d.aviso ? (d.texto || "").replace(d.aviso.texto, "").trim() : (d.texto || "");
+  const ev = $("#rota-evid");
+  if (d.aviso){ ev.classList.remove("oculto"); ev.innerHTML = `${esc(d.aviso.texto)}<br><span class="selo ${d.aviso.selo}">${d.aviso.selo === "confirmado" ? "Confirmado pela operação" : "Automático"}</span> ${d.aviso.simulado ? '<span class="simulado">SIMULADO</span>':''}`; }
+  else ev.classList.add("oculto");
+  const pts = [];
+  if (d.hora_de_sair) pts.push([hhmm(d.hora_de_sair), "Saia de casa", `${rotina.caminhada_min} min a pé até o ponto, com ${rotina.folga_min} min de folga`]);
+  if (d.onibus) pts.push([hhmm(d.onibus.chegada_prevista_utc), `Embarque no ${esc(d.onibus.servico)}`, `${esc(d.ponto?.stop_name || "")} · ${statusTxt(d.onibus.status_transito)}, ±${d.onibus.margem_min} min`]);
+  if (d.alternativa) pts.push(["", `Ou vá de ${esc(d.alternativa.servico)}`, `${esc(d.alternativa.stop_name_embarque||"")}${d.alternativa.eta_min!=null?` · chega em ${Math.round(d.alternativa.eta_min)} min`:""}`]);
+  $("#rota-tempo").innerHTML = pts.map(p => `<li><span class="h">${p[0]}</span><span><b>${p[1]}</b><br><span class="sub">${p[2]}</span></span></li>`).join("");
+  $("#rota-motivo").textContent = `${d.motivo || ""}${d.decidido_por ? ` · decidido por: ${d.decidido_por}` : ""}`;
+  $("#rota-ferr").innerHTML = (d.ferramentas_usadas || []).map(f => `<li><code>${esc(f.nome)}</code> ${esc(f.resumo || "")}</li>`).join("");
+
+  // alternativas com destino conferido + previsão real no ponto de cada uma
+  const box = $("#rota-opcoes");
+  if (!rotina.stop_destino){ box.innerHTML = `<p class="vazio">Informe o destino na aba Rotina para ver alternativas que chegam lá.</p>`; return; }
+  try{
+    const r = await api(`/rt/linha/${encodeURIComponent(s)}/alternativas?stop_id=${encodeURIComponent(rotina.stop_embarque)}&stop_id_destino=${encodeURIComponent(rotina.stop_destino)}&limite=4`);
+    const alts = (r.alternativas || []).filter(a => a.confere_destino).slice(0, 4);
+    if (!alts.length){ box.innerHTML = `<p class="vazio">Nenhuma outra linha perto do seu ponto chega ao destino.</p>`; return; }
+    const etas = await Promise.all(alts.map(a => api(`/rt/ponto/${encodeURIComponent(a.stop_id_embarque)}?servico=${encodeURIComponent(a.servico)}`).catch(() => null)));
+    box.innerHTML = alts.map((a, i) => {
+      const prox = etas[i]?.proximas_chegadas?.[0];
+      return `<div class="opcao"><div>${letreiro(a.servico, a.sentido_destino || a.nome_linha)}
+        <div class="sub" style="margin-top:6px">Embarque em ${esc(a.stop_name_embarque)}${a.caminhada_min ? ` (${Math.round(a.caminhada_min)} min a pé)` : ""} · desce em ${esc(a.stop_name_desembarque || "")}</div></div>
+        <div class="min">${prox ? Math.round(prox.eta_min) + '<small style="font-size:14px"> MIN</small>' : '<span class="sub" style="font-family:var(--fonte);font-weight:400;font-size:14px;text-transform:none">sem GPS agora</span>'}</div></div>`;
+    }).join("");
+  }catch(e){ box.innerHTML = `<p class="vazio erro">Alternativas indisponíveis (${esc(e.message)}).</p>`; }
+}
+
+$("#btn-naopassou").onclick = async () => {
+  try{
+    await api("/feedback", {method:"POST", body:{servico: rotina.servico, stop_id: rotina.stop_embarque, tipo:"nao_passou", enviado_em: new Date().toISOString()}});
+    aviso("Obrigado. A operação recebeu seu aviso, sem identificar você.");
+  }catch(e){ aviso("Não foi possível enviar agora."); }
+};
+
+// ALERTAS
+async function carregarAvisos(){
+  const box = $("#lista-avisos");
+  try{
+    const lista = await api(`/avisos?servico=${encodeURIComponent(rotina.servico)}`);
+    box.innerHTML = lista.length ? lista.map(a => `<div class="aviso">
+        ${letreiro(a.servico, rotuloTipo(a.tipo))}
+        <p>${esc(a.texto)}</p>
+        <div class="sub">${a.selo === "confirmado" ? '<span class="selo confirmado">Confirmado</span>' : '<span class="selo automatico">Automático</span>'} ${a.simulado ? '<span class="simulado">SIMULADO</span>' : ""} · publicado ${hhmm(a.publicado_em)}${a.proximo_onibus_min != null ? ` · próximo em ${a.proximo_onibus_min} min` : ""}</div>
+        <div class="linha-acoes"><button class="btn texto" onclick="naoPassou('${esc(a.servico)}')">O ônibus não passou</button></div>
+      </div>`).join("") : `<p class="vazio">Nenhum alerta publicado para a linha ${esc(rotina.servico)} agora. Tudo normal.</p>`;
+  }catch(e){ box.innerHTML = `<p class="vazio">Os alertas da Secretaria ainda não estão disponíveis neste servidor.</p>`; }
+}
+async function naoPassou(servico){
+  try{ await api("/feedback", {method:"POST", body:{servico, stop_id: rotina.stop_embarque, tipo:"nao_passou", enviado_em: new Date().toISOString()}}); aviso("Aviso enviado. Obrigado."); }
+  catch(e){ aviso("Não foi possível enviar agora."); }
+}
+
+// ROTINA
+function preencherForm(){
+  $("#r-nome").value = rotina.nome || ""; $("#r-servico").value = rotina.servico; $("#r-emb").value = rotina.stop_embarque;
+  $("#r-dest").value = rotina.stop_destino || ""; $("#r-cam").value = rotina.caminhada_min; $("#r-folga").value = rotina.folga_min;
+}
+$("#form-rotina").onsubmit = ev => {
+  ev.preventDefault();
+  rotina = {nome: $("#r-nome").value.trim() || "Rotina", servico: $("#r-servico").value.trim(), stop_embarque: $("#r-emb").value.trim(),
+    stop_destino: $("#r-dest").value.trim() || null, caminhada_min: +$("#r-cam").value || 0, folga_min: +$("#r-folga").value || 0};
+  guardar("jachego.rotina", rotina); aviso("Rotina salva neste aparelho."); atualizar(); abrir("ponto");
+};
+$("#btn-exemplo").onclick = () => { rotina = {...EXEMPLO}; guardar("jachego.rotina", rotina); preencherForm(); atualizar(); aviso("Exemplo da demo carregado."); };
+$("#btn-perto").onclick = () => {
+  if (!navigator.geolocation){ aviso("Localização indisponível neste aparelho."); return; }
+  navigator.geolocation.getCurrentPosition(async p => {
+    try{
+      const r = await api(`/rt/pontos-proximos?lat=${p.coords.latitude}&lon=${p.coords.longitude}&raio=600&limite=6`);
+      $("#sug-emb").innerHTML = r.pontos.length ? r.pontos.map(x => `<button type="button" data-id="${esc(x.stop_id)}"><b>${esc(x.stop_name)}</b> <span class="sub">· ${x.dist_m} m · ${esc(x.linhas.slice(0,5).join(", "))}</span></button>`).join("") : `<p class="sub">Nenhum ponto a 600 m.</p>`;
+      $("#sug-emb").querySelectorAll("button").forEach(b => b.onclick = () => { $("#r-emb").value = b.dataset.id; $("#sug-emb").innerHTML = ""; });
+    }catch(e){ aviso("Não foi possível buscar pontos."); }
+  }, () => aviso("Permissão de localização negada."));
+};
+
+async function atualizar(){
+  relogioTopo($("#relogio"));
+  await Promise.all([carregarPonto(), perguntarAgente()]);
+  if ($("#t-rotas").classList.contains("ativa")) carregarRotas();
+}
+atualizar();
+setInterval(atualizar, 20000);
+</script>
+</body>
+</html>
