@@ -31,8 +31,8 @@
       <p class="lead">O ônibus, o BRT e o VLT do Rio no horário em que realmente chegam. Um agente avisa a hora de sair de casa; outro ajuda a Secretaria a avisar a cidade.</p>
     </div>
     <div class="entradas">
-      <a class="btn grande" href="passageiro/index.html">Abrir o app do passageiro</a>
-      <a class="btn contorno grande" href="gestao/index.html">Já Chego Gestão: painel da Secretaria</a>
+      <a class="btn grande" href="passageiro/index.html">Sou passageiro: abrir o mapa</a>
+      <a class="btn contorno grande" href="gestor/index.html">Sou gestor: painel da Secretaria</a>
       <a class="btn texto" href="/docs" id="link-docs">Ver as APIs e ferramentas dos agentes</a>
     </div>
     <div class="marca rodape"><b style="font-size:16px">Já Chego</b><span style="font-size:16px">Gestão</span>&nbsp; Builders Day Rio · trilha de mobilidade da Prefeitura</div>
@@ -43,5 +43,8 @@
     <span class="letreiro"><span class="num">VLT 1</span><span class="dest">PRAIA FORMOSA</span></span>
   </div>
 </div>
+<script src="assets/config.js"></script>
+<script src="assets/comum.js"></script>
+<script>document.getElementById("link-docs").href = (API || "") + "/docs";</script>
 </body>
 </html>
