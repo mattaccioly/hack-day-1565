@@ -32,40 +32,45 @@
     0,
     2
    ],
-   "p10_min": -0.47,
-   "p90_min": 0.74,
-   "pct_2min": 0.9784,
-   "n": 15694
+   "p10_min": -0.49,
+   "p90_min": 0.78,
+   "p025_min": -0.79,
+   "p975_min": 1.89,
+   "n": 58865
   },
   {
    "horizonte_min": [
     2,
     5
    ],
-   "p10_min": -1.01,
-   "p90_min": 1.44,
-   "pct_2min": 0.9252,
-   "n": 24192
+   "p10_min": -1.04,
+   "p90_min": 1.53,
+   "p025_min": -1.65,
+   "p975_min": 3.91,
+   "n": 89320
   },
   {
    "horizonte_min": [
     5,
     10
    ],
-   "p10_min": -1.69,
-   "p90_min": 2.45,
-   "pct_2min": 0.8025,
-   "n": 38414
+   "p10_min": -1.77,
+   "p90_min": 2.52,
+   "p025_min": -2.87,
+   "p975_min": 5.95,
+   "n": 137220
   },
   {
    "horizonte_min": [
     10,
     20
    ],
-   "p10_min": -2.55,
-   "p90_min": 2.92,
-   "pct_2min": 0.6684,
-   "n": 39528
+   "p10_min": -2.78,
+   "p90_min": 3.01,
+   "p025_min": -4.42,
+   "p975_min": 5.16,
+   "n": 137360
   }
- ]
+ ],
+ "metodo_faixa": "conformal por horizonte (Vovk; Angelopoulos & Bates 2021): erros fora da amostra dos 4 sábados; p10/p90 = 80% (app), p025/p975 = 95%"
 }
