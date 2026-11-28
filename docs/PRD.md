@@ -34,6 +34,8 @@ Como medimos que resolve o problema.
 
 ## Pipeline (do GPS ao aviso aprovado)
 
+> A versão completa, com as duas jornadas, as fontes externas, o treino e os agentes, está em [PIPELINE.md](PIPELINE.md).
+
 O código calcula o estado da rede, um agente avalia cada alerta com ferramentas e o operador do centro de controle decide. A mesma base alimenta a previsão que o passageiro vê no ponto.
 
 ```
