@@ -147,10 +147,9 @@ node web/src/geo/teste.mjs
 ---
 
 ## 👥 Time 1565
-- **Ian** — produto, marca, telas do passageiro e da Secretaria, agente do passageiro
-- **Nicholas** — dados públicos, plataforma em tempo real, roteamento, infraestrutura e deploy
-- **Matheus** — agente de triagem, modos de autonomia, fila e decisões da Secretaria
-- **Igor** — modelo de previsão de chegada (HistGB + conformal), avaliação e arquivos de entrega
-
+- **Ian** — Builder
+- **Nicholas** — Desenvolvedor
+- **Matheus** — Data Analyst e Builder
+- **Igor** — PhD, Professor
 ---
 Docs internos: [PRD](docs/PRD.md) · [Contratos](docs/CONTRACTS.md) · [Tarefas](docs/TASKS.md) · [Decisões](docs/DECISIONS.md) · [Regras do evento](docs/EVENTO.md) · [Resumo das frentes](docs/RESUMO-FRENTES.md) · [Marca](docs/marca/DESIGN.md)
