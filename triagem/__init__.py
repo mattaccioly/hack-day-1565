@@ -75,6 +75,7 @@ def processar(eventos: list[dict], agora_utc: str) -> None:
         log.exception("falha ao abrir nova rodada em %s", agora_utc)
     _ultimo_agora = agora_utc
     db.definir_agora(agora_utc)
+    db.definir_inicio_ciclo(time.time())  # cartões deste minuto guardam o tempo real da triagem
 
     # 1. separa situações novas das que já estão acontecendo
     candidatos: list[tuple[str, dict]] = []
@@ -152,5 +153,6 @@ def processar(eventos: list[dict], agora_utc: str) -> None:
             modos.reduzir_autonomia(tipo, agora_utc, triagens_ciclo)
         except Exception:
             log.exception("falha ao rever modo de %s", tipo)
+    db.definir_inicio_ciclo(None)
     log.info("processar %s: %d eventos, %d novos, %.1f s", agora_utc, len(eventos or []), len(novos),
              time.perf_counter() - t0)

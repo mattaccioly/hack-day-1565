@@ -4,8 +4,10 @@ previsão em 2 min e, por tipo de evento, a proposta de subir de modo.
 Definições (docs/PIPELINE.md, "6. Operador"):
 - concordancia = decisões "aceitou" (aceitar ou manter) ÷ decisões humanas.
 - retirada     = alertas automáticos retirados ÷ alertas automáticos revisados (lista "revisar").
-- tempo_ate_alerta_s = mediana de (primeiro cartão ou alerta do evento − detectado_em), em
-  segundos, no relógio simulado. É o "alerta disponível para triagem" do Anexo; meta ≤ 120 s.
+- tempo_ate_alerta_s = mediana de (primeiro cartão ou alerta do evento − detectado_em) no relógio
+  simulado + os segundos REAIS que o laço levou até o cartão existir (triagem do agente). No replay
+  o relógio fica parado durante o minuto, então só o atraso do relógio daria 0 s. É o "alerta
+  disponível para triagem" do Anexo; meta ≤ 120 s.
 - previsao_2min = métrica MEDIDA no teste cego (arquivo), não é número ao vivo.
 
 Decisão humana = decisão das listas "subiram" e "revisar" de qualquer operador menos "agente".
@@ -88,7 +90,8 @@ def tempo_ate_alerta_s() -> Optional[int]:
     linhas = db._query(
         "SELECT e.id_evento, e.detectado_em, "
         "(SELECT MIN(criado_em) FROM cartoes c WHERE c.id_evento = e.id_evento) AS cartao_em, "
-        "(SELECT MIN(publicado_em) FROM alertas a WHERE a.id_evento = e.id_evento) AS alerta_em "
+        "(SELECT MIN(publicado_em) FROM alertas a WHERE a.id_evento = e.id_evento) AS alerta_em, "
+        "(SELECT latencia_s FROM cartoes c WHERE c.id_evento = e.id_evento ORDER BY c.seq LIMIT 1) AS latencia_s "
         "FROM eventos e"
     )
     deltas = []
@@ -96,7 +99,7 @@ def tempo_ate_alerta_s() -> Optional[int]:
         det = _ts(r["detectado_em"])
         candidatos = [t for t in (_ts(r["cartao_em"]), _ts(r["alerta_em"])) if t]
         if det and candidatos:
-            d = (min(candidatos) - det).total_seconds()
+            d = (min(candidatos) - det).total_seconds() + float(r["latencia_s"] or 0)
             if d >= 0:
                 deltas.append(d)
     return int(round(statistics.median(deltas))) if deltas else None
