@@ -518,9 +518,22 @@ def chegadas_no_ponto(
     if stop_id not in rede.stops:
         raise HTTPException(status_code=404, detail=f"stop_id '{stop_id}' não encontrado no GTFS.")
 
-    # todas as linhas do ponto: ao vivo a frota já está em memória, a consulta é barata
-    limite_linhas = None if fonte_eff == "ao_vivo" else 5
-    linhas_alvo = [servico] if servico else rede.servicos_por_stop.get(stop_id, [])[:limite_linhas]
+    # Ao vivo a frota já está em memória: prioriza linhas com veículos ativos e limita pontos-hub
+    # para manter a resposta abaixo de 2 s mesmo em corredores com dezenas de linhas.
+    if servico:
+        linhas_alvo = [servico]
+    else:
+        todas_ponto = rede.servicos_por_stop.get(stop_id, [])
+        if fonte_eff == "ao_vivo":
+            max_linhas = max(1, int(os.environ.get("PONTO_MAX_LINHAS_AO_VIVO", "15")))
+            if frota_ao_vivo.habilitada() and frota_ao_vivo.frota().pronta:
+                ativos = set(frota_ao_vivo.frota().servicos_ativos())
+                linhas_ativas = [s for s in todas_ponto if s in ativos]
+                linhas_alvo = (linhas_ativas or todas_ponto)[:max_linhas]
+            else:
+                linhas_alvo = todas_ponto[:max_linhas]
+        else:
+            linhas_alvo = todas_ponto[:5]
     if not linhas_alvo:
         raise HTTPException(status_code=404, detail=f"Nenhuma linha associada ao stop_id '{stop_id}'.")
 

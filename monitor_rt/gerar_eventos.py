@@ -69,6 +69,7 @@ def executar_replay_eventos(
                     t_ref=t_ref,
                     meta_coleta=meta,
                     incluir_tracado=False,
+                    usar_modelo=False,
                 )
                 for ev in res.get("eventos", []):
                     norm = normalizar_evento_csv(ev)

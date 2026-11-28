@@ -136,7 +136,7 @@ class RelogioPlataforma:
                 if not por_v:
                     continue
                 res = analisar_servico(rede=rede, servico=svc, por_veiculo=por_v, t_ref=t_ref,
-                                       meta_coleta=meta, incluir_tracado=False)
+                                       meta_coleta=meta, incluir_tracado=False, usar_modelo=False)
             except Exception:
                 logger.exception("detectores ao vivo falharam na linha %s", svc)
                 continue
@@ -191,6 +191,7 @@ class RelogioPlataforma:
                 t_ref=t_ref,
                 meta_coleta=meta,
                 incluir_tracado=False,
+                usar_modelo=False,
             )
             for ev in res.get("eventos", []):
                 eid = ev.get("id_evento")

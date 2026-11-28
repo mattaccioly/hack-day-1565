@@ -211,6 +211,7 @@ def _analisar_veiculo_no_gtfs(
     t_ref: float,
     servico_hint: str | None = None,
     prev_modelo: dict[str, dict[str, Any]] | None = None,
+    calcular_proximas: bool = True,
 ) -> dict[str, Any]:
     ult = regs[-1]
     servico = ult["servico"] or servico_hint or ""
@@ -335,38 +336,39 @@ def _analisar_veiculo_no_gtfs(
             p_ant = anteriores[-1]
             base["ultimo_ponto"] = {"stop_sequence": p_ant[0], "stop_id": p_ant[1], "stop_name": p_ant[2]}
 
-        # Fator suave de trânsito do próprio veículo (evita super-reagir a 1 semáforo)
-        mult_local = 1.0 + PESO_RITMO_ETA * ((fator_ritmo or 1.0) - 1.0)
-        proximas = []
-        for n, sid, nome, d_pt, _ in pts:
-            if d_pt <= d_atual + 25.0:
-                continue
-            t_hist_s, cob = rede.tempo_tipico(shape_id, servico, d_atual, d_pt)
-            pm = (prev_modelo or {}).get(sid)
-            if pm:
-                eta_s = max(15.0, pm["chegada_ts"] - t_ref)
-            else:
-                eta_s = max(15.0, (ult["t"] + t_hist_s * mult_local) - t_ref)
-            if eta_s > 3600:
-                break
-            chegada_ts = t_ref + eta_s
-            proximas.append(
-                {
-                    "stop_sequence": n,
-                    "stop_id": sid,
-                    "stop_name": nome,
-                    "distancia_restante_m": round(d_pt - d_atual),
-                    "eta_s": round(eta_s),
-                    "eta_min": round(eta_s / 60.0, 1),
-                    "margem_min": _margem_incerteza_min(eta_s, atraso_gps_s, cob),
-                    "chegada_prevista_utc": to_iso_utc(chegada_ts),
-                    "chegada_prevista_rio": to_iso_rio(chegada_ts),
-                    **_campos_modelo(pm, eta_s, chegada_ts),
-                }
-            )
-            if len(proximas) >= 5:
-                break
-        base["proximas_paradas"] = proximas
+        if calcular_proximas:
+            # Fator suave de trânsito do próprio veículo (evita super-reagir a 1 semáforo)
+            mult_local = 1.0 + PESO_RITMO_ETA * ((fator_ritmo or 1.0) - 1.0)
+            proximas = []
+            for n, sid, nome, d_pt, _ in pts:
+                if d_pt <= d_atual + 25.0:
+                    continue
+                t_hist_s, cob = rede.tempo_tipico(shape_id, servico, d_atual, d_pt)
+                pm = (prev_modelo or {}).get(sid)
+                if pm:
+                    eta_s = max(15.0, pm["chegada_ts"] - t_ref)
+                else:
+                    eta_s = max(15.0, (ult["t"] + t_hist_s * mult_local) - t_ref)
+                if eta_s > 3600:
+                    break
+                chegada_ts = t_ref + eta_s
+                proximas.append(
+                    {
+                        "stop_sequence": n,
+                        "stop_id": sid,
+                        "stop_name": nome,
+                        "distancia_restante_m": round(d_pt - d_atual),
+                        "eta_s": round(eta_s),
+                        "eta_min": round(eta_s / 60.0, 1),
+                        "margem_min": _margem_incerteza_min(eta_s, atraso_gps_s, cob),
+                        "chegada_prevista_utc": to_iso_utc(chegada_ts),
+                        "chegada_prevista_rio": to_iso_rio(chegada_ts),
+                        **_campos_modelo(pm, eta_s, chegada_ts),
+                    }
+                )
+                if len(proximas) >= 5:
+                    break
+            base["proximas_paradas"] = proximas
 
     return base
 
@@ -549,12 +551,21 @@ def analisar_servico(
     t_ref: float,
     meta_coleta: dict[str, Any],
     incluir_tracado: bool = False,
+    usar_modelo: bool = True,
 ) -> dict[str, Any]:
     """Executa análise completa em tempo real (ou replay) de uma linha de ônibus, BRT ou VLT."""
     info_svc = rede.servicos_info.get(servico, {})
-    pm_linha = _previsao_modelo(servico, _com_shape(rede, servico, por_veiculo, t_ref), t_ref)
+    pm_linha = _previsao_modelo(servico, _com_shape(rede, servico, por_veiculo, t_ref), t_ref) if usar_modelo else {}
     veiculos_analisados = [
-        _analisar_veiculo_no_gtfs(rede, vid, regs, t_ref, servico_hint=servico, prev_modelo=pm_linha.get(vid))
+        _analisar_veiculo_no_gtfs(
+            rede,
+            vid,
+            regs,
+            t_ref,
+            servico_hint=servico,
+            prev_modelo=pm_linha.get(vid),
+            calcular_proximas=usar_modelo,
+        )
         for vid, regs in por_veiculo.items()
     ]
 
@@ -742,9 +753,13 @@ def prever_chegadas_no_ponto(
     chegadas = []
 
     for svc, por_v in por_veiculo_por_servico.items():
-        pm_svc = _previsao_modelo(svc, _com_shape(rede, svc, por_v, t_ref), t_ref, alvos={vid: [stop_id] for vid in por_v})
+        if not por_v:
+            continue
+        analisados: dict[str, dict[str, Any]] = {}
+        candidatos: list[tuple[str, list[dict[str, Any]], dict[str, Any], str, float, tuple[Any, ...], float, float]] = []
         for vid, regs in por_v.items():
-            v = _analisar_veiculo_no_gtfs(rede, vid, regs, t_ref, servico_hint=svc)
+            v = _analisar_veiculo_no_gtfs(rede, vid, regs, t_ref, servico_hint=svc, calcular_proximas=False)
+            analisados[vid] = v
             s = v.get("shape_id")
             if not s or s not in shapes_do_ponto or v["fora_do_tracado"]:
                 continue
@@ -756,6 +771,27 @@ def prever_chegadas_no_ponto(
             if not alvo:
                 continue
             t_hist, cob = rede.tempo_tipico(s, svc, float(d_atual), alvo[3])
+            eta_prelim = (regs[-1]["t"] + t_hist) - t_ref
+            if eta_prelim > 4200:
+                continue
+            candidatos.append((vid, regs, v, s, float(d_atual), alvo, t_hist, cob))
+
+        if not candidatos:
+            continue
+
+        # Reaproveita o shape_id já inferido em analisados (evita rodar _analisar_veiculo_no_gtfs 2x)
+        # e só pede ao modelo os veículos que de fato estão indo para este stop_id.
+        por_v_modelo = {}
+        for vid, regs in por_v.items():
+            v_info = analisados[vid]
+            s_inf = v_info.get("shape_id") if not v_info.get("fora_do_tracado") else None
+            if s_inf:
+                por_v_modelo[vid] = [r if r.get("shape_id") == s_inf else {**r, "shape_id": s_inf} for r in regs]
+            else:
+                por_v_modelo[vid] = regs
+        pm_svc = _previsao_modelo(svc, por_v_modelo, t_ref, alvos={c[0]: [stop_id] for c in candidatos})
+
+        for vid, regs, v, s, d_atual, alvo, t_hist, cob in candidatos:
             mult = 1.0 + PESO_RITMO_ETA * ((v.get("fator_ritmo_veiculo") or 1.0) - 1.0)
             pm = pm_svc.get(vid, {}).get(stop_id)
             if pm:
@@ -773,7 +809,7 @@ def prever_chegadas_no_ponto(
                     "id_veiculo": vid,
                     "shape_id": s,
                     "shape_origem": v["shape_origem"],
-                    "distancia_restante_m": round(alvo[3] - float(d_atual)),
+                    "distancia_restante_m": round(alvo[3] - d_atual),
                     "eta_s": round(eta_s),
                     "eta_min": round(eta_s / 60.0, 1),
                     "margem_min": _margem_incerteza_min(eta_s, v["atraso_gps_s"], cob),

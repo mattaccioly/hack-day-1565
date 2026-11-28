@@ -231,6 +231,35 @@ def coletar_ao_vivo(
 
 def resumo_modos_ao_vivo() -> dict[str, Any]:
     """Snapshot rápido ao vivo dos 3 modais suportados pela API da SMTR: ônibus, BRT e VLT."""
+    from . import frota_ao_vivo
+
+    if frota_ao_vivo.habilitada():
+        fr = frota_ao_vivo.frota()
+        if fr.pronta:
+            t_ref, por_v, meta = fr.snapshot(janela_min=3)
+            ref_utc = meta.get("minuto_mais_recente_utc") or to_iso_utc(t_ref)
+            por_modo: dict[str, list[dict[str, Any]]] = {"onibus": [], "brt": [], "vlt": []}
+            for regs in por_v.values():
+                for r in regs:
+                    m = r.get("modo") or "onibus"
+                    if m in por_modo:
+                        por_modo[m].append(r)
+            resumo_mem: dict[str, Any] = {}
+            for modo in ("onibus", "brt", "vlt"):
+                regs = por_modo[modo]
+                veiculos = {r["id_veiculo"] for r in regs}
+                com_shape = sum(1 for r in regs if r.get("shape_id"))
+                linhas = collections.Counter(r["servico"] for r in regs if r.get("servico"))
+                resumo_mem[modo] = {
+                    "ok": True,
+                    "minuto_utc": ref_utc,
+                    "registros_amostra": len(regs),
+                    "veiculos_amostra": len(veiculos),
+                    "pct_com_shape_id": round(100.0 * com_shape / max(1, len(regs)), 1),
+                    "top_linhas_ativas": [{"servico": k, "registros": v} for k, v in linhas.most_common(10)],
+                }
+            return {"referencia_utc": ref_utc, "modos": resumo_mem}
+
     resumo: dict[str, Any] = {}
     ref_utc = to_iso_utc(time.time())
     for modo in ("onibus", "brt", "vlt"):
