@@ -58,11 +58,18 @@ _carregar_env()
 
 
 def _config() -> dict[str, Any]:
+    # Haiku 5.5 por padrão: medido em 28/11, fecha a triagem em ~3 s; o Sonnet 5.5 estourou os 8 s
+    # em 3 de 9 rodadas (2 idas ao modelo de 2,5 a 5 s cada). TRIAGEM_MODELO=claude-sonnet-5-5 volta.
+    modelo = os.environ.get("TRIAGEM_MODELO", "claude-haiku-5-5")
+    haiku = "haiku" in modelo
     return {
-        "modelo": os.environ.get("TRIAGEM_MODELO", "claude-sonnet-5-5"),
+        "modelo": modelo,
         "timeout_s": float(os.environ.get("TRIAGEM_TIMEOUT_S", "8")),
         "esforco": os.environ.get("TRIAGEM_ESFORCO", "low"),
-        "fallbacks": os.environ.get("TRIAGEM_FALLBACKS", "1") != "0",
+        # Raciocínio curto para caber nos 8 s: no Sonnet 5.5 é "between_tools"; no Haiku 5.5, "disabled".
+        "pensamento": os.environ.get("TRIAGEM_PENSAMENTO", "disabled" if haiku else "between_tools"),
+        # Fallback do servidor quando o modelo recusa (o Haiku 5.5 não tem).
+        "fallbacks": os.environ.get("TRIAGEM_FALLBACKS", "0" if haiku else "1") != "0",
         "chave": os.environ.get("ANTHROPIC_API_KEY", "").strip(),
     }
 
@@ -229,7 +236,8 @@ def _mensagem_evento(evento: dict, agora_utc: str, fonte: str) -> str:
         f"Relógio: {agora_utc}. Fonte dos dados: {modo}.",
         "Evento candidato do detector:",
         json.dumps(evento, ensure_ascii=False),
-        "Casos parecidos já decididos pelo operador (banco):",
+        "Casos parecidos já decididos pelo operador para este tipo e linha (já consultado no banco, "
+        "não precisa chamar casos_parecidos de novo):",
         json.dumps(casos, ensure_ascii=False) if casos else "nenhum caso parecido registrado ainda.",
         "Faça a triagem.",
     ]
@@ -252,6 +260,7 @@ def triar_detalhado(evento: dict, agora_utc: str, *, fonte: Optional[str] = None
     prazo = t0 + cfg["timeout_s"]
     chamadas: list[dict] = []
     log: list[dict] = []
+    turnos: list[dict] = []  # cada ida ao modelo: tempo e tokens
     modelo = "sem-triagem"  # vira o ID do modelo assim que ele responder
 
     def fim(triagem: dict) -> dict[str, Any]:
@@ -259,7 +268,8 @@ def triar_detalhado(evento: dict, agora_utc: str, *, fonte: Optional[str] = None
             db.salvar_triagem(triagem)
         except Exception:
             pass
-        return {"triagem": triagem, "chamadas": chamadas, "log": log, "tempo_s": round(time.perf_counter() - t0, 2)}
+        return {"triagem": triagem, "chamadas": chamadas, "log": log, "turnos": turnos,
+                "tempo_s": round(time.perf_counter() - t0, 2)}
 
     def reserva(motivo: str) -> dict[str, Any]:
         return fim(_reserva(evento, agora_utc, motivo, chamadas, modelo))
@@ -293,17 +303,27 @@ def triar_detalhado(evento: dict, agora_utc: str, *, fonte: Optional[str] = None
                 system=sistema,
                 tools=tools,
                 messages=mensagens,
-                thinking={"type": "adaptive"},
+                thinking={"type": cfg["pensamento"]},
                 output_config={"effort": cfg["esforco"]},
             )
-            if len(chamadas) >= MAX_FERRAMENTAS:
+            # Mais uma rodada de ferramentas custa ~2 idas ao modelo (a rodada + a resposta final).
+            # Se não cabe no tempo que sobra, o modelo responde agora com o que já tem.
+            sem_tempo = bool(turnos) and restante < 2 * turnos[-1]["ms"] / 1000
+            if len(chamadas) >= MAX_FERRAMENTAS or sem_tempo:
                 pedido["tool_choice"] = {"type": "none"}
             c = cliente.with_options(timeout=restante)
+            t_api = time.perf_counter()
             if cfg["fallbacks"]:
                 resp = c.beta.messages.create(betas=["server-side-fallback-2026-07-01"], fallbacks="default", **pedido)
             else:
                 resp = c.messages.create(**pedido)
             modelo = getattr(resp, "model", None) or modelo
+            u = getattr(resp, "usage", None)
+            turnos.append({
+                "turno": turno, "ms": int((time.perf_counter() - t_api) * 1000), "stop_reason": resp.stop_reason,
+                "entrada_tokens": getattr(u, "input_tokens", None), "cache_lido": getattr(u, "cache_read_input_tokens", None),
+                "saida_tokens": getattr(u, "output_tokens", None),
+            })
 
             if resp.stop_reason == "refusal":
                 return reserva("o modelo recusou o pedido")
@@ -357,6 +377,7 @@ def triar_detalhado(evento: dict, agora_utc: str, *, fonte: Optional[str] = None
     try:
         saida = SaidaModelo.model_validate(_extrair_json(texto))
     except (ValueError, ValidationError) as exc:
+        log.append({"turno": turno, "nome": "_resposta_invalida", "texto": texto[:600], "erro": str(exc)[:300]})
         return reserva(f"JSON inválido ({type(exc).__name__})")
 
     # Regras duras aplicadas em código, a partir do que as ferramentas devolveram.
@@ -425,12 +446,19 @@ def _main() -> None:
     r = triar_detalhado(evento, agora, fonte=a.fonte)
     print("\nFERRAMENTAS CHAMADAS (escolhidas pelo modelo):")
     for x in r["log"]:
+        if x["nome"] == "_resposta_invalida":
+            print(f"  RESPOSTA INVÁLIDA no turno {x['turno']}: {x['erro']}\n      texto: {x['texto']!r}")
+            continue
         print(f"  turno {x['turno']} · {x['nome']} · {x['ms']} ms · ok={x['ok']}")
         print(f"      modelo pediu: {json.dumps(x['entrada_do_modelo'], ensure_ascii=False)}")
         print(f"      executado com: {json.dumps(x['entrada_executada'], ensure_ascii=False)}")
         print(f"      resumo: {x['resumo']}")
     if not r["log"]:
         print("  (nenhuma)")
+    print("\nIDAS AO MODELO:")
+    for x in r.get("turnos", []):
+        print(f"  turno {x['turno']} · {x['ms']} ms · {x['stop_reason']} · entrada {x['entrada_tokens']}"
+              f" (cache {x['cache_lido']}) · saída {x['saida_tokens']}")
     print("\nTRIAGEM:")
     print(json.dumps(r["triagem"], ensure_ascii=False, indent=2))
     print(f"\nTEMPO TOTAL: {r['tempo_s']} s · {len(r['log'])} chamadas · "
