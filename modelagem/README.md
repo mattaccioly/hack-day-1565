@@ -16,7 +16,7 @@
 ¹ Na rede inteira, a linha de base é a regra de bolso de 1,3 min por ponto que os organizadores dão como referência (46% no caso principal); o script oficial deles só tem resultado publicado para os 5 exemplos.
 Modelos treinados com 07 e 14/11; 21/11 só usado no teste final (cego). Até 5 min o modelo já supera a meta de 90%; a linha 867 chega a 92,8%. O que falta para a meta está no horizonte de 10 a 20 min, onde mais histórico de sábados deve ajudar.
 
-Detalhe dos 10 modelos e testes estatísticos mais abaixo.
+Detalhe dos 10 modelos e testes estatísticos mais abaixo. Relatório completo (discriminação, importância, calibração, indicadores e stacking): [RELATORIO_VALIDACAO.md](RELATORIO_VALIDACAO.md).
 
 ## Modelo atual: HistGB sobre o perfil por trecho
 1. **Perfil (v1):** projeta a última posição *disponível* do veículo no traçado (regra `datetime < feita_em` e `minuto_utc < feita_em`) e soma a mediana histórica do tempo entre pontos consecutivos até o ponto pedido.
@@ -59,7 +59,7 @@ Os três boosting empatam; mantido o HistGB, escolhido na validação cruzada (s
 
 **Importância por permutação** (queda no % dentro de 2 min ao embaralhar, no teste cego): perfil histórico −56,3 p.p.; (a) ônibus agora −6,0 (pontos à frente −3,6); (c) rede agora −1,7 (ritmo 30 min −0,9); (b) próprio ônibus −0,8; (d) terminal ~0. Nenhuma feature com importância desproporcional que indique vazamento: todas usam só registros com `datetime` e `minuto_utc` anteriores a `feita_em`, e o ritmo ao vivo usa só chegadas até 60 s antes.
 
-Fora da comparação, com justificativa: kNN e SVR (custo e desempenho no artigo de referência), transformers e GNN/T-GCN (exigem séries longas e densas por sensor; temos 3 sábados × 90 min). Stacking: a decidir — o boosting perde para o v1 no horizonte curto (95,6% × 96,3% em 0–5 min) e ganha no longo.
+Fora da comparação, com justificativa: kNN e SVR (custo e desempenho no artigo de referência), transformers e GNN/T-GCN (exigem séries longas e densas por sensor; temos 3 sábados × 90 min). Stacking testado e não adotado (80,0% no teste, −0,32 p.p. contra o HistGB sozinho; ver relatório).
 
 ## Como rodar
 ```bash
@@ -71,7 +71,8 @@ python3 pipeline.py            # prepara → valida → testa → exporta → CS
 
 ## Atualizar com mais dados
 ```bash
-# baixar sábados da API (no seu computador ou no Colab): baixa_sabados.py / baixa_um_sabado.ipynb
+# baixar sábados da API (no seu computador ou no Colab): coleta/baixa_sabados.py ou coleta/baixa_um_sabado.ipynb
+# (pausa sozinho e retoma quando a API da SMTR dá erro 500; janela de horário configurável)
 python3 adiciona_dia.py gps-2026-10-31.jsonl.gz treino   # calcula chegadas e registra em dias.csv
 python3 pipeline.py                                        # novo modelo em artefatos/atual
 ```
