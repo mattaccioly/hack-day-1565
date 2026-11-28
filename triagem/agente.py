@@ -244,6 +244,21 @@ def _mensagem_evento(evento: dict, agora_utc: str, fonte: str) -> str:
     return "\n".join(partes)
 
 
+AVISO_FINAL = "Você não pode mais chamar ferramentas. Responda agora só com o objeto JSON da triagem, com o que já tem."
+
+
+def _com_aviso_final(mensagens: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Cópia das mensagens com o aviso de resposta final no fim da última mensagem do usuário."""
+    ult = mensagens[-1]
+    if ult.get("role") != "user":
+        return mensagens
+    if isinstance(ult["content"], str):
+        conteudo: Any = ult["content"] + "\n\n" + AVISO_FINAL
+    else:
+        conteudo = list(ult["content"]) + [{"type": "text", "text": AVISO_FINAL}]
+    return mensagens[:-1] + [{"role": "user", "content": conteudo}]
+
+
 def _extrair_json(texto: str) -> dict:
     texto = (texto or "").strip()
     i, j = texto.find("{"), texto.rfind("}")
@@ -311,6 +326,9 @@ def triar_detalhado(evento: dict, agora_utc: str, *, fonte: Optional[str] = None
             sem_tempo = bool(turnos) and restante < 2 * turnos[-1]["ms"] / 1000
             if len(chamadas) >= MAX_FERRAMENTAS or sem_tempo:
                 pedido["tool_choice"] = {"type": "none"}
+                # Sem saber que é a última ida, o modelo pode responder "vou consultar mais uma" em
+                # texto, sem o JSON. O aviso vai só neste pedido, não fica no histórico.
+                pedido["messages"] = _com_aviso_final(mensagens)
             c = cliente.with_options(timeout=restante)
             t_api = time.perf_counter()
             if cfg["fallbacks"]:

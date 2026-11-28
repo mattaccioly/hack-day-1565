@@ -23,6 +23,7 @@ ENCERRAR_APOS_S = 120
 MUDANCA_MIN_ONIBUS = 2          # atualiza o alerta se o próximo ônibus mudou ≥ 2 min
 AMOSTRA_AUDITORIA = 5           # no autônomo, 1 em cada 5 publicados vai para "revisar"
 LIMITE_TEXTO = 200
+MAX_PONTOS_ALERTA = 40          # pontos que um alerta acumula enquanto a situação anda pela rota
 
 _contador_auditoria: dict[str, int] = defaultdict(int)
 _lock_auditoria = threading.Lock()
@@ -42,9 +43,22 @@ def menos(agora_utc: str, segundos: int) -> str:
     return _iso(_ts(agora_utc) - timedelta(seconds=segundos))
 
 
+_RE_SENTIDO = re.compile(r"linha \S+ \(([^)]+)\)")
+
+
 def chave_situacao(evento: dict) -> str:
-    alvo = str(evento.get("id_veiculo") or "") or str(evento.get("stop_id") or "") or "linha"
-    return f"{evento.get('tipo')}|{evento.get('servico')}|{alvo}"
+    tipo = evento.get("tipo")
+    alvo = str(evento.get("id_veiculo") or "")
+    if not alvo and tipo == "buraco":
+        # O buraco anda pela rota: o detector reemite o mesmo buraco a cada minuto com outro ponto
+        # (e o par de veículos que o delimita troca quando há comboio na frente). Com o ponto na
+        # chave, cada minuto abria triagem, cartão e alerta novos, e o alerta publicado encerrava em
+        # 2 min com o buraco ainda lá. A situação é a linha naquele sentido.
+        m = _RE_SENTIDO.search(evento.get("descricao") or "")
+        if m:
+            alvo = "sentido:" + m.group(1).strip()
+    alvo = alvo or str(evento.get("stop_id") or "") or "linha"
+    return f"{tipo}|{evento.get('servico')}|{alvo}"
 
 
 def situacao_viva(evento: dict, agora_utc: str) -> Optional[dict]:
@@ -192,7 +206,14 @@ def atualizar(evento: dict, situacao: dict, agora_utc: str) -> Optional[str]:
     alerta = db.get_alerta(situacao["id_alerta"])
     if not alerta or alerta["status"] != "ativo":
         return None
-    stop_id = evento.get("stop_id") or (alerta["stop_ids"] or [None])[0]
+    # A situação chegou a outro ponto: o alerta passa a valer para ele também (/avisos?stop_id=).
+    pontos = list(alerta["stop_ids"] or [])
+    ponto_novo = str(evento.get("stop_id") or "")
+    if ponto_novo and ponto_novo not in pontos and len(pontos) < MAX_PONTOS_ALERTA:
+        pontos.append(ponto_novo)
+        db.atualizar_alerta(alerta["id"], stop_ids=pontos, atualizado_em=alerta["atualizado_em"])
+    # O número do texto vale para o ponto citado nele: o primeiro do alerta, não o do evento repetido.
+    stop_id = (pontos or [None])[0] or ponto_novo
     novo = consultar_proximo(situacao["id_evento"], stop_id, alerta["servico"], agora_utc)
     antigo = alerta.get("proximo_onibus_min")
     if novo is None or (antigo is not None and abs(novo - antigo) < MUDANCA_MIN_ONIBUS):

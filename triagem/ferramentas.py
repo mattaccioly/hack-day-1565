@@ -32,7 +32,18 @@ FONTE_PADRAO = "caso-adicional"
 
 
 def fonte_padrao() -> str:
-    return os.environ.get("TRIAGEM_FONTE", FONTE_PADRAO)
+    """Fonte que as ferramentas consultam: a do /relogio (de onde veio o evento). Assim, trocar o
+    replay pelo relógio (ex.: linha-483 no caso crítico) já vale para o agente, sem reiniciar o
+    servidor. TRIAGEM_FONTE, se definida, fixa a fonte (teste de mão)."""
+    fixa = os.environ.get("TRIAGEM_FONTE")
+    if fixa:
+        return fixa
+    try:
+        from monitor_rt.api import get_relogio  # import tardio: evita import circular
+
+        return get_relogio().fonte or FONTE_PADRAO
+    except Exception:
+        return FONTE_PADRAO
 
 
 # --------------------------------------------------------------------------- catálogo

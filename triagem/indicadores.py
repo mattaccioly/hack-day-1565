@@ -33,9 +33,12 @@ RETIRADA_MAX = 0.05
 
 OPERADORES_NAO_HUMANOS = {"agente"}
 
-# Métrica medida da previsão (frente 4). Sem arquivo, vale o teste cego da v1.
+# Métrica medida da previsão (frente 4): o teste cego do modelo que está no ar, gravado pelo treino
+# em modelagem/artefatos/atual/metricas.json. Sem arquivo, vale o teste cego da v1.
 _RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-METRICAS_PREVISAO = os.environ.get("METRICAS_PREVISAO", os.path.join(_RAIZ, "modelagem", "metricas.json"))
+METRICAS_PREVISAO = os.environ.get(
+    "METRICAS_PREVISAO", os.path.join(_RAIZ, "modelagem", "artefatos", "atual", "metricas.json")
+)
 PREVISAO_2MIN_RESERVA = 0.771
 ORIGEM_RESERVA = "teste cego v1, modelagem/README.md"
 
@@ -104,11 +107,11 @@ def previsao_2min() -> float:
     try:
         with open(METRICAS_PREVISAO, encoding="utf-8") as f:
             m = json.load(f)
-        for k in ("previsao_2min", "dentro_2min", "acerto_2min", "pct_2min", "total"):
+        for k in ("teste_cego", "previsao_2min", "dentro_2min", "acerto_2min", "pct_2min", "total"):
             v = m.get(k) if isinstance(m, dict) else None
             if isinstance(v, dict):
-                v = v.get("dentro_2min") or v.get("previsao_2min")
-            if isinstance(v, (int, float)):
+                v = v.get("pct_2min") or v.get("dentro_2min") or v.get("previsao_2min")
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
                 v = float(v)
                 return round(v / 100 if v > 1 else v, 3)
     except (OSError, ValueError):

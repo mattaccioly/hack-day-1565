@@ -19,6 +19,10 @@ log = logging.getLogger("triagem")
 __all__ = ["processar"]
 
 PARALELO = int(os.environ.get("TRIAGEM_PARALELO", "4"))
+# Teto de situações novas triadas por minuto. Protege o prazo do laço e o gasto com o modelo se a
+# fonte for a rede inteira (caso principal: centenas de eventos por minuto). O que passa do teto
+# não abre situação: volta como candidato no minuto seguinte, se ainda estiver acontecendo.
+MAX_NOVOS = int(os.environ.get("TRIAGEM_MAX_NOVOS", "24"))
 
 
 def _triar(evento: dict, agora_utc: str) -> dict:
@@ -56,7 +60,7 @@ def processar(eventos: list[dict], agora_utc: str) -> None:
     db.definir_agora(agora_utc)
 
     # 1. separa situações novas das que já estão acontecendo
-    novos: list[dict] = []
+    candidatos: list[tuple[str, dict]] = []
     chaves_do_lote: set[str] = set()
     for ev in eventos or []:
         try:
@@ -72,10 +76,22 @@ def processar(eventos: list[dict], agora_utc: str) -> None:
             if not id_novo or chave in chaves_do_lote:
                 continue
             chaves_do_lote.add(chave)
-            ciclo.abrir_situacao(ev, agora_utc)
-            novos.append(ev)
+            candidatos.append((chave, ev))
         except Exception:  # o laço da frente 1 nunca pode cair por causa da triagem
             log.exception("falha ao registrar evento %s", ev.get("id_evento"))
+
+    # os de maior confiança do detector primeiro; o que passa do teto fica para o próximo minuto
+    candidatos.sort(key=lambda c: -float(c[1].get("confianca") or 0))
+    if len(candidatos) > MAX_NOVOS:
+        log.warning("%d situações novas em %s: triando as %d de maior confiança, o resto fica para o "
+                    "próximo minuto", len(candidatos), agora_utc, MAX_NOVOS)
+    novos: list[dict] = []
+    for chave, ev in candidatos[:max(1, MAX_NOVOS)]:
+        try:
+            ciclo.abrir_situacao(ev, agora_utc)
+            novos.append(ev)
+        except Exception:
+            log.exception("falha ao abrir situação de %s", ev.get("id_evento"))
 
     # 2. triagens das situações novas em paralelo
     resultados = []
