@@ -250,3 +250,78 @@ Use essas APIs para: caminhada pelas ruas com passo a passo, busca de endereço 
 O horário do ônibus em cada opção continua vindo de GET /previsoes (faixa p10–p90).
 Chamadas que precisem de chave passam pela nossa API, nunca direto do navegador. Mantenha o mock como plano B. Não mexa fora de web/ sem me avisar.
 ```
+
+---
+
+## 12. Adendo (12h15) — Análise da API do Nicholas (`monitor_rt/`, branch `frente/tempo-real`, commit 12h00)
+API FastAPI pronta (`uvicorn monitor_rt.api:app --port 8001`). Cobre ônibus, BRT e VLT, ao vivo (API SMTR) e replay.
+
+### O que ela JÁ entrega para a interface do passageiro
+| Necessidade da interface | Rota do Nicholas | Status |
+|---|---|---|
+| Pontos perto de mim | `GET /rt/pontos-proximos?lat=&lon=&raio=500` | ✅ pronto |
+| Próximos ônibus no ponto com faixa (±min) | `GET /rt/ponto/{stop_id}?servico=&fonte=&hora_simulada=` | ✅ pronto — **substitui o mock de previsão já agora** |
+| Ônibus no mapa (posição ao vivo) | `GET /rt/linha/{servico}` e `GET /rt/veiculo/{id}` | ✅ pronto |
+| Traçado da linha no mapa | dentro de `GET /rt/linha/{servico}` (coordenadas do shape) | ✅ pronto (confirmar o campo com o Nicholas) |
+| Alertas da linha (atraso, buraco, comboio, desvio, não saiu) | `GET /rt/linha/{servico}/eventos` | ✅ pronto (são **candidatos**; o selo "CCO" só depois da aprovação do Matheus) |
+| Alternativa quando há problema (com caminhada) | `GET /rt/linha/{servico}/alternativas?lat=&lon=` | ✅ pronto |
+| Chuva / alagamento / ocorrências | `GET /rt/linha/{servico}/contexto` | ✅ pronto (bônus: alerta "chuva forte no seu trajeto") |
+| Busca de linha por nome/número | `GET /rt/linhas?q=` | ✅ pronto |
+| Ferramentas para o agente | `GET /rt/ferramentas/schema` (7 tools) | ✅ pronto — o agente do passageiro usa direto |
+
+### O que ela NÃO tem (direções estilo Moovit)
+| Falta | Solução rápida | Tempo |
+|---|---|---|
+| **Rota A → B** (planejar viagem) | Nova rota `GET /rt/rotas?origem=&destino=` usando o índice que já existe: linhas que passam perto da origem **e** do destino, na ordem certa do traçado. Só linhas diretas | ~40 min (Nicholas ou Ian via Claude Code) |
+| **Caminhada pelas ruas, passo a passo** | Serviço gratuito de rota a pé do OpenStreetMap (`routing.openstreetmap.de`, perfil a pé). Sem chave | ~30 min |
+| **Busca de endereço** | Nominatim (OpenStreetMap), grátis, sem chave, máx. 1 consulta/s → digitar com atraso de 1 s. Plano B: lista curta de destinos | ~20 min |
+
+**Resposta à pergunta:** com a API do Nicholas dá para ter **mapa, ônibus ao vivo, próximos ônibus, alertas e alternativas** já. **Direções completas** precisam de 3 peças pequenas acima. É possível até 15h30 se o mapa básico estiver pronto às 13h30.
+
+### 3 alertas importantes
+1. **A API roda em localhost:8001** → precisa ser publicada (Render/Railway) antes das 13h, senão o front não tem o que chamar e a regra desclassifica.
+2. **Duas previsões no time:** a do Nicholas (`/rt/ponto`) e o modelo do Igor (77–79%). Decidir agora: o front usa a do Nicholas **já**; quando o Igor terminar, o Nicholas troca por dentro da API (o front não muda). Registrar em DECISIONS.md.
+3. **Rotas com prefixo `/rt/`** diferente do contrato antigo (`/previsoes`, `/linhas`). O `web/src/api.js` deve usar as rotas do Nicholas; atualizar CONTRACTS.md.
+
+### Mudança no plano do front
+- `api.js` passa a ter **3 fontes**: `monitor_rt` (Nicholas) · `api` do Matheus (avisos aprovados, feedback) · `api/passageiro.py` (agente).
+- Mock só para o que ainda não existe: `/rt/rotas` e avisos aprovados.
+- Demo em replay: `fonte=caso-adicional&hora_simulada=2026-01-03T14:10:00Z` (linha 371, 11h10 Rio) — encaixa com a persona Ana. Ao vivo (`fonte=ao_vivo`) como "e funciona hoje, agora".
+
+### Prompt pronto (substitui o Prompt 1)
+```
+Leia docs/PLANO-FRONTEND-B2C.md (seções 2, 10, 11 e 12) e monitor_rt/README.md (branch frente/tempo-real do Nicholas).
+Crie web/ com React + Vite + Tailwind + Leaflet, mobile-first, em português.
+web/src/api.js deve chamar a API do Nicholas (VITE_RT_URL) nas rotas /rt/pontos-proximos, /rt/ponto/{stop_id}, /rt/linha/{servico}, /rt/linha/{servico}/eventos, /rt/linha/{servico}/alternativas e /rt/linha/{servico}/contexto,
+com parâmetros fonte e hora_simulada (padrão: fonte=caso-adicional, hora_simulada=2026-01-03T14:10:00Z).
+Crie mock só para /rt/rotas (formato da seção 10) e para avisos aprovados. Se uma rota falhar, use o mock e mostre o selo 🟡.
+Caminhada passo a passo: routing.openstreetmap.de (perfil a pé). Busca de endereço: Nominatim com atraso de 1 s e lista curta como plano B.
+Não mexa fora de web/.
+```
+
+### Pedido ao Nicholas (mandar no WhatsApp)
+> Nicholas, vou consumir a monitor_rt no app do passageiro. Preciso de: (1) ela publicada com link (Render/Railway) até 13h; (2) CORS liberado; (3) qual campo de `/rt/linha/{servico}` tem as coordenadas do traçado; (4) você consegue criar `GET /rt/rotas?origem=lat,lon&destino=lat,lon` (linhas diretas que passam perto dos dois, com ponto de embarque, de descida e nº de paradas)? Se não der, eu faço.
+
+---
+
+## 13. Adendo (12h15) — Dá para começar rota A→B, caminhada e busca sem a API publicada?
+**Sim. Nada disso precisa esperar o link da API do Nicholas.**
+
+| Peça | Depende da API publicada? | Como começar agora |
+|---|---|---|
+| Busca de endereço (Nominatim) | ❌ Não | O front chama direto. Funciona já |
+| Caminhada pelas ruas (routing.openstreetmap.de, a pé) | ❌ Não | O front chama direto. Funciona já |
+| Mapa (Leaflet + OpenStreetMap) | ❌ Não | Funciona já |
+| Rota A→B (quais linhas levam de A a B) | ⚠️ Só para os dados reais | Front: usa **mock** `rotas.json` no formato da seção 10. Back: escrever `monitor_rt/rotas.py` e testar **rodando a API do Nicholas no seu computador** (não precisa estar publicada para desenvolver) |
+| Horário do ônibus em cada opção | ⚠️ Só para os dados reais | Mock até o link sair; depois `GET /rt/ponto/{stop_id}` |
+
+**Divisão para não dar conflito:**
+- Ian: tudo em `web/` (telas, mapa, busca, caminhada, mock da rota).
+- `rotas.py` fica dentro de `monitor_rt/`, que é do Nicholas → **combinar antes**: ou ele faz, ou ele autoriza o Ian a criar só esse arquivo novo + 1 linha registrando a rota no `api.py`.
+
+**Ordem sugerida (12h20–14h):**
+1. 12h20–13h: base `web/` + Tela 0 "Para onde vamos?" com busca de endereço real e rota mock.
+2. 13h–13h30: caminhada real no mapa (origem → ponto de embarque; ponto de descida → destino).
+3. 13h30–14h: trocar o mock pela rota real (`/rt/rotas`) quando a API estiver no ar.
+
+**Cuidados com os serviços gratuitos:** Nominatim aceita 1 consulta por segundo e pede identificação do app (cabeçalho/parâmetro `email` ou `User-Agent`); routing.openstreetmap.de é servidor de demonstração. Guardar as respostas da rota da Ana em `mock/` como plano B para a demo não depender deles.
