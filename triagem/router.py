@@ -11,7 +11,7 @@ from typing import Any, Literal, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
-from . import ciclo, db
+from . import ciclo, db, indicadores
 
 router = APIRouter(tags=["Triagem"])
 
@@ -39,25 +39,10 @@ class FeedbackIn(BaseModel):
     enviado_em: Optional[str] = None
 
 
-# ---------------------------------------------------------------- indicadores (a 2.4 completa)
-
-def _taxas(decisoes: list[dict]) -> dict[str, Any]:
-    n = len(decisoes)
-    concordancia = sum(1 for d in decisoes if d["decisao_humana"] == "aceitou") / n if n else 0.0
-    revisadas = [d for d in decisoes if d["lista"] == "revisar"]
-    retirada = sum(1 for d in revisadas if d["acao"] == "retirar") / len(revisadas) if revisadas else 0.0
-    return {"concordancia": round(concordancia, 3), "retirada": round(retirada, 3), "n": n}
-
+# ---------------------------------------------------------------- indicadores (2.4: triagem/indicadores.py)
 
 def _modos() -> dict[str, dict]:
-    out = {}
-    for m in db.listar_modos():
-        t = _taxas(db.listar_decisoes(tipo=m["tipo"]))
-        out[m["tipo"]] = {
-            "modo": m["modo"], "teto": m["teto"], "concordancia": t["concordancia"],
-            "retirada": t["retirada"], "n": t["n"], "proposta": m["proposta"],
-        }
-    return out
+    return indicadores.modos()
 
 
 # ---------------------------------------------------------------- rotas
@@ -109,11 +94,7 @@ def post_modos(body: ModoIn) -> dict[str, dict]:
 
 @router.get("/indicadores")
 def get_indicadores() -> dict[str, Any]:
-    t = _taxas(db.listar_decisoes())
-    return {
-        "concordancia": t["concordancia"], "retirada": t["retirada"],
-        "tempo_ate_alerta_s": None, "previsao_2min": None, "n_decisoes": t["n"],
-    }
+    return indicadores.indicadores()
 
 
 @router.post("/feedback")
