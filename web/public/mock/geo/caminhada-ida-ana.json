@@ -1,0 +1,60 @@
+{
+  "distancia_m": 281,
+  "duracao_min": 4,
+  "geojson": {
+    "coordinates": [
+      [
+        -43.352256,
+        -22.896562
+      ],
+      [
+        -43.352114,
+        -22.89667
+      ],
+      [
+        -43.35193,
+        -22.896805
+      ],
+      [
+        -43.351737,
+        -22.896945
+      ],
+      [
+        -43.351646,
+        -22.896841
+      ],
+      [
+        -43.351085,
+        -22.896228
+      ],
+      [
+        -43.350507,
+        -22.895653
+      ],
+      [
+        -43.350675,
+        -22.895535
+      ]
+    ],
+    "type": "LineString"
+  },
+  "passos": [
+    {
+      "instrucao_pt": "Siga em frente pela Rua Baronesa",
+      "distancia_m": 68
+    },
+    {
+      "instrucao_pt": "Vire a esquerda na Rua Cândido Benício",
+      "distancia_m": 191
+    },
+    {
+      "instrucao_pt": "Vire a esquerda na Rua Flávio Império",
+      "distancia_m": 22
+    },
+    {
+      "instrucao_pt": "Chegou ao destino",
+      "distancia_m": 0
+    }
+  ],
+  "fonte": "osm"
+}
