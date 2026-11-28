@@ -1,6 +1,6 @@
 # Pipeline único — dados e back-end
 
-> Escrito às 11h50 de 28/11. Junta o pipeline do `docs/PRD.md` (Secretaria), o do passageiro (`ian/produto`), a modelagem (`modelagem/`) e o módulo de tempo real (`monitor_rt/`, na branch `frente/tempo-real`).
+> Escrito às 11h42 de 28/11 e atualizado às 11h46 com o commit `cd3d235` da `frente/tempo-real` (conector `api.dados.rio`, impacto do clima e linhas alternativas). Junta o pipeline do `docs/PRD.md` (Secretaria), o do passageiro (`ian/produto`), a modelagem (`modelagem/`) e o módulo de tempo real (`monitor_rt/`, na branch `frente/tempo-real`).
 > A numeração das etapas 1 a 7 é a mesma do PRD. Entraram a etapa 0 (ingestão), a C (contexto externo), a T (treino) e a divisão da etapa 5 em dois agentes.
 
 ## Um back-end só: avaliação
@@ -27,19 +27,19 @@ Três cuidados:
 ## Visão geral
 
 ```
- FONTES            GTFS planejado     GPS (API SMTR ou arquivos)     Fogo Cruzado · Alerta Rio · Open-Meteo · COR
+ FONTES            GTFS planejado     GPS (API SMTR ou arquivos)     Fogo Cruzado · Alerta Rio · api.dados.rio · Open-Meteo · COR
                          │                     │                                  ┆
                          │              0 INGESTÃO + RELÓGIO                      ┆
                          │                     │                                  ┆
                          │              1 SANEAMENTO                              ┆
                          │                     │                                  ┆
-                         └────────────► 2 LOCALIZAÇÃO                      C CONTEXTO EXTERNO
+                         └────────────► 2 LOCALIZAÇÃO                      C1 CONTEXTO EXTERNO
                                                │                           (cache por fonte)
- T TREINO (fora do ar)                  3 ESTADO DA REDE                          ┆
- histórico → perfil por trecho           │            │                           ┆
- + modelo de resíduo ─────────► 4a PREVISÃO ──► 4b DETECTORES (regras)            ┆
-                                  │    ┆              │ candidato + evidência     ┆
-                                  │    └┄┄┄┄┄► 5a AGENTE DE TRIAGEM ◄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
+ T TREINO (fora do ar)                  3 ESTADO DA REDE                          │
+ histórico → perfil por trecho           │            │                    C2 IMPACTO DO CLIMA
+ + modelo de resíduo ─────────► 4a PREVISÃO ──► 4b DETECTORES (regras)     (chuva × linhas na área)
+                                  │    ┆              │ candidato + evidência     │ zona de risco
+                                  │    └┄┄┄┄┄► 5a AGENTE DE TRIAGEM ◄─────────────┘
                                   │                   │ recomendação + texto
                                   │             6 OPERADOR ──► decisões registradas ┄┄► (exemplos para o 5a)
                                   │                   │ aviso aprovado
@@ -48,7 +48,7 @@ Três cuidados:
                        7 SAÍDAS: API única · fila do operador · tela do passageiro · CSVs de entrega · feed GTFS-realtime
 ```
 
-Linha cheia é fluxo contínuo, executado a cada minuto do relógio. Linha pontilhada é consulta sob demanda de um agente ou retorno de informação.
+Linha cheia é fluxo contínuo, executado a cada minuto do relógio. Linha pontilhada é consulta sob demanda de um agente ou retorno de informação. O contexto (C1) continua disponível aos dois agentes como consulta; o impacto do clima (C2) é novo e funciona como gatilho.
 
 | Etapa | Processo | Saída | Meta da Prefeitura | Situação |
 |---|---|---|---|---|
@@ -59,10 +59,11 @@ Linha cheia é fluxo contínuo, executado a cada minuto do relógio. Linha ponti
 | T. Treino | Aprende o perfil por trecho e o modelo que corrige o resíduo, com validação por sábado | Artefatos de modelo + tabela de métricas | | v1 pronto. v2 em andamento (Igor) |
 | 4a. Previsão | Tempo típico × ritmo do momento, mais correção do resíduo | Chegada com faixa de incerteza | Erro ≤ 2 min em 90% | v1: 77,1% no teste cego. **Unificar com a previsão do `monitor_rt`** |
 | 4b. Detectores | Regras para atraso, viagem que não saiu, desvio, comboio e buraco | Candidato com evidência e confiança (`eventos.csv`) | Alerta em ≤ 2 min | Regras prontas em `analisador.py`. Falta gravar `eventos.csv` |
-| C. Contexto externo | Consulta chuva, ocorrências de segurança e boletins perto de um trecho | Fatos com fonte, hora e distância | | Chuva e boletins prontos em `contexto.py`. **Fogo Cruzado a fazer** |
-| 5a. Agente de triagem | Avalia cada candidato com ferramentas e agrupa eventos do mesmo corredor | Recomendação, confiança, texto, justificativa | 85% de concordância com o operador | **A fazer** (catálogo de ferramentas já existe) |
+| C1. Contexto externo | Consulta chuva, alagamento, ocorrências de segurança e boletins perto de um trecho | Fatos com fonte, hora e distância | | Chuva, alagamento e boletins prontos em `contexto.py`. **Fogo Cruzado a fazer** |
+| C2. Impacto do clima | Cruza cada estação com chuva moderada ou mais forte com as linhas que têm pontos na área | Zona de risco: linhas afetadas, gravidade, recomendações | | Pronto (`/rt/cco/impacto-clima`). Falta ligar ao laço e à fila |
+| 5a. Agente de triagem | Avalia cada candidato com ferramentas e agrupa eventos do mesmo corredor | Recomendação, confiança, texto, justificativa | 85% de concordância com o operador | **A fazer** (catálogo com 7 ferramentas já existe) |
 | 6. Operador | Aceita, rejeita ou ajusta | Decisão registrada (`decisoes.csv`) e aviso aprovado | | **A fazer** |
-| 5b. Agente do passageiro | Vigia a rotina salva e decide avisar, calar ou sugerir alternativa | Cartão "saia em X min", aviso, alternativa | | **A fazer** |
+| 5b. Agente do passageiro | Vigia a rotina salva e decide avisar, calar ou sugerir alternativa | Cartão "saia em X min", aviso, alternativa | | **A fazer** (ferramentas de previsão, pontos e alternativas prontas) |
 | 7. Saídas | API única, CSVs, indicadores | Rotas da seção 7 | Bônus: feed GTFS-realtime | Rotas `/rt/*` prontas. Faltam fila, decisão, avisos e agentes |
 
 ## Fontes de dados
@@ -72,10 +73,11 @@ Linha cheia é fluxo contínuo, executado a cada minuto do relógio. Linha ponti
 | GPS da frota (SMTR) | Posição por veículo: ônibus, BRT e VLT | API pública `its.mobilidade.rio`, um minuto por consulta, até 5 requisições por segundo | 1 min | Etapa 0, modo ao vivo | Pronto |
 | Arquivos do desafio | GPS dos casos, 3 sábados de histórico, chegadas observadas | Submódulo `builders-day-rio/mobilidade` | fixo | Etapa 0 (replay) e etapa T | Pronto |
 | GTFS planejado | Pontos, traçados, sequência de pontos, intervalos planejados | `referencias/gtfs_schedule.zip` | fixo | Etapas 2, 3 e 4b | Pronto |
-| **Fogo Cruzado** | Tiroteios com latitude, longitude, hora, motivo principal, ação policial e **interrupção de transporte** (campo `transports`) | API v2 com cadastro e autorização prévia. Login devolve um token de cerca de 1 h | 2 a 5 min | Etapa C (segurança) | **A fazer.** Depende de o cadastro ser aprovado hoje |
-| **Alerta Rio** | Chuva por estação pluviométrica (15 min e 1 h), classificada de fraca a muito forte | JSON público da Prefeitura | 2 min | Etapa C (clima, o que está acontecendo) | Pronto |
-| Open-Meteo | Condição atual e previsão para as próximas horas | API pública, sem chave | 5 min | Etapa C (clima, o que vem) | Pronto |
-| Centro de Operações (COR) | Boletins oficiais: bloqueios, alagamentos, acidentes | API pública do site | 3 min | Etapa C (ocorrências) | Pronto |
+| **Fogo Cruzado** | Tiroteios com latitude, longitude, hora, motivo principal, ação policial e **interrupção de transporte** (campo `transports`) | API v2 com cadastro e autorização prévia. Login devolve um token de cerca de 1 h | 2 a 5 min | Etapa C1 (segurança) | **A fazer.** Depende de o cadastro ser aprovado hoje |
+| **Alerta Rio** | Chuva por estação pluviométrica (15 min e 1 h), classificada de fraca a muito forte | JSON público da Prefeitura | 2 min | Etapas C1 e C2 (clima, o que está acontecendo) | Pronto |
+| **api.dados.rio** (Escritório de Dados da Prefeitura) | Ocorrências abertas no COR, alagamento dos últimos 15 min e alagamento detectado por IA | API pública, sem chave | 2 min | Etapa C1 (eventos de clima e ocorrências) | Conector pronto, mas **a API respondeu 503 nos três endereços às 11h46**. Enquanto estiver fora, vale a reserva (Alerta Rio + boletins do COR) |
+| Open-Meteo | Condição atual e previsão para as próximas horas | API pública, sem chave | 5 min | Etapa C1 (clima, o que vem) | Pronto |
+| Centro de Operações (COR) | Boletins oficiais: bloqueios, alagamentos, acidentes | API pública do site | 3 min | Etapa C1 (ocorrências) | Pronto |
 | Decisões do operador | Aceitou, rejeitou ou ajustou | Gerado pelo sistema | a cada decisão | Etapa 5a (exemplos) | A fazer |
 | Feedback do passageiro | Peguei, perdi, não passou, lotado, e contagem anônima de quem vigia cada ponto | Gerado pelo sistema | a cada toque | Etapas 5a e 6 (evidência e prioridade) | A fazer |
 
@@ -181,7 +183,7 @@ Regras sobre o estado da rede. Cada regra gera um **candidato**, e não um fato.
 
 Cada candidato sai no formato de `modelo-eventos.csv`: `id_evento, detectado_em, tipo, servico, id_veiculo, stop_id, descricao, evidencia, confianca, modelo_detector`. O `id_evento` é estável por tipo, linha e janela de 5 min, então o mesmo problema não vira dez cartões. O candidato novo é gravado em `eventos.csv` e entra na fila do agente de triagem.
 
-### C. Contexto externo
+### C1. Contexto externo
 
 Cada fonte tem um coletor com cache próprio. Os coletores entregam o mesmo formato, para o agente não precisar conhecer cada API:
 
@@ -195,6 +197,7 @@ Cada fonte tem um coletor com cache próprio. Os coletores entregam o mesmo form
 |---|---|---|---|
 | Fogo Cruzado | `POST /auth/login` (e-mail e senha) → token; `GET /occurrences?idState=&idCities=&initialdate=&finaldate=&page=&take=` | Estado RJ, cidade do Rio, data de hoje, até ~1 km do traçado, últimas 2 h | Base `https://api-service.fogocruzado.org.br/api/v2`. Token de cerca de 1 h, renovado em `/auth/refresh`. Os IDs de estado e cidade vêm de `/states` e `/cities`. Credenciais em `.env` (`FOGO_CRUZADO_EMAIL`, `FOGO_CRUZADO_PASSWORD`) |
 | Alerta Rio | JSON de chuvas por estação | Estações a até ~3 km do traçado | Classifica em fraca, moderada, forte e muito forte |
+| api.dados.rio | Três consultas: ocorrências do COR, alagamento de 15 min, alagamento detectado por IA | Até 30 itens por consulta | Limite de 2,5 s por consulta. Se as três falharem, guarda a falha por 3 min, marca `fallback_ativo: true` e a API segue com Alerta Rio + boletins do COR |
 | Open-Meteo | Condição atual e próximas horas | Coordenada do centro do traçado | Serve de reserva se o Alerta Rio cair |
 | COR | Últimos 10 boletins | Palavras-chave (nome de via, bairro, "alagamento", "interdição") | Texto livre: o agente lê e decide se é relevante |
 
@@ -204,10 +207,26 @@ Regras do contexto:
 - **Fonte fora do ar não trava nada.** A ferramenta devolve `disponivel: false` e o agente decide sem ela, registrando isso na justificativa.
 - **Segurança é dado sensível.** Ocorrência da Fogo Cruzado nunca vai direto ao passageiro. Só chega dentro de um aviso aprovado pelo operador.
 - **Plano B da Fogo Cruzado:** se a autorização não sair hoje, a ferramenta existe, responde `disponivel: false` e a tela mostra isso. Não usar ocorrência inventada como se fosse real (desclassifica).
+- **Chuva simulada só com rótulo.** As rotas de contexto aceitam `simular_estacao` e `simular_mm_15min`, para demonstrar em dia de sol, e devolvem `simulado: true`. Esse campo precisa seguir até o cartão do operador e o texto do aviso ("SIMULADO"). Quem liga a simulação é a pessoa que conduz a demo, nunca o agente: hoje esses dois parâmetros estão no catálogo de ferramentas (`avaliar_impacto_clima_cco`) e **precisam sair de lá**, senão o modelo pode inventar a chuva que justifica o próprio alerta.
+
+### C2. Impacto do clima na rede
+
+O contexto deixa de ser só consulta e passa a gerar trabalho para o agente de triagem.
+
+1. Lê as estações do Alerta Rio e fica com as de chuva **moderada ou mais forte**.
+2. Para cada uma, lista as linhas de ônibus e BRT com pontos a até 1,5 km (`linhas_na_area`).
+3. Classifica a gravidade: **atenção** (moderada) ou **crítica** (forte ou muito forte).
+4. Devolve a zona de risco com as linhas afetadas e as recomendações (monitorar desvios e buracos, aviso preventivo, reforço de frota, integração com BRT).
+
+Como entra no pipeline:
+- **Não é um dos cinco tipos de evento** do desafio, então não vai para `eventos.csv`. Vira um **cartão preventivo** próprio na fila do operador, redigido pelo agente de triagem.
+- **Pesa nos eventos das linhas da zona.** Um buraco ou atraso em linha dentro de uma zona crítica sobe de prioridade, e a causa provável entra na justificativa.
+- **As recomendações são texto fixo de regra.** O agente de triagem decide quais valem para cada caso, com base no estado real das linhas. Sem isso, é "IA que só gera o texto da tela".
+- **Só ao vivo**, pelo mesmo motivo do C1.
 
 ### 5a. Agente de triagem (Secretaria)
 
-Dispara quando um candidato novo entra na fila. Usa um modelo de linguagem com chamada de ferramentas; o detector é feito de regras, o que atende ao "modelo diferente" pedido pela Prefeitura.
+Dispara quando um candidato novo entra na fila ou quando o C2 abre uma zona de risco. Usa um modelo de linguagem com chamada de ferramentas; o detector é feito de regras, o que atende ao "modelo diferente" pedido pela Prefeitura.
 
 ```
  candidato ─► agente lê a evidência ─► escolhe as ferramentas ─► decide ─► saída em JSON ─► fila do operador
@@ -221,7 +240,9 @@ Dispara quando um candidato novo entra na fila. Usa um modelo de linguagem com c
 | `estado_da_linha` | Frota ativa, intervalos, lentidão, **qualidade do dado** | Pronta (`/rt/linha/{servico}`) |
 | `proximo_onibus` | Previsão da etapa 4a, que entra no texto do aviso | Pronta (`/rt/ponto/{stop_id}`) |
 | `vizinhanca` | Outras linhas no mesmo trecho, para corroborar desvio ou lentidão | A fazer |
-| `contexto_externo` | Chuva, tiroteio ou boletim perto do trecho (etapa C) | Pronta sem Fogo Cruzado |
+| `contexto_externo` | Chuva, alagamento, tiroteio ou boletim perto do trecho (etapa C1) | Pronta sem Fogo Cruzado (`/rt/linha/{servico}/contexto`) |
+| `impacto_clima` | Zonas de chuva e as linhas afetadas (etapa C2) | Pronta (`/rt/cco/impacto-clima`). Tirar os parâmetros de simulação do catálogo |
+| `linhas_alternativas` | Linhas do mesmo corredor, para sugerir no texto do aviso | Pronta (`/rt/linha/{servico}/alternativas`) |
 | `decisoes_parecidas` | O que o operador aceitou ou rejeitou para o mesmo tipo e linha | A fazer |
 | `feedback_passageiros` | Quantos "não passou" e quantos vigiam o ponto | A fazer |
 
@@ -261,7 +282,7 @@ Dispara a cada minuto do relógio, para cada rotina ativa, e na hora quando um a
 | `pontos_proximos` | Pontos a até 500 m da origem | Pronta (`/rt/pontos-proximos`) |
 | `previsao` | Próximos ônibus no ponto, com faixa | Pronta (`/rt/ponto/{stop_id}`) |
 | `avisos_da_linha` | **Só avisos aprovados** que afetam a linha ou o ponto | A fazer |
-| `alternativas` | Outra linha ou outro ponto que leva ao mesmo destino | A fazer |
+| `alternativas` | Outra linha ou outro ponto a poucos minutos de caminhada | Pronta (`/rt/linha/{servico}/alternativas`), com uma limitação: ordena por pontos em comum com a linha original e **não confere o destino nem o sentido**. O agente precisa passar o ponto de destino e descartar linha que não chega lá |
 | `registrar_feedback` | Grava "peguei, perdi, não passou, lotado", sem identificação | A fazer |
 
 Saída fixa: `{ "avisar": true, "hora_de_sair": "...", "texto": "...", "chance_de_pegar": 0.8, "alternativa": {...}, "motivo": "..." }`
@@ -282,6 +303,8 @@ Um serviço FastAPI. As rotas `/rt/*` já existem; as demais entram no mesmo ser
 |---|---|---|---|
 | GET | `/relogio` (e `POST` para avançar no replay) | Todos | A fazer |
 | GET | `/rt/linha/{servico}`, `/rt/linha/{servico}/eventos`, `/rt/linha/{servico}/contexto` | Agente de triagem, tela do operador | Pronto |
+| GET | `/rt/cco/impacto-clima` | Laço principal (C2), agente de triagem, tela do operador | Pronto |
+| GET | `/rt/linha/{servico}/alternativas` | Os dois agentes | Pronto |
 | GET | `/rt/ponto/{stop_id}`, `/rt/pontos-proximos`, `/rt/veiculo/{id}` | Agente do passageiro, tela do passageiro | Pronto |
 | GET | `/fila` | Tela do operador | A fazer |
 | POST | `/decisao` | Tela do operador | A fazer |
@@ -309,7 +332,8 @@ As rotas novas precisam entrar em `docs/CONTRACTS.md` quando o time fechar o con
 - **Localizar antes de prever.** A ligação confiável com o planejado é o `shape_id`.
 - **Detector por regras, triagem por modelo de linguagem.** Atende ao "modelo diferente" e deixa cada alerta auditável.
 - **Os agentes nunca leem GPS bruto.** O código calcula e o agente consulta.
-- **Contexto externo entra nos agentes, só ao vivo.** Nunca cruzar por data nos casos de entrega.
+- **Contexto externo entra nos agentes, só ao vivo.** Nunca cruzar por data nos casos de entrega. Ele pode disparar um cartão preventivo (C2), mas não altera a previsão.
+- **Simulação sempre rotulada e fora do alcance do agente.**
 - **Nada chega ao passageiro sem o operador**, a não ser a previsão. Avisos e informações de segurança passam pela aprovação.
 - **Um relógio.** Ao vivo ou simulado, todos usam a mesma hora.
 
@@ -321,8 +345,9 @@ As rotas novas precisam entrar em `docs/CONTRACTS.md` quando o time fechar o con
 3. Agente de triagem com as ferramentas prontas + fila + decisão em 1 clique + `decisoes.csv`.
 4. Avisos aprovados + agente do passageiro (avisar, calar, hora de sair).
 5. Uma previsão só (medir a fórmula do `monitor_rt` contra o v1).
-6. Fogo Cruzado como fonte da ferramenta de contexto, se a autorização sair.
-7. Feedback do passageiro como evidência no cartão do operador.
+6. Impacto do clima (C2) ligado ao laço: cartão preventivo na fila e peso na prioridade.
+7. Fogo Cruzado como fonte da ferramenta de contexto, se a autorização sair.
+8. Feedback do passageiro como evidência no cartão do operador.
 
 **Roteiro:** clima e segurança como variáveis da previsão (exige histórico com datas reais, do BigQuery da Prefeitura), feed GTFS-realtime completo, re-treino noturno com as chegadas do dia, calibração dos limiares com as decisões do operador, outros dias da semana.
 
@@ -333,5 +358,8 @@ As rotas novas precisam entrar em `docs/CONTRACTS.md` quando o time fechar o con
 | Pedir o acesso à API da Fogo Cruzado agora (cadastro com autorização prévia) | Nickolas |
 | Escolher a previsão única: medir a fórmula do `monitor_rt` contra o v1 | Igor + Nickolas |
 | Fazer a ferramenta de contexto respeitar o replay | Nickolas |
+| Tirar `simular_estacao` e `simular_mm_15min` do catálogo de ferramentas dos agentes e levar o `simulado` até a tela | Nickolas |
+| Alternativas: filtrar por destino e sentido | Nickolas + Ian |
+| Conferir se a `api.dados.rio` volta a responder (503 às 11h46) | Nickolas |
 | Fechar as rotas novas em `docs/CONTRACTS.md` | Matheus + Ian |
 | Registrar stack e deploy em `docs/DECISIONS.md` | time |
