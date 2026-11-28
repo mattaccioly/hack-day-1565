@@ -3,7 +3,14 @@
 // use ?api=https://SEU-LINK.up.railway.app uma vez: o endereço fica guardado neste navegador.
 const _apiParam = new URLSearchParams(location.search).get("api");
 if (_apiParam) { try { localStorage.setItem("jachego.api", _apiParam.replace(/\/$/, "")); } catch (_) {} }
-const API = (_apiParam || (location.protocol === "file:" ? (localStorage.getItem("jachego.api") || "") : "")).replace(/\/$/, "");
+// Fora do backend (Vercel), usa o endereço de assets/config.js; no próprio backend, o mesmo endereço.
+function _apiDaConfig() {
+  const c = String(window.JACHEGO_API || "").replace(/\/$/, "");
+  if (!c || c.includes("LINK-RAILWAY")) return "";
+  try { if (new URL(c).host === location.host) return ""; } catch (_) { return ""; }
+  return /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(location.hostname) ? "" : c;
+}
+const API = (_apiParam || (location.protocol === "file:" ? (localStorage.getItem("jachego.api") || "") : _apiDaConfig())).replace(/\/$/, "");
 if (location.protocol === "file:" && !API) {
   document.addEventListener("DOMContentLoaded", () => {
     const f = document.createElement("div");

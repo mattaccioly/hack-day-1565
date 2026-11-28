@@ -67,3 +67,24 @@ textarea{min-height:84px;resize:vertical}
 .ferr{font-size:13px;color:var(--texto-2);margin:0;padding:0;list-style:none}
 .ferr li{padding:3px 0}
 .ferr code{font-family:ui-monospace, Menlo, monospace;font-size:12px;color:var(--azul);background:var(--nevoa);padding:1px 5px;border-radius:3px}
+
+/* mapa (Leaflet) */
+.leaflet-container{font-family:var(--fonte);background:var(--nevoa)}
+.leaflet-popup-content{font-size:14px;line-height:1.4;margin:10px 14px}
+.leaflet-popup-content .btn{min-height:36px;padding:0 14px;font-size:13px;margin-top:8px}
+.mk-onibus{position:absolute;transform:translate(-50%,-50%);background:var(--azul);color:var(--ambar);font-family:Doto,monospace;font-weight:900;font-size:12px;line-height:1;
+  padding:4px 6px;border-radius:4px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;text-shadow:0 0 6px rgba(255,178,26,.5)}
+.mk-onibus.destaque{transform:translate(-50%,-50%) scale(1.35);border-color:var(--ambar)}
+.mk-onibus.parado{background:var(--atrasado);color:#fff;text-shadow:none}
+.mk-onibus.fora{background:#7C3AED;color:#fff;text-shadow:none}
+.mk-pino{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
+.mk-pino span{background:var(--c);color:#fff;font-weight:700;font-size:12px;padding:3px 8px;border-radius:999px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap}
+.mk-pino::after{content:"";width:0;height:0;border:6px solid transparent;border-top-color:var(--c);margin-top:-1px}
+.mk-pino.ativo span{outline:3px solid var(--ambar)}
+.mk-ponto{position:absolute;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--azul);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.mk-ponto.leve{width:12px;height:12px;border-width:2px;border-color:var(--texto-2)}
+.mk-ponto.embarque{width:20px;height:20px;border-width:5px}
+.mk-ponto.destino{width:20px;height:20px;background:var(--ambar);border-width:4px}
+.mk-voce{position:absolute;transform:translate(-50%,-50%);width:16px;height:16px;border-radius:50%;background:var(--ciano);border:3px solid #fff;box-shadow:0 0 0 6px rgba(5,195,222,.25)}
+.legenda{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--texto-2)}
+.legenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}

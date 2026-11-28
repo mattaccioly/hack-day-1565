@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/gestao", "destination": "/gestor", "permanent": false },
+    { "source": "/gestao/index", "destination": "/gestor", "permanent": false },
+    { "source": "/operador", "destination": "/gestor", "permanent": false },
+    { "source": "/operador/index", "destination": "/gestor", "permanent": false }
+  ],
+  "headers": [
+    { "source": "/assets/config.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  ]
+}
