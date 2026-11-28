@@ -138,17 +138,17 @@ def _menos(iso: str, minutos: int) -> str:
 
 
 def _casos_parecidos(tipo: str, servico: str) -> dict[str, Any]:
-    linhas = db.listar_decisoes(tipo=tipo, ultimas=30) or []
+    linhas = list(reversed(db.listar_decisoes(tipo=tipo, ultimas=30) or []))  # mais recentes primeiro
     casos = []
     for d in linhas:
         if d.get("servico") not in (None, "", str(servico)):
             continue
-        acao = d.get("acao") or d.get("decisao_humana")
+        acao = d.get("acao")
         casos.append(
             {
-                "recomendacao": d.get("recomendacao"),
-                "decisao": acao,
-                "concordou": acao in ("aceitar", "aceitou", "manter", "enviar"),
+                "decisao": d.get("decisao_humana") or acao,
+                "concordou": acao in ("aceitar", "manter", "enviar") or d.get("decisao_humana") == "aceitou",
+                "texto_sugerido": (d.get("texto_sugerido") or "")[:200],
                 "texto_final": (d.get("texto_final") or "")[:200],
                 "decidido_em": d.get("decidido_em"),
             }
