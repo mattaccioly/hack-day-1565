@@ -25,6 +25,7 @@ from .contexto import (
     buscar_boletins_cor,
     buscar_chuvas_alerta_rio,
     buscar_clima_open_meteo,
+    buscar_dados_rio_resiliente,
     chuvas_proximas,
 )
 from .gtfs_index import DATA_DIR, IndiceRedeRT
@@ -192,8 +193,10 @@ def eventos_linha(
 def contexto_linha(
     servico: str,
     palavras_extra: str | None = Query(None, description="Termos extras separados por vírgula para buscar nos boletins do COR"),
+    simular_estacao: str | None = Query(None, description="Opcional (demo): simula chuva em uma estação do Alerta Rio (ex: Piedade)"),
+    simular_mm_15min: float | None = Query(None, ge=0.0, le=100.0, description="Opcional (demo): mm em 15min para a estação simulada"),
 ) -> dict[str, Any]:
-    """Cruza o trajeto da linha com chuva em tempo real (Alerta Rio), boletins do COR e Open-Meteo."""
+    """Cruza o trajeto da linha com chuva (Alerta Rio), ocorrências/alagamentos (api.dados.rio com fallback COR) e Open-Meteo."""
     rede = get_rede()
     pontos: list[tuple[float, float]] = []
     termos: list[str] = [servico]
@@ -219,7 +222,13 @@ def contexto_linha(
         termos.extend(p.strip() for p in palavras_extra.split(",") if p.strip())
 
     ponto_medio = pontos[len(pontos) // 2] if pontos else (-22.9068, -43.1729)
-    chuva = chuvas_proximas(pontos or [ponto_medio], limite=3)
+    chuva = chuvas_proximas(
+        pontos or [ponto_medio],
+        limite=3,
+        simular_estacao=simular_estacao,
+        simular_mm_15min=simular_mm_15min,
+    )
+    dados_rio = buscar_dados_rio_resiliente()
     cor = buscar_boletins_cor(palavras_chave=list(dict.fromkeys(termos)))
     clima = buscar_clima_open_meteo(ponto_medio[0], ponto_medio[1])
 
@@ -227,9 +236,106 @@ def contexto_linha(
         "servico": servico,
         "alerta_chuva": chuva["alerta_chuva"],
         "intensidade_chuva_max": chuva["intensidade_max"],
+        "simulado": chuva.get("simulado", False),
         "alerta_rio": chuva,
+        "dados_rio": dados_rio,
         "cor_rio": cor,
         "open_meteo": clima,
+    }
+
+
+@app.get("/rt/linha/{servico}/alternativas", tags=["Passageiro / Espacial", "Decisão CCO / Secretaria"])
+def alternativas_linha(
+    servico: str,
+    stop_id: str | None = Query(None, description="Ponto de embarque de referência (opcional)"),
+    lat: float | None = Query(None, description="Latitude de referência caso não informe stop_id"),
+    lon: float | None = Query(None, description="Longitude de referência caso não informe stop_id"),
+    raio_m: float = Query(400.0, ge=100.0, le=2000.0, description="Raio máximo de caminhada em metros"),
+    limite: int = Query(8, ge=1, le=20),
+) -> dict[str, Any]:
+    """Sugere linhas alternativas (ônibus e BRT) no mesmo corredor ou a poucos minutos de caminhada."""
+    rede = get_rede()
+    return rede.linhas_alternativas(
+        servico=servico,
+        stop_id=stop_id,
+        lat=lat,
+        lon=lon,
+        raio_m=raio_m,
+        limite=limite,
+    )
+
+
+@app.get("/rt/cco/impacto-clima", tags=["Decisão CCO / Secretaria"])
+def impacto_clima_cco(
+    raio_m: float = Query(1500.0, ge=300.0, le=5000.0, description="Raio ao redor das estações com chuva para mapear linhas afetadas"),
+    limite_linhas: int = Query(15, ge=1, le=50),
+    simular_estacao: str | None = Query(None, description="Opcional (demo): simula chuva forte em uma estação (ex: Piedade, Jacarepaguá, Copacabana)"),
+    simular_mm_15min: float | None = Query(None, ge=0.0, le=100.0, description="Opcional (demo): chuva em mm/15min (ex: 18.0 = muito forte)"),
+) -> dict[str, Any]:
+    """Painel de decisão para a Secretaria/CCO: cruza chuva/alagamentos com as linhas GTFS (ônibus/BRT) impactadas e recomenda ações."""
+    rede = get_rede()
+    chuvas = buscar_chuvas_alerta_rio(
+        simular_estacao=simular_estacao,
+        simular_mm_15min=simular_mm_15min,
+    )
+    dados_rio = buscar_dados_rio_resiliente()
+    cor = buscar_boletins_cor(palavras_chave=["chuva", "alagamento", "bolsão", "interdição", "trânsito"])
+
+    ordem = {"sem_chuva": 0, "fraca": 1, "moderada": 2, "forte": 3, "muito_forte": 4}
+    zonas_afetadas = []
+    for est in chuvas["estacoes"]:
+        if ordem.get(est["intensidade"], 0) < 2:
+            continue
+        linhas_area = rede.linhas_na_area(est["lat"], est["lon"], raio_m=raio_m, limite=limite_linhas)
+        brts_corredor = [l["servico"] for l in linhas_area if l["modo"] == "brt"]
+        onibus_corredor = [l["servico"] for l in linhas_area if l["modo"] == "onibus"]
+        severidade = "critica" if est["intensidade"] in ("forte", "muito_forte") else "atencao"
+        recomendacoes = [
+            f"Monitorar desvios e buracos de intervalo nas {len(linhas_area)} linhas que cruzam {est['nome']} (raio {round(raio_m)}m).",
+            "Acionar agente de triagem para publicar aviso preventivo com margem ampliada de ETA aos passageiros afetados.",
+        ]
+        if severidade == "critica":
+            recomendacoes.append(
+                "Avaliar reforço ou realocação de frota em linhas paralelas/troncais fora do ponto de alagamento."
+            )
+        if brts_corredor:
+            recomendacoes.append(
+                f"Priorizar comunicação de integração/alternativa via BRT ({', '.join(brts_corredor[:4])}) se a via comum reter."
+            )
+        zonas_afetadas.append(
+            {
+                "estacao": est["nome"],
+                "lat": est["lat"],
+                "lon": est["lon"],
+                "lido_em": est["lido_em"],
+                "m15_mm": est["m15_mm"],
+                "h01_mm": est["h01_mm"],
+                "intensidade": est["intensidade"],
+                "severidade_operacional": severidade,
+                "simulado": est.get("simulado", False),
+                "total_linhas_afetadas": len(linhas_area),
+                "linhas_onibus_afetadas": onibus_corredor[:10],
+                "linhas_brt_afetadas": brts_corredor[:10],
+                "detalhe_linhas": linhas_area,
+                "recomendacoes_cco": recomendacoes,
+            }
+        )
+
+    zonas_afetadas.sort(key=lambda z: (-ordem.get(z["intensidade"], 0), -z["m15_mm"], -z["total_linhas_afetadas"]))
+    return {
+        "alerta_operacional": len(zonas_afetadas) > 0,
+        "simulado": chuvas.get("simulado", False),
+        "total_zonas_criticas": len(zonas_afetadas),
+        "zonas_afetadas": zonas_afetadas,
+        "dados_rio": {
+            "ok": dados_rio["ok"],
+            "fallback_ativo": dados_rio["fallback_ativo"],
+            "status_endpoints": dados_rio["status_endpoints"],
+            "qtd_ocorrencias_cor": len(dados_rio["ocorrencias_cor"]),
+            "qtd_alagamentos_15min": len(dados_rio["alagamento_15min"]),
+            "qtd_alagamentos_ia": len(dados_rio["alagamento_ia"]),
+        },
+        "boletins_cor": cor,
     }
 
 
@@ -314,10 +420,11 @@ def rastrear_veiculo(
 
 @app.get("/rt/contexto/rio", tags=["Contexto Externo (Agente)"])
 def contexto_rio() -> dict[str, Any]:
-    """Panorama em tempo real da cidade: estações pluviométricas Alerta Rio com chuva + boletins recentes do COR."""
+    """Panorama em tempo real da cidade: Alerta Rio + api.dados.rio (com fallback automático) + boletins COR."""
     chuvas = buscar_chuvas_alerta_rio()
     com_chuva = [e for e in chuvas["estacoes"] if e["m15_mm"] > 0 or e["h01_mm"] > 0]
     com_chuva.sort(key=lambda e: (-e["m15_mm"], -e["h01_mm"]))
+    dados_rio = buscar_dados_rio_resiliente()
     cor = buscar_boletins_cor()
     return {
         "alerta_rio": {
@@ -325,6 +432,7 @@ def contexto_rio() -> dict[str, Any]:
             "total_estacoes": len(chuvas["estacoes"]),
             "estacoes_com_chuva": com_chuva,
         },
+        "dados_rio": dados_rio,
         "cor_rio": cor,
     }
 
@@ -403,6 +511,35 @@ def schema_ferramentas_agente() -> dict[str, Any]:
                         "hora_simulada": {"type": "string"},
                     },
                     "required": ["stop_id"],
+                },
+            },
+            {
+                "name": "buscar_linhas_alternativas",
+                "endpoint": "GET /rt/linha/{servico}/alternativas",
+                "description": "Sugere linhas alternativas de ônibus e BRT no mesmo corredor ou a poucos minutos de caminhada (para o cidadão e contingência do CCO).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "servico": {"type": "string"},
+                        "stop_id": {"type": "string"},
+                        "lat": {"type": "number"},
+                        "lon": {"type": "number"},
+                        "raio_m": {"type": "number", "default": 400},
+                    },
+                    "required": ["servico"],
+                },
+            },
+            {
+                "name": "avaliar_impacto_clima_cco",
+                "endpoint": "GET /rt/cco/impacto-clima",
+                "description": "Cruza estações com chuva forte/alagamento (Alerta Rio + api.dados.rio/COR) com as linhas GTFS afetadas e retorna recomendações operacionais para a Secretaria.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "raio_m": {"type": "number", "default": 1500},
+                        "simular_estacao": {"type": "string", "description": "Opcional para demo: nome da estação"},
+                        "simular_mm_15min": {"type": "number", "description": "Opcional para demo: mm em 15min"},
+                    },
                 },
             },
         ],

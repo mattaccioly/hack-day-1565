@@ -548,3 +548,104 @@ class IndiceRedeRT:
             if len(out) >= limite:
                 break
         return out
+
+    def linhas_na_area(self, lat: float, lon: float, raio_m: float = 1500.0, limite: int = 25) -> list[dict[str, Any]]:
+        """Identifica todas as linhas (ônibus e BRT) com paradas dentro de um raio (para CCO/alagamento)."""
+        px, py = xy(lat, lon)
+        dists = np.hypot(self.stop_x - float(px), self.stop_y - float(py))
+        idxs = np.flatnonzero(dists <= raio_m)
+        contagem: dict[str, int] = collections.Counter()
+        min_dist: dict[str, float] = {}
+        amostra_ponto: dict[str, str] = {}
+
+        for idx in idxs:
+            sid = self.stop_ids[int(idx)]
+            d = float(dists[int(idx)])
+            nome_pt = self.stops[sid][0]
+            for svc in self.servicos_por_stop.get(sid, []):
+                contagem[svc] += 1
+                if svc not in min_dist or d < min_dist[svc]:
+                    min_dist[svc] = d
+                    amostra_ponto[svc] = nome_pt
+
+        ranqueadas = sorted(contagem.items(), key=lambda kv: (-kv[1], min_dist[kv[0]]))[:limite]
+        out = []
+        for svc, qtd_pts in ranqueadas:
+            info = self.servicos_info.get(svc, {})
+            out.append(
+                {
+                    "servico": svc,
+                    "modo": info.get("modo", "onibus"),
+                    "nome_linha": info.get("nome_linha", svc),
+                    "operadora": info.get("operadora", ""),
+                    "paradas_na_area": qtd_pts,
+                    "distancia_min_m": round(min_dist[svc]),
+                    "ponto_referencia": amostra_ponto[svc],
+                }
+            )
+        return out
+
+    def linhas_alternativas(
+        self,
+        servico: str,
+        stop_id: str | None = None,
+        lat: float | None = None,
+        lon: float | None = None,
+        raio_m: float = 400.0,
+        limite: int = 8,
+    ) -> dict[str, Any]:
+        """Sugere linhas alternativas (ônibus/BRT) que atendem o mesmo corredor ou pontos próximos."""
+        if stop_id and stop_id in self.stops:
+            nome_ref, ref_lat, ref_lon = self.stops[stop_id]
+        elif lat is not None and lon is not None:
+            nome_ref, ref_lat, ref_lon = "coordenada informada", lat, lon
+        else:
+            # Usa ponto médio do primeiro shape da linha como referência
+            shapes_svc = self.shapes_por_servico.get(servico, [])
+            if not shapes_svc or not self.pts_por_shape.get(shapes_svc[0]):
+                return {"servico_base": servico, "referencia": None, "alternativas": []}
+            pts0 = self.pts_por_shape[shapes_svc[0]]
+            mid = pts0[len(pts0) // 2]
+            nome_ref, ref_lat, ref_lon = self.stops[mid[1]]
+
+        # Conjunto de stop_ids atendidos pela linha original (para medir sobreposição de corredor)
+        stops_da_linha: set[str] = set()
+        for sid_shp in self.shapes_por_servico.get(servico, []):
+            for _, st_id, _, _, _ in self.pts_por_shape.get(sid_shp, []):
+                stops_da_linha.add(st_id)
+
+        pts_prox = self.pontos_proximos(ref_lat, ref_lon, raio_m=raio_m, limite=30)
+        candidatos: dict[str, dict[str, Any]] = {}
+        for pt in pts_prox:
+            for svc in pt["linhas"]:
+                if svc == servico:
+                    continue
+                if svc not in candidatos or pt["dist_m"] < candidatos[svc]["caminhada_m"]:
+                    info = self.servicos_info.get(svc, {})
+                    stops_alt: set[str] = set()
+                    for shp_alt in self.shapes_por_servico.get(svc, []):
+                        for _, st_id, _, _, _ in self.pts_por_shape.get(shp_alt, []):
+                            stops_alt.add(st_id)
+                    sobreposicao = len(stops_da_linha & stops_alt)
+                    candidatos[svc] = {
+                        "servico": svc,
+                        "modo": info.get("modo", "onibus"),
+                        "nome_linha": info.get("nome_linha", svc),
+                        "operadora": info.get("operadora", ""),
+                        "stop_id_embarque": pt["stop_id"],
+                        "stop_name_embarque": pt["stop_name"],
+                        "caminhada_m": pt["dist_m"],
+                        "caminhada_min": round(pt["dist_m"] / 72.0, 1),  # ~1,2 m/s
+                        "paradas_em_comum_corredor": sobreposicao,
+                    }
+
+        # Prioriza linhas com mais paradas em comum no corredor, desempatando por BRT e menor caminhada
+        alternativas = sorted(
+            candidatos.values(),
+            key=lambda x: (-x["paradas_em_comum_corredor"], 0 if x["modo"] == "brt" else 1, x["caminhada_m"]),
+        )[:limite]
+        return {
+            "servico_base": servico,
+            "referencia": {"nome": nome_ref, "lat": round(ref_lat, 6), "lon": round(ref_lon, 6), "raio_m": raio_m},
+            "alternativas": alternativas,
+        }

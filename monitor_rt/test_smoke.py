@@ -59,10 +59,15 @@ def run() -> None:
     assert r.status_code == 200, r.text
     assert r.json()["stop_id"] == stop_id
 
+    # Alternativas no corredor (Cidadão + CCO)
+    r = client.get("/rt/linha/371/alternativas", params={"stop_id": stop_id, "raio_m": 400})
+    assert r.status_code == 200, r.text
+    assert len(r.json()["alternativas"]) > 0
+
     # Schema de ferramentas para agentes
     r = client.get("/rt/ferramentas/schema")
     assert r.status_code == 200, r.text
-    assert len(r.json()["tools"]) >= 5
+    assert len(r.json()["tools"]) >= 7
 
     print("monitor_rt smoke tests OK!")
 

@@ -30,12 +30,14 @@ Documentação interativa Swagger disponível em: `http://localhost:8001/docs`
 | `GET` | `/rt/linhas?modo=&q=` | Busca linhas cadastradas no GTFS (ônibus, BRT) + VLT |
 | `GET` | `/rt/linha/{servico}` | Estado completo da linha: frota ativa, ETAs, índice de engarrafamento, qualidade do dado e eventos (`fonte=ao_vivo` ou `caso-adicional`, `linha-629`, etc.) |
 | `GET` | `/rt/linha/{servico}/eventos` | Eventos candidatos (desvio, comboio, buraco, atraso, `viagem_nao_saiu`) no formato compatível com `eventos.csv` |
-| `GET` | `/rt/linha/{servico}/contexto` | Chuva nas estações do **Alerta Rio** mais próximas do traçado + boletins do **COR Rio** + **Open-Meteo** |
+| `GET` | `/rt/linha/{servico}/contexto` | Chuva nas estações do **Alerta Rio** + conector resiliente `api.dados.rio` (ocorrências COR + alagamentos 15min/IA, com fallback automático) + boletins **COR Rio** + **Open-Meteo** |
+| `GET` | `/rt/linha/{servico}/alternativas` | Linhas alternativas de ônibus e BRT no mesmo corredor ou a poucos metros de caminhada (Cidadão B2C + contingência CCO) |
+| `GET` | `/rt/cco/impacto-clima` | **Decisão Secretaria/CCO:** cruza áreas com chuva forte/alagamento contra todas as linhas GTFS (ônibus/BRT) na área, gerando recomendações operacionais (aceita `simular_estacao` e `simular_mm_15min` para demos em dia de sol) |
 | `GET` | `/rt/pontos-proximos?lat=&lon=&raio=500` | Pontos de ônibus e estações BRT num raio (compatível com o contrato B2C) |
 | `GET` | `/rt/ponto/{stop_id}` | Próximos veículos chegando no ponto com ETA e margem `±min` |
 | `GET` | `/rt/veiculo/{id_veiculo}` | Telemetria, posição no traçado e próximos pontos de um veículo |
-| `GET` | `/rt/contexto/rio` | Estações do Alerta Rio com chuva no momento + boletins recentes do COR |
-| `GET` | `/rt/ferramentas/schema` | Catálogo JSON Schema pronto para *tool calling* nos agentes LLM |
+| `GET` | `/rt/contexto/rio` | Estações do Alerta Rio com chuva + status `api.dados.rio` (fallback automático) + boletins recentes do COR |
+| `GET` | `/rt/ferramentas/schema` | Catálogo JSON Schema com **7 tools** prontas para *tool calling* nos agentes LLM |
 
 ## Exemplos rápidos (`curl`)
 
@@ -57,4 +59,10 @@ curl "http://localhost:8001/rt/linha/371/contexto"
 
 # 6. Pontos próximos (ex.: Praça Seca)
 curl "http://localhost:8001/rt/pontos-proximos?lat=-22.8965&lon=-43.3522&raio=500"
+
+# 7. Alternativas no corredor para a linha 371 (Cidadão + CCO)
+curl "http://localhost:8001/rt/linha/371/alternativas?lat=-22.8965&lon=-43.3522&raio_m=400"
+
+# 8. Decisão CCO/Secretaria — impacto de chuva (real ou simulando cenário extremo na demo)
+curl "http://localhost:8001/rt/cco/impacto-clima?simular_estacao=Piedade&simular_mm_15min=18"
 ```

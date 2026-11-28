@@ -16,6 +16,12 @@ import httpx
 ALERTA_RIO_CHUVAS_URL = "https://websempre.rio.rj.gov.br/json/chuvas"
 COR_POSTS_URL = "https://cor.rio/wp-json/wp/v2/posts?per_page=10"
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+DADOS_RIO_BASE = "https://api.dados.rio/v2"
+DADOS_RIO_ENDPOINTS = {
+    "ocorrencias_cor": f"{DADOS_RIO_BASE}/adm_cor_comando/ocorrencias/",
+    "alagamento_15min": f"{DADOS_RIO_BASE}/clima/alagamento/alagamento_15min/",
+    "alagamento_ia": f"{DADOS_RIO_BASE}/clima/alagamento/alagamento_detectado_ia/",
+}
 
 _CACHE: dict[str, tuple[float, Any]] = {}
 _HTTP_HEADERS = {"User-Agent": "hack-day-1565-monitor-rt/1.0"}
@@ -61,61 +67,142 @@ def _classifica_chuva(m15: float, h01: float) -> str:
     return "sem_chuva"
 
 
-def buscar_chuvas_alerta_rio(ttl_s: float = 120.0) -> dict[str, Any]:
-    """Busca as 33 estações pluviométricas do Alerta Rio em tempo real."""
+def buscar_chuvas_alerta_rio(
+    ttl_s: float = 120.0,
+    simular_estacao: str | None = None,
+    simular_mm_15min: float | None = None,
+) -> dict[str, Any]:
+    """Busca as 33 estações pluviométricas do Alerta Rio em tempo real.
+
+    Se simular_estacao e simular_mm_15min forem informados (para testes/demo em dia de sol),
+    aplica uma sobreposição explicitamente marcada com ``simulado: True``.
+    """
     cached = _cache_get("alerta_rio", ttl_s)
+    if cached is None:
+        try:
+            with httpx.Client(timeout=6.0, headers=_HTTP_HEADERS) as client:
+                resp = client.get(ALERTA_RIO_CHUVAS_URL)
+                resp.raise_for_status()
+                payload = resp.json()
+            estacoes = []
+            for obj in payload.get("objects", []):
+                loc = obj.get("location") or []
+                if len(loc) != 2:
+                    continue
+                data = obj.get("data") or {}
+                m05 = float(data.get("m05") or 0.0)
+                m15 = float(data.get("m15") or 0.0)
+                h01 = float(data.get("h01") or 0.0)
+                h04 = float(data.get("h04") or 0.0)
+                h24 = float(data.get("h24") or 0.0)
+                estacoes.append(
+                    {
+                        "nome": obj.get("name"),
+                        "lat": float(loc[0]),
+                        "lon": float(loc[1]),
+                        "lido_em": obj.get("read_at"),
+                        "m05_mm": m05,
+                        "m15_mm": m15,
+                        "h01_mm": h01,
+                        "h04_mm": h04,
+                        "h24_mm": h24,
+                        "intensidade": _classifica_chuva(m15, h01),
+                        "simulado": False,
+                    }
+                )
+            cached = _cache_set(
+                "alerta_rio",
+                {"fonte": "Alerta Rio (Geo-Rio/Prefeitura)", "ok": True, "estacoes": estacoes},
+            )
+        except Exception as exc:
+            return {
+                "fonte": "Alerta Rio (Geo-Rio/Prefeitura)",
+                "ok": False,
+                "erro": str(exc),
+                "estacoes": [],
+                "simulado": False,
+            }
+
+    estacoes_out = [dict(e) for e in cached["estacoes"]]
+    simulado_aplicado = False
+    if simular_estacao and simular_mm_15min is not None and simular_mm_15min > 0:
+        alvo = simular_estacao.strip().lower()
+        mm15 = float(simular_mm_15min)
+        for est in estacoes_out:
+            if alvo in (est.get("nome") or "").lower():
+                est["m15_mm"] = round(mm15, 2)
+                est["m05_mm"] = round(mm15 / 3.0, 2)
+                est["h01_mm"] = round(max(est["h01_mm"], mm15 * 2.2), 2)
+                est["intensidade"] = _classifica_chuva(est["m15_mm"], est["h01_mm"])
+                est["simulado"] = True
+                simulado_aplicado = True
+
+    return {
+        "fonte": cached["fonte"],
+        "ok": True,
+        "simulado": simulado_aplicado,
+        "estacoes": estacoes_out,
+    }
+
+
+def buscar_dados_rio_resiliente(ttl_ok_s: float = 120.0, ttl_falha_s: float = 180.0) -> dict[str, Any]:
+    """Conector resiliente para api.dados.rio/v2 (COR + Alagamentos).
+
+    Usa circuit breaker com cache negativo curto quando o domínio responde 503/timeout,
+    para nunca travar a API e permitir fallback automático para Alerta Rio + COR wp-json.
+    """
+    cached = _cache_get("dados_rio_v2", ttl_ok_s)
     if cached is not None:
         return cached
-    try:
-        with httpx.Client(timeout=6.0, headers=_HTTP_HEADERS) as client:
-            resp = client.get(ALERTA_RIO_CHUVAS_URL)
-            resp.raise_for_status()
-            payload = resp.json()
-        estacoes = []
-        for obj in payload.get("objects", []):
-            loc = obj.get("location") or []
-            if len(loc) != 2:
-                continue
-            data = obj.get("data") or {}
-            m05 = float(data.get("m05") or 0.0)
-            m15 = float(data.get("m15") or 0.0)
-            h01 = float(data.get("h01") or 0.0)
-            h04 = float(data.get("h04") or 0.0)
-            h24 = float(data.get("h24") or 0.0)
-            estacoes.append(
-                {
-                    "nome": obj.get("name"),
-                    "lat": float(loc[0]),
-                    "lon": float(loc[1]),
-                    "lido_em": obj.get("read_at"),
-                    "m05_mm": m05,
-                    "m15_mm": m15,
-                    "h01_mm": h01,
-                    "h04_mm": h04,
-                    "h24_mm": h24,
-                    "intensidade": _classifica_chuva(m15, h01),
-                }
-            )
-        return _cache_set(
-            "alerta_rio",
-            {"fonte": "Alerta Rio (Geo-Rio/Prefeitura)", "ok": True, "estacoes": estacoes},
-        )
-    except Exception as exc:
-        return {
-            "fonte": "Alerta Rio (Geo-Rio/Prefeitura)",
-            "ok": False,
-            "erro": str(exc),
-            "estacoes": [],
-        }
+    cached_fail = _cache_get("dados_rio_v2_fail", ttl_falha_s)
+    if cached_fail is not None:
+        return cached_fail
+
+    resultado: dict[str, Any] = {
+        "fonte": "Escritório de Dados (api.dados.rio/v2)",
+        "ok": False,
+        "fallback_ativo": False,
+        "ocorrencias_cor": [],
+        "alagamento_15min": [],
+        "alagamento_ia": [],
+        "status_endpoints": {},
+    }
+
+    algum_ok = False
+    with httpx.Client(timeout=2.5, headers=_HTTP_HEADERS) as client:
+        for chave, url in DADOS_RIO_ENDPOINTS.items():
+            try:
+                resp = client.get(url)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    itens = data if isinstance(data, list) else data.get("data", data.get("results", []))
+                    resultado[chave] = itens[:30] if isinstance(itens, list) else []
+                    resultado["status_endpoints"][chave] = {"http": 200, "ok": True, "qtd": len(resultado[chave])}
+                    algum_ok = True
+                else:
+                    resultado["status_endpoints"][chave] = {"http": resp.status_code, "ok": False}
+            except Exception as exc:
+                resultado["status_endpoints"][chave] = {"http": None, "ok": False, "erro": str(exc)[:120]}
+
+    resultado["ok"] = algum_ok
+    resultado["fallback_ativo"] = not algum_ok
+    if algum_ok:
+        return _cache_set("dados_rio_v2", resultado)
+    return _cache_set("dados_rio_v2_fail", resultado)
 
 
 def chuvas_proximas(
     pontos: list[tuple[float, float]],
     limite: int = 3,
     raio_max_m: float = 10000.0,
+    simular_estacao: str | None = None,
+    simular_mm_15min: float | None = None,
 ) -> dict[str, Any]:
     """Encontra as estações do Alerta Rio mais próximas de um ponto ou trajeto."""
-    dados = buscar_chuvas_alerta_rio()
+    dados = buscar_chuvas_alerta_rio(
+        simular_estacao=simular_estacao,
+        simular_mm_15min=simular_mm_15min,
+    )
     if not dados["ok"] or not pontos:
         return {
             "fonte": dados["fonte"],
@@ -123,6 +210,7 @@ def chuvas_proximas(
             "erro": dados.get("erro"),
             "alerta_chuva": False,
             "intensidade_max": "desconhecida",
+            "simulado": False,
             "estacoes": [],
         }
 
@@ -141,7 +229,6 @@ def chuvas_proximas(
     ranqueadas.sort(key=lambda e: (-e["m15_mm"], -e["h01_mm"], e["distancia_m"]))
     selecionadas = ranqueadas[:limite]
     if not selecionadas:
-        # fallback: pega a mais próxima da cidade mesmo fora do raio
         for est in dados["estacoes"]:
             d_min = min(_haversine_m(la, lo, est["lat"], est["lon"]) for la, lo in amostra)
             ranqueadas.append({**est, "distancia_m": round(d_min)})
@@ -159,6 +246,7 @@ def chuvas_proximas(
         "ok": True,
         "alerta_chuva": ordem.get(intensidade_max, 0) >= 2,
         "intensidade_max": intensidade_max,
+        "simulado": any(e.get("simulado") for e in selecionadas),
         "estacoes": selecionadas,
     }
 
