@@ -36,6 +36,8 @@ Documentação interativa Swagger disponível em: `http://localhost:8001/docs`
 | `GET` | `/rt/pontos-proximos?lat=&lon=&raio=500` | Pontos de ônibus e estações BRT num raio (compatível com o contrato B2C) |
 | `GET` | `/rt/ponto/{stop_id}` | Próximos veículos chegando no ponto com ETA e margem `±min` |
 | `GET` | `/rt/veiculo/{id_veiculo}` | Telemetria, posição no traçado e próximos pontos de um veículo |
+| `GET` | `/gtfs-rt/vehicle-positions` | Feed **GTFS-realtime** (protobuf, `application/x-protobuf`) de Vehicle Positions no instante do relógio; filtros `servico`, `modo`, `fonte`, `hora_simulada` |
+| `GET` | `/gtfs-rt/vehicle-positions.json` | O mesmo feed em JSON, para depurar e para os agentes |
 | `GET` | `/rt/contexto/rio` | Estações do Alerta Rio com chuva + status `api.dados.rio` (fallback automático) + boletins recentes do COR |
 | `GET` | `/rt/ferramentas/schema?agente=` | Catálogo JSON Schema com **7 tools** para *tool calling*. `agente=triagem` ou `agente=passageiro` devolve só o que cada agente pode usar (o passageiro não recebe eventos candidatos nem contexto de segurança) |
 
