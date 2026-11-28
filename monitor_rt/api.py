@@ -15,7 +15,7 @@ import logging
 import os
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -40,6 +40,7 @@ from .contexto import (
     so_estacoes_simuladas,
 )
 from .gtfs_index import DATA_DIR, IndiceRedeRT
+from .gtfs_rt import codificar_feed, montar_feed
 from .relogio import RelogioPlataforma
 
 logger = logging.getLogger("monitor_rt.api")
@@ -757,6 +758,45 @@ def _catalogo_ferramentas() -> dict[str, Any]:
             },
         ],
     }
+
+
+def _feed_vehicle_positions(
+    fonte: str | None, hora_simulada: str | None, servico: str | None, modo: str | None
+) -> dict[str, Any]:
+    fonte_eff, hora_eff = _resolver_fonte_hora(fonte, hora_simulada)
+    t_ref, por_v, meta = _coletar_gps(
+        fonte=fonte_eff, servico=servico, modo=modo, hora_simulada=hora_eff, janela_min=6
+    )
+    feed = montar_feed(get_rede(), t_ref, por_v, modo=modo)
+    feed["_fonte"] = meta["fonte"]
+    return feed
+
+
+@app.get("/gtfs-rt/vehicle-positions", tags=["GTFS-realtime"])
+def gtfs_rt_vehicle_positions(
+    fonte: str | None = Query(None, description="ao_vivo, caso-adicional, ...; padrão: a do relógio"),
+    hora_simulada: str | None = Query(None, description="ISO UTC; padrão: instante do relógio"),
+    servico: str | None = Query(None),
+    modo: str | None = Query(None, description="onibus, brt ou vlt"),
+) -> Response:
+    """Feed GTFS-realtime (protobuf) de Vehicle Positions no instante do relógio da plataforma."""
+    feed = _feed_vehicle_positions(fonte, hora_simulada, servico, modo)
+    return Response(
+        content=codificar_feed(feed),
+        media_type="application/x-protobuf",
+        headers={"X-Fonte": feed["_fonte"], "X-Referencia-UTC": feed["_referencia_utc"]},
+    )
+
+
+@app.get("/gtfs-rt/vehicle-positions.json", tags=["GTFS-realtime"])
+def gtfs_rt_vehicle_positions_json(
+    fonte: str | None = Query(None),
+    hora_simulada: str | None = Query(None),
+    servico: str | None = Query(None),
+    modo: str | None = Query(None),
+) -> dict[str, Any]:
+    """Mesmo feed em JSON (formato GTFS-RT), para depurar e para os agentes."""
+    return _feed_vehicle_positions(fonte, hora_simulada, servico, modo)
 
 
 def _integrar_frentes_e_estaticos(target_app: FastAPI) -> None:

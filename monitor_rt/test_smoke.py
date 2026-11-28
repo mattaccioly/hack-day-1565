@@ -152,6 +152,14 @@ def run() -> None:
         fc = _ctx.buscar_fogo_cruzado()
         assert fc["disponivel"] is False and fc["ocorrencias"] == []
 
+    # Feed GTFS-realtime de Vehicle Positions (protobuf + espelho JSON)
+    p = {"fonte": "caso-adicional", "hora_simulada": "2026-01-03T14:10:00Z"}
+    r = client.get("/gtfs-rt/vehicle-positions", params=p)
+    assert r.status_code == 200 and r.headers["content-type"] == "application/x-protobuf", r.text
+    assert len(r.content) > 0
+    j = client.get("/gtfs-rt/vehicle-positions.json", params=p).json()
+    assert j["header"]["gtfs_realtime_version"] == "2.0" and len(j["entity"]) > 0
+
     print("monitor_rt smoke tests OK!")
 
 

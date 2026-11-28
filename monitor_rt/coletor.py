@@ -104,6 +104,7 @@ def _sanear_registro(r: dict[str, Any], minuto_ts: float) -> dict[str, Any] | No
         "direcao": dir_limpa,
         "shape_id": str(r.get("shape_id") or "").strip(),
         "route_id": str(r.get("route_id") or "").strip(),
+        "trip_id": str(r.get("trip_id") or "").strip(),
         "direction_id": r.get("direction_id"),
         "t": t_obs,
         "minuto_ts": minuto_ts,
