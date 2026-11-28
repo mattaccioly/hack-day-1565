@@ -128,9 +128,21 @@ Roda ao vivo na rede inteira e não publica nada para o público.
 | Cobertura | BRT e VLT com previsão medida; trem e metrô |
 | Sustentação | Modelo de linguagem atrás de uma interface própria e nada preso a uma nuvem, para a Prefeitura operar sem depender de fornecedor |
 
-### Sugestões de evolução visual (v2) — Nicholas
+### Sugestões de evolução (v2 / pós-MVP) — Nicholas
 
-> Sugestões registradas para a próxima versão (fora do escopo do MVP das 17h30).
+> Sugestões registradas por Nicholas para evolução do produto (fora do escopo obrigatório do MVP das 17h30; o toggle Replay ↔ Ao vivo pode entrar antes se sobrar tempo após o congelamento).
+
+#### Opção de rodar Replay ↔ Ao vivo de ponta a ponta (ônibus, BRT e VLT)
+- **Objetivo:** manter o Replay (`caso-adicional`) como padrão seguro para a entrega e os CSVs, mas oferecer um toggle de 1 clique para ligar dados **ao vivo** da SMTR (ônibus, BRT e VLT) + previsão HistGB + contexto real (Alerta Rio, COR, Open-Meteo e Fogo Cruzado).
+- **1. Ligar os detectores no laço ao vivo (`monitor_rt/relogio.py` — Frente 1, Nicholas):**
+  - Hoje `_executar_minuto_sync` retorna lista vazia (`[]`) quando `self.fonte == "ao_vivo"`.
+  - Passar a monitorar uma lista curta com os 3 modais (ex.: ônibus `371`, `483`, `629`, um BRT ativo e `VLT-Linha 1`, configurável via `RELOGIO_LINHAS_AO_VIVO`), chamando `coletar_ao_vivo(...)` → `analisar_servico(...)` → `notificar_triagem(...)` (5–8 linhas para não estourar tempo nem rate limit da SMTR).
+- **2. Fazer o agente de triagem seguir a fonte do `/relogio` (`triagem/ferramentas.py` — Frente 2, Matheus):**
+  - Hoje `fonte_padrao()` está fixo em `"caso-adicional"`.
+  - Quando `fonte` não for passado, ler `get_relogio().fonte` do `monitor_rt.api` (caindo em `"caso-adicional"` só se não houver relógio), destravando GPS ao vivo e contexto externo real na triagem.
+- **3. Botão `Ao vivo ↔ Replay` na barra do relógio (`web/gestao/index.html` — Frente 3, Ian):**
+  - Adicionar botão/seletor que chama `POST /relogio` com `{"acao": "resetar", "fonte": "ao_vivo"}` ou `{"acao": "resetar", "fonte": "caso-adicional"}`. O topo do app do passageiro (`web/assets/comum.js`) já alterna o selo `SIMULADO` / `ao vivo` automaticamente.
+  - **Cuidado na entrega:** gerar o `decisoes.csv` oficial no modo Replay antes de usar o modo Ao vivo, para não misturar linhas.
 
 #### App do Passageiro — experiência estilo Moovit
 - **Mapa em tela cheia + painel deslizável (bottom sheet):** mapa Leaflet/MapLibre leve (estilo CartoDB Positron combinando com o tema claro da marca) mostrando a localização do usuário, pontos próximos clicáveis, traçado da linha (`incluir_tracado=true`) e ícones dos ônibus se movendo em tempo real com o letreiro da linha.
