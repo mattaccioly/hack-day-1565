@@ -3,7 +3,7 @@
 > Trilha: **mobilidade urbana (Prefeitura do Rio)**. O ônibus, o BRT e o VLT do Rio no horário em que realmente chegam.
 
 ## Acesse
-**App no ar:** <https://LINK-RAILWAY.up.railway.app> (preencher com o domínio gerado no Railway)
+**App no ar:** <https://monitor-rt-production.up.railway.app>
 
 - App do passageiro (celular): `/passageiro/`
 - Já Chego Gestão, painel da Secretaria: `/gestao/`
