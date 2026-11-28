@@ -1,40 +1,62 @@
-# (nome do projeto) — 1565 Builders Day
+# Já Chego — 1565 Builders Day
 
-> Trilha: mobilidade urbana (Prefeitura do Rio)
+> Trilha: **mobilidade urbana (Prefeitura do Rio)**. O ônibus, o BRT e o VLT do Rio no horário em que realmente chegam.
 
-## 🔗 Acesse
-**App no ar:** <https://(preencher)>
+## Acesse
+**App no ar:** <https://LINK-RAILWAY.up.railway.app> (preencher com o domínio gerado no Railway)
+
+- App do passageiro (celular): `/passageiro/`
+- Já Chego Gestão, painel da Secretaria: `/gestao/`
+- APIs e ferramentas dos agentes: `/docs`
 
 ## Exemplo de uso
-1. (passo a passo do caminho feliz, ex.: "Pergunte: *Como chego da PUC à Central do Brasil saindo às 18h?*")
-2. ...
-3. Resultado esperado: ...
+1. Abra `/gestao/`, escreva seu nome em **Operador** e clique em **+1 min**. O relógio simulado (replay do caso adicional, com rótulo SIMULADO) avança, os detectores encontram ocorrências e o agente de triagem manda os cartões para a fila.
+2. Num cartão da linha 371, clique em **ver o raciocínio** para ver as ferramentas que o agente chamou e a justificativa. Clique em **Publicar** (ou **Ajustar** para mudar o texto). A decisão fica registrada.
+3. Abra `/passageiro/` no celular. A rotina de exemplo (371 do ponto Albano até a Praça Seca) já vem carregada: a tela **Ponto** mostra as próximas chegadas com minutos e faixa de incerteza; a barra de baixo mostra a hora de sair de casa e a chance de pegar o ônibus, calculadas pelo agente do passageiro; o alerta publicado no passo 2 aparece no topo.
+4. Em **Rotas**, veja a linha do tempo (sair de casa, embarque) e as linhas alternativas que chegam ao mesmo destino. Em **Alertas**, o botão "o ônibus não passou" manda um aviso anônimo para a operação.
 
-(gif ou print aqui)
+Pela API: `curl -X POST <link>/agente/passageiro -H 'content-type: application/json' -d '{"rotina":{"servico":"371","stop_embarque":"4124O00003C0","stop_destino":"4124O00004C0","caminhada_min":4,"folga_min":2}}'`
 
 ## O problema
-(1 parágrafo: quem sofre, com o quê)
+No Rio, quem pega ônibus não sabe quando ele chega de verdade: a tabela não bate com a rua, a viagem que não saiu não é avisada e a Secretaria descobre os problemas depois do passageiro. Os dados de GPS da frota existem, mas não viram informação útil, nem para quem espera no ponto, nem para quem opera.
 
-## Como o agente funciona
-- Ferramentas que o agente chama: ...
-- Decisões que ele toma: ...
-- (diagrama simples do fluxo)
+## A solução
+Uma base só, calculada a partir do GPS e do GTFS, alimenta duas faces:
+- **Passageiro:** previsão de chegada no ponto com faixa de incerteza, aviso de quando sair de casa, alertas da Secretaria e rota alternativa que chega ao mesmo destino.
+- **Secretaria (Já Chego Gestão):** fila de alertas do agente para publicar, ajustar ou rejeitar, com o raciocínio à vista, modos de autonomia por tipo de evento e indicadores de concordância.
+
+## Como os agentes funcionam
+- **Detectores por regra** (código) acham candidatos no GPS: atraso, viagem que não saiu, desvio, comboio e intervalo longo.
+- **Agente de triagem** (modelo de linguagem, `triagem/`): chama ferramentas (estado da linha, evidência, contexto externo, decisões parecidas), recomenda avisar ou não, escreve o texto e justifica. Pode publicar sozinho no modo supervisionado; casos críticos ficam sempre com o operador.
+- **Operador** decide na tela de Gestão; cada decisão fica registrada (`decisoes.csv`) e mede a concordância que libera subir de modo.
+- **Agente do passageiro** (`passageiro/`): recebe a rotina, consulta a previsão no ponto e os alertas publicados, decide avisar ou calar, calcula a hora de sair e a chance de pegar, e procura alternativa com destino conferido. Se o modelo não responder em 8 s, vale a regra, e a tela diz isso.
+
+```
+GPS + GTFS → saneamento → localização → estado da rede → previsão ─────────────► app do passageiro
+                                                       → detectores → agente de triagem → operador → avisos
+```
 
 ## Stack e como rodar localmente
+Python 3.11, FastAPI, SQLite, Anthropic SDK; telas em HTML, CSS e JavaScript sem build, servidas pela própria API.
 ```bash
-cp .env.example .env   # preencher as chaves
-# comandos
+git submodule update --init      # dados do builders-day-rio
+cp .env.example .env             # preencher ANTHROPIC_API_KEY
+pip install -r monitor_rt/requirements.txt anthropic
+uvicorn monitor_rt.api:app --port 8001   # abre em http://localhost:8001
 ```
+Deploy: `infra/Dockerfile` no Railway, acompanhando a `main` (ver `infra/README.md`).
 
 ## O que veio pronto
 - Dados, GTFS, scripts de linha de base e de avaliação: [builders-day-rio](https://github.com/mattaccioly/builders-day-rio) (SMTR, Prefeitura do Rio de Janeiro)
 - Skills do Claude Code `grill-me`, `grilling`, `prototype` e `handoff` ([mattpocock/skills](https://github.com/mattpocock/skills), MIT) e modelos de documentação do time (`docs/`), escritos antes das 10h, sem código
-- Bibliotecas: (listar)
+- Bibliotecas: FastAPI, Uvicorn, Pydantic, NumPy, pandas, scikit-learn, httpx, Anthropic SDK; fontes Saira, Outfit e Doto (Google Fonts)
 
 ## Time
-- Nome do time: ...
-- Igor Peres — ...
-- ...
+- Nome do time: 1565
+- **Ian** — produto, marca, telas do passageiro e da Secretaria, agente do passageiro
+- **Nicholas** — dados públicos, plataforma em tempo real, infraestrutura e deploy
+- **Matheus** — agente de triagem, modos de autonomia, fila e decisões da Secretaria
+- **Igor** — modelo de previsão de chegada, avaliação e arquivos de entrega
 
 ---
-Docs internos: [PRD](docs/PRD.md) · [Contratos](docs/CONTRACTS.md) · [Tarefas](docs/TASKS.md) · [Decisões](docs/DECISIONS.md) · [Regras do evento](docs/EVENTO.md)
+Docs internos: [PRD](docs/PRD.md) · [Contratos](docs/CONTRACTS.md) · [Tarefas](docs/TASKS.md) · [Decisões](docs/DECISIONS.md) · [Regras do evento](docs/EVENTO.md) · [Resumo das frentes](docs/RESUMO-FRENTES.md) · [Marca](docs/marca/DESIGN.md)
