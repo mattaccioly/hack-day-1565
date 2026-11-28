@@ -93,25 +93,130 @@ Meta da Prefeitura: **90% das previsões com erro ≤ 2 minutos**.
 
 ---
 
-## 🏗️ Arquitetura e Fluxo dos Agentes
+## 🏗️ Arquitetura de Engenharia, ML Proprietário e Escala
 
-```text
-GPS SMTR (ao vivo/replay) + GTFS (494 linhas, 7.694 pontos)
-   │
-   ├─► Saneamento + Map-Matching + Previsão HistGB (P10–P90)
-   │      ├─► Motor de Rotas A→B (0, 1 e 2 baldeações) ──► App Passageiro (/passageiro)
-   │      ├─► Feed GTFS-realtime (/gtfs-rt/vehicle-positions)
-   │      └─► Agente do Passageiro (LLM + tools: previsão, avisos, alternativas)
-   │
-   └─► Detectores por regra (atraso, buraco, comboio, desvio, não saiu)
-          └─► Agente de Triagem (LLM + tools: estado, contexto/clima/COR, casos parecidos)
-                 └─► Fila do CCO (/gestor) ──► Decisão humana (decisoes.csv) ──► Alertas publicados
+A plataforma unifica em **um único back-end FastAPI** a ingestão da rede inteira, **modelos proprietários de Machine Learning** para previsão de chegada com faixa de incerteza, detecção determinística de anomalias e dois agentes LLM isolados por permissão — garantindo que o passageiro e o operador do CCO enxerguem sempre o mesmo estado da frota e o mesmo relógio.
+
+```mermaid
+flowchart TB
+    subgraph FONTES["1. Fontes de Dados e Contexto Externo"]
+        SMTR["API GPS SMTR (Ao Vivo / Replay)
+        Ônibus SPPO · BRT · VLT"]
+        GTFS["GTFS Schedule (Prefeitura / MOBI-Rio)
+        494 linhas · 7.694 pontos"]
+        CTX["Contexto Externo (cache + fallback)
+        Alerta Rio · COR · api.dados.rio · Open-Meteo · Fogo Cruzado"]
+    end
+
+    subgraph ML_OFFLINE["2. Pipeline Offline — Modelos de ML Proprietários (modelagem/)"]
+        HIST["Histórico de Telemetria e Chegadas
+        coleta/baixa_sabados.py + adiciona_dia.py"]
+        FEAT["Engenharia de 23 Features Espaço-Temporais
+        cinemática · ritmo próprio · ritmo da rede · terminal"]
+        PERFIL["Modelo Base Proprietário
+        Perfil Histórico por Trecho (perfil.pkl)"]
+        HISTGB["Modelo ML Proprietário (HistGB · Perda L1)
+        Correção Residual em Tempo Real (modelo.pkl · 1,46 MB)"]
+        CONF["Calibração Conformal Proprietária
+        Faixas P10–P90 por Horizonte (faixas.json)"]
+        HIST --> FEAT --> PERFIL --> HISTGB --> CONF
+    end
+
+    subgraph CORE_RT["3. Ingestão, Estado em Memória e Motores Core (monitor_rt/)"]
+        COLETOR["Coletor Único em Background (frota_ao_vivo.py)
+        1 varredura/min · Janela deslizante 12 min · ~3.000+ veículos"]
+        RELOGIO["Relógio Unificado e Laço por Minuto
+        Ao Vivo / Replay determinístico"]
+        INDICE["Saneamento · Map-Matching · Índice Espacial GTFS
+        cache pré-aquecido no build Docker"]
+        INF_ML["Motor de Inferência ML Proprietário (preve.py)
+        Mesmo código de features do treino · CPU em ms"]
+        ROTAS["Motor de Rotas A→B (gtfs_index.py)
+        Meet-in-the-middle · 0, 1 e 2 baldeações (abaixo de 15 ms)"]
+        DETEC["Detectores Determinísticos + Impacto Climático
+        atraso · buraco · comboio · desvio · viagem_nao_saiu"]
+
+        SMTR --> COLETOR --> INDICE
+        GTFS --> INDICE
+        RELOGIO --> COLETOR
+        INDICE --> INF_ML
+        INDICE --> ROTAS
+        INF_ML --> DETEC
+        CTX --> DETEC
+    end
+
+    CONF -. "artefatos versionados (zero training-serving skew)" .-> INF_ML
+
+    subgraph AGENTES["4. Camada Agêntica e Governança (triagem/ · passageiro/)"]
+        TOOLS["Catálogo de 7 Tools com Permissão por Agente
+        /rt/ferramentas/schema"]
+        AG_TRI["Agente de Triagem CCO (Anthropic SDK)
+        Avalia evidência, contexto e casos parecidos (timeout 8 s)"]
+        AUTO["Motor de Autonomia Progressiva
+        Assistido → Supervisionado → Autônomo
+        Críticos sempre exigem humano"]
+        AG_PAS["Agente do Passageiro (Anthropic SDK)
+        Decide 'Saia em X min', chance de embarque e alternativas"]
+
+        INF_ML --> TOOLS
+        ROTAS --> TOOLS
+        CTX --> TOOLS
+        DETEC --> AG_TRI
+        TOOLS --> AG_TRI --> AUTO
+        TOOLS --> AG_PAS
+    end
+
+    subgraph SAIDAS["5. Persistência, APIs e Aplicações (web/ · infra/)"]
+        DB["Persistência SQLite WAL (triagem.db)
+        Alertas · Decisões · Ações · Feedback"]
+        CCO["Painel CCO / Secretaria (/gestor)
+        Fila priorizada · Raciocínio · decisoes.csv"]
+        APP["App do Passageiro (/passageiro)
+        Direções A→B · Minha Rotina · Alertas"]
+        GTFSRT["Feed GTFS-realtime (Protobuf / JSON)
+        /gtfs-rt/vehicle-positions"]
+
+        AUTO --> DB
+        DB --> CCO
+        DB --> APP
+        ROTAS --> APP
+        AG_PAS --> APP
+        INDICE --> GTFSRT
+    end
+
+    CCO -. "decisões humanas (concordância >= 85% e casos parecidos)" .-> AUTO
+    APP -. "relato anônimo 'ônibus não passou'" .-> DB
+    COLETOR -. "telemetria contínua para re-treino" .-> HIST
 ```
+
+### 🧠 Modelos de Machine Learning Proprietários
+
+Diferente de soluções baseadas apenas em heurísticas estáticas, APIs de terceiros ou prompts puros de LLM, o núcleo preditivo do **Já Chego** é movido por **modelos de Machine Learning proprietários**, projetados, treinados e validados de ponta a ponta pelo Time 1565 sobre a telemetria real da SMTR ([modelagem/README.md](modelagem/README.md)):
+
+- **Arquitetura proprietária residual em 2 estágios:** combina um **perfil histórico por trecho (`perfil.pkl`)** (mediana de tempo entre pontos consecutivos com hierarquia de fallback por linha e rede) com um modelo **HistGradientBoostingRegressor com perda L1 (`modelo.pkl`, 1,46 MB)** que aprende o resíduo em tempo real a partir de **23 features espaço-temporais proprietárias** — incluindo cinemática instantânea (`v3`, `v5`, tempo parado), ritmo recente do próprio veículo, ritmo ao vivo dos demais veículos nos trechos à frente (janelas de 15 e 30 min) e detecção de regime de terminal.
+- **Incerteza calibrada com Predição Conformal (`faixas.json`):** em vez de exibir um ETA pontual enganoso, uma camada proprietária de **calibração conformal fora da amostra** produz intervalos **P10–P90** por horizonte temporal com cobertura empírica comprovada de **79,4%** (meta nominal 80%) e **94,9%** (meta 95%).
+- **Seleção científica rigorosa e zero *training-serving skew*:** o modelo em produção foi escolhido entre **10 arquiteturas avaliadas** (Regressão Linear, GLM Gamma, Filtro de Kalman Bayesiano, CART, Random Forest, HistGB, LightGBM e XGBoost) via validação cruzada temporal (*leave-one-day-out*) e teste cego em **117.910 previsões** (80,6% ≤ 2 min; MAE de 1,28 min contra 2,81 min do baseline). O módulo online ([modelagem/preve.py](modelagem/preve.py)) reutiliza exatamente o mesmo extrator de features do treino ([modelagem/eta.py](modelagem/eta.py)) e carrega artefatos leves apenas com `scikit-learn` (sem dependências pesadas de treino ou GPU em produção).
+- **Retreino contínuo automatizado:** o pipeline completo (`modelagem/pipeline.py` + `adiciona_dia.py`) ingere novos dias de GPS, recalibra as faixas conformais e publica novos artefatos versionados em um único comando.
+
+### 🚀 Potencial de Escala (Técnica, Operacional e Multi-Cidade)
+
+A engenharia foi concebida desde o primeiro dia para sair do protótipo do evento e **escalar para toda a população de uma metrópole — e para múltiplas cidades — com custo previsível**:
+
+| Dimensão de Escala | Como a engenharia atual viabiliza | Evolução direta para escala massiva |
+|---|---|---|
+| **Carga de Usuários (B2C)** | **Desacoplamento O(1) da fonte de GPS:** o coletor único (`frota_ao_vivo.py`) faz apenas **1 varredura/minuto** na SMTR (~14 mil registros/min, 3.000+ veículos) e serve toda a rede em memória. De 10 a 100.000 passageiros simultâneos, a pressão sobre a API da Prefeitura permanece constante. | Mover o coletor para um worker dedicado publicando em **Redis** e escalar horizontalmente réplicas *stateless* da API FastAPI atrás de load balancer. |
+| **Inferência ML & Roteamento** | Modelo ML proprietário de **1,46 MB** roda vetorizado em **CPU comum em milissegundos** (sem GPU), com cache thread-safe por linha/minuto; roteador multimodal *meet-in-the-middle* resolve 0/1/2 baldeações em **< 15 ms** usando índice GTFS pré-aquecido no build Docker. | Particionar inferência/roteamento por corredor ou região metropolitana e pré-computar ETAs em lote a cada tick de 30–60 s para resposta instantânea em cache. |
+| **Custo e Latência de IA (LLMs)** | **IA generativa acionada apenas por exceção:** 100% da frota é monitorada pelos modelos ML proprietários e detectores determinísticos a custo marginal próximo de zero. Os agentes LLM só atuam em anomalias filtradas ou rotinas ativas, com timeout rígido (8 s) e fallback determinístico transparente. | Roteamento híbrido de modelos (modelos menores/locais para rotina e frontier models só para incidentes complexos) com fila assíncrona. |
+| **Operação do CCO (Escala Humana)** | **Autonomia progressiva auditável:** cada tipo de evento sobe de *assistido → supervisionado → autônomo* ao atingir ≥ 85% de concordância humana (e recua sozinho se degradar), permitindo que uma mesma equipe do CCO monitore muito mais linhas mantendo humanos nos casos críticos. | Escala por corredor/operadora com governança multi-tenant, integrando despacho real de equipes e canais ativos (WhatsApp/push/painéis de ponto). |
+| **Expansão Multi-Modal e Multi-Cidade** | **Núcleo agnóstico baseado em padrões abertos (GTFS + GPS + GTFS-RT):** já opera simultaneamente sobre **Ônibus SPPO, BRT e VLT** e expõe feed padrão **GTFS-realtime (protobuf)** consumível por Google Maps, Moovit e painéis públicos. | Onboarding de qualquer nova cidade ou modal (barcas, trens, metrô, frotas regionais) apenas plugando o GTFS + stream de GPS e executando o pipeline de treino dos modelos proprietários, sem reescrever a plataforma. |
+| **Persistência & Flywheel de Dados** | Camada de dados isolada (`triagem/db.py`, SQLite em modo WAL) registra decisões (`decisoes.csv`, `acoes.csv`) e relatos anônimos (*"ônibus não passou"*), criando um ciclo de retroalimentação contínua para a triagem e para o re-treino dos modelos de ML. | Troca direta do SQLite por **PostgreSQL + PostGIS/TimescaleDB** para séries históricas longas, *re-training* semanal automático e busca vetorial/estruturada de incidentes similares. |
+
+### Governança, Resiliência e Processo de Construção
 
 - **Onde entra a decisão humana:** no modo *assistido*, todo alerta sugerido pelo agente passa pelo operador (publicar, ajustar ou rejeitar); casos críticos (segurança / envio de equipe) **sempre** exigem aprovação humana. As decisões alimentam o indicador de concordância que permite promover (ou rebaixar) a autonomia por tipo de ocorrência.
 - **Resiliência:** se `ANTHROPIC_API_KEY` não estiver ativa ou a LLM exceder o timeout (8 s), os dois agentes degradam de forma transparente para regras determinísticas indicando isso na interface.
 
-### Como a IA foi usada para construir o projeto
+#### Como a IA foi usada para construir o projeto
 O time de 4 pessoas trabalhou em paralelo com agentes de código (**Claude Code** e **Antigravity**) guiados por um conjunto único de contratos congelados (`docs/PRD.md`, `docs/CONTRACTS.md`, `docs/DECISIONS.md`):
 - **Frente de Modelagem:** experimentação de 10 modelos, validação temporal cega e calibração conformal.
 - **Frente de Tempo Real e Rotas:** coletor SMTR ao vivo, detectores, feed GTFS-RT e roteador multi-baldeação.
