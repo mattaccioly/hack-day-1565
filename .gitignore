@@ -8,3 +8,5 @@ build/
 .DS_Store
 .claude/settings.local.json
 !.env.example
+modelagem/cache/
+__pycache__/
