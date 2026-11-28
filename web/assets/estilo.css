@@ -1,0 +1,69 @@
+/* Já Chego — estilos compartilhados (manual v3: Prefeitura + letreiro). Sem fundo escuro. */
+:root{
+  --branco:#FFFFFF; --nevoa:#EEF4FA; --azul:#004B87; --ciano:#05C3DE; --ambar:#FFB21A;
+  --texto:#1C2E40; --texto-2:#4F6275; --linha:#D5E1EC;
+  --ok:#1E7A4C; --atrasando:#A15C00; --atrasado:#C2410C; --nao-saiu:#6B7785;
+  --fonte:'Cera Pro', Outfit, system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+::selection{background:var(--ciano);color:var(--azul)}
+html,body{margin:0;background:var(--branco);color:var(--texto);font-family:var(--fonte);font-size:16px;line-height:1.45}
+body{font-variant-numeric:tabular-nums}
+a{color:var(--azul)}
+button{font:inherit;cursor:pointer}
+h1,h2,h3,.saira{font-family:Saira,'Arial Narrow',Arial,sans-serif;font-stretch:72%;font-weight:800;text-transform:uppercase;color:var(--azul);letter-spacing:.005em;margin:0}
+h1{font-size:40px;line-height:1}
+h2{font-size:24px;line-height:1.05}
+h3{font-size:19px}
+.sub{color:var(--texto-2);font-size:14px}
+.oculto{display:none!important}
+
+/* marca */
+.marca{display:flex;align-items:center;gap:10px;text-decoration:none}
+.marca img{width:36px;height:36px}
+.marca{white-space:nowrap}
+.marca b{font-family:Saira,'Arial Narrow',Arial,sans-serif;font-stretch:72%;font-weight:800;text-transform:uppercase;color:var(--azul);font-size:22px;letter-spacing:.01em}
+.marca span{font-family:Saira,'Arial Narrow',Arial,sans-serif;font-stretch:72%;font-weight:600;text-transform:uppercase;color:var(--azul);font-size:22px;padding-left:9px;margin-left:2px;border-left:2px solid var(--ciano)}
+
+/* letreiro: tudo que é do ônibus */
+.letreiro{display:inline-flex;gap:.7em;align-items:center;background:var(--azul);color:var(--ambar);font-family:Doto, monospace;font-weight:900;
+  text-shadow:0 0 10px rgba(255,178,26,.45);letter-spacing:.04em;padding:5px 10px;border-radius:3px;font-size:17px;line-height:1.15;white-space:nowrap;
+  text-transform:uppercase;max-width:100%;overflow:hidden;justify-self:start;width:fit-content}
+.letreiro .num{flex:none}
+.letreiro .dest{overflow:hidden;text-overflow:ellipsis}
+
+/* status: bolinha + palavra */
+.status{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600}
+.status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.st-ok{color:var(--ok)} .st-atrasando{color:var(--atrasando)} .st-atrasado{color:var(--atrasado)} .st-nao-saiu{color:var(--nao-saiu)}
+
+/* botões */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;border:2px solid var(--azul);
+  background:var(--azul);color:var(--branco);font-weight:700;font-size:15px;text-decoration:none}
+.btn.grande{min-height:52px;width:100%;font-size:17px}
+.btn.contorno{background:var(--branco);color:var(--azul)}
+.btn.texto{background:none;border:none;color:var(--azul);text-decoration:underline;text-underline-offset:3px;padding:0 6px;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ciano);outline-offset:2px}
+
+/* faixa de alerta */
+.faixa{background:var(--nevoa);border-top:1px solid var(--linha);border-bottom:1px solid var(--linha);padding:12px 20px;display:flex;gap:10px;align-items:flex-start}
+.faixa .bol{width:9px;height:9px;border-radius:50%;background:var(--atrasado);margin-top:7px;flex:none}
+.faixa p{margin:0}
+
+/* selo simulado */
+.simulado{display:inline-block;border:1px solid var(--atrasando);color:var(--atrasando);font-size:12px;font-weight:700;padding:1px 7px;border-radius:3px;letter-spacing:.06em}
+.selo{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid var(--linha);color:var(--texto-2)}
+.selo.confirmado{border-color:var(--ok);color:var(--ok)}
+.selo.automatico{border-color:var(--azul);color:var(--azul)}
+
+/* formulário */
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+input,select,textarea{width:100%;font:inherit;border:1px solid var(--linha);border-radius:8px;padding:11px 12px;background:var(--branco);color:var(--texto);min-height:44px}
+textarea{min-height:84px;resize:vertical}
+
+.vazio{color:var(--texto-2);padding:28px 0;text-align:center}
+.erro{color:var(--atrasado)}
+.ferr{font-size:13px;color:var(--texto-2);margin:0;padding:0;list-style:none}
+.ferr li{padding:3px 0}
+.ferr code{font-family:ui-monospace, Menlo, monospace;font-size:12px;color:var(--azul);background:var(--nevoa);padding:1px 5px;border-radius:3px}

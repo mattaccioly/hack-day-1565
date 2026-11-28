@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Já Chego Gestão — Operação ao vivo</title>
+<link rel="icon" href="/assets/marca/icone-app.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@50..125,400..800&family=Outfit:wght@400..800&family=Doto:wght@600..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/estilo.css">
+<style>
+  header.topo{display:flex;justify-content:space-between;align-items:center;padding:16px 40px;border-bottom:1px solid var(--linha);gap:24px;flex-wrap:wrap}
+  nav.menu{display:flex;gap:26px}
+  nav.menu a{text-decoration:none;color:var(--texto-2);font-weight:600;padding:10px 0;border-bottom:3px solid transparent}
+  nav.menu a.ativo{color:var(--azul);border-bottom-color:var(--azul)}
+  .wrap{max-width:1360px;margin:0 auto;padding:28px 40px 60px}
+  .titulo{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+  .titulo h1{font-size:46px}
+  .controle{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--texto-2)}
+  .controle .hora{font-family:Saira,'Arial Narrow',Arial,sans-serif;font-stretch:72%;font-weight:800;font-size:30px;color:var(--azul)}
+  .resumo{font-size:19px;max-width:960px;margin:14px 0 28px}
+  .resumo b{color:var(--azul)}
+  .grade{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:40px}
+  @media (max-width:1050px){.grade{grid-template-columns:1fr}}
+  .secao{border-top:2px solid var(--azul);padding-top:10px;margin-bottom:30px}
+  .secao-cab{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .secao-cab .sub{font-size:13px}
+  .cartao{display:grid;grid-template-columns:240px minmax(0,1fr) 56px auto;gap:18px;align-items:center;padding:16px 0;border-bottom:1px solid var(--linha)}
+  @media (max-width:820px){.cartao{grid-template-columns:1fr}}
+  .cartao .txt b{display:block;font-size:16px}
+  .cartao .txt .sub{font-size:13px}
+  .conf{font-weight:700;color:var(--azul);text-align:right}
+  .acoes{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+  .acoes .btn{min-height:40px;padding:0 16px;font-size:14px}
+  .detalhe{grid-column:1 / -1;background:var(--nevoa);border-radius:8px;padding:12px 14px;font-size:14px}
+  .detalhe textarea{margin-top:8px}
+  .lateral .item{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--linha)}
+  .lateral .n{font-weight:700;color:var(--atrasado);font-size:14px;white-space:nowrap}
+  .modo{display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linha);font-size:14px}
+  .modo select{min-height:38px;padding:6px 8px}
+  .modo .prop{grid-column:1 / -1;color:var(--ok);font-size:13px}
+  .piloto{background:var(--nevoa);border-radius:8px;padding:18px 20px;margin-top:26px}
+  .piloto p{margin:6px 0 0}
+  .operador{display:flex;gap:8px;align-items:center}
+  .operador input{width:170px;min-height:38px;padding:6px 10px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:30px;background:var(--azul);color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;z-index:9}
+</style>
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="/"><img src="/assets/marca/simbolo.svg" alt=""><b>Já Chego</b><span>Gestão</span></a>
+  <nav class="menu">
+    <a href="#operacao" class="ativo">Operação ao vivo</a>
+    <a href="#modos">Modos do agente</a>
+    <a href="/passageiro/">App do passageiro</a>
+  </nav>
+  <div class="operador"><label for="op" style="margin:0">Operador</label><input id="op" placeholder="Seu nome"></div>
+</header>
+
+<div class="wrap" id="operacao">
+  <div class="titulo">
+    <div>
+      <h1>Operação ao vivo</h1>
+      <div class="sub">Município do Rio · ônibus, BRT e VLT</div>
+    </div>
+    <div class="controle">
+      <span class="hora" id="hora">—</span>
+      <span id="fonte"></span>
+      <button class="btn contorno" id="b-avancar" title="Avança o relógio simulado em 1 minuto">+1 min</button>
+      <button class="btn contorno" id="b-play">Reproduzir</button>
+    </div>
+  </div>
+
+  <p class="resumo" id="resumo">Carregando a operação…</p>
+
+  <div class="grade">
+    <div>
+      <div class="secao oculto" id="s-criticos">
+        <div class="secao-cab"><h2>Casos críticos</h2><span class="sub">Sempre com você: o agente propõe, você decide o envio.</span></div>
+        <div id="l-criticos"></div>
+      </div>
+      <div class="secao">
+        <div class="secao-cab"><h2>Alertas do agente</h2><span class="sub">detector → agente de triagem → você</span></div>
+        <div id="l-subiram"><p class="vazio">Consultando a fila…</p></div>
+      </div>
+      <div class="secao">
+        <div class="secao-cab"><h2>Publicados para revisar</h2><span class="sub">Saíram sozinhos no modo supervisionado. Mantenha, corrija ou retire.</span></div>
+        <div id="l-revisar"></div>
+      </div>
+    </div>
+
+    <aside class="lateral">
+      <div class="secao">
+        <h2>Linhas com mais ocorrências</h2>
+        <div id="l-linhas"><p class="vazio">—</p></div>
+      </div>
+      <div class="secao" id="modos">
+        <h2>Modos do agente</h2>
+        <p class="sub" style="margin:6px 0 4px">Assistido: você aprova tudo. Supervisionado: publica e você revisa depois.</p>
+        <div id="l-modos"></div>
+      </div>
+      <div class="piloto">
+        <h3>Pronto para piloto</h3>
+        <p>Dados da frota, previsão própria e alertas revisados por pessoas. Contratação possível via CPSI, pelo Marco Legal das Startups.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script src="/assets/comum.js"></script>
+<script>
+const ACOES = {
+  subiram: [["aceitar","Publicar","btn"],["ajustar","Ajustar","btn contorno"],["rejeitar","Rejeitar","btn texto"]],
+  revisar: [["manter","Manter","btn"],["corrigir","Corrigir","btn contorno"],["retirar","Retirar","btn texto"]],
+  criticos:[["enviar","Enviar","btn"],["outra","Outra ação","btn contorno"],["nao_enviar","Não enviar","btn texto"]],
+};
+const EDITA = new Set(["ajustar","corrigir","outra"]);
+let fila = {criticos:[], subiram:[], revisar:[]};
+const abertos = new Set();
+let rodando = false;
+
+$("#op").value = guardado("jachego.operador") || "";
+$("#op").onchange = () => guardar("jachego.operador", $("#op").value.trim());
+
+function destinoDoTexto(t){ const m = /\(([^)]{3,30})\)/.exec(t || ""); return m ? m[1] : ""; }
+
+function cartaoHTML(c, lista){
+  const conf = c.confianca_triagem != null ? c.confianca_triagem.toFixed(2).replace(".", ",") : "—";
+  const ferr = (c.ferramentas_usadas || []).map(f => `<li><code>${esc(f.nome)}</code> ${esc(f.resumo || "")}</li>`).join("");
+  const aberto = abertos.has(c.id);
+  return `<div class="cartao" data-id="${esc(c.id)}">
+    <div>${letreiro(c.servico, destinoDoTexto(c.texto_sugerido) || rotuloTipo(c.tipo))}</div>
+    <div class="txt"><b>${esc(c.recomendacao === "nao_avisar" ? "Agente sugere não avisar" : rotuloTipo(c.tipo).replace(/^./, x => x.toUpperCase()))}</b>
+      <span class="sub">${esc(c.texto_sugerido)}</span><br>
+      <span class="sub">${hhmm(c.criado_em)} · modo ${esc(c.modo)} ${c.simulado ? '· <span class="simulado">SIMULADO</span>' : ""} · <button class="btn texto" style="min-height:0;font-size:13px" data-ver="${esc(c.id)}">${aberto ? "ocultar" : "ver"} o raciocínio</button></span></div>
+    <div class="conf" title="Confiança da triagem">${conf}</div>
+    <div class="acoes">${ACOES[lista].map(([a, rot, cls]) => `<button class="${cls}" data-acao="${a}" data-lista="${lista}">${rot}</button>`).join("")}</div>
+    <div class="detalhe ${aberto ? "" : "oculto"}" id="d-${esc(c.id)}">
+      <b>Justificativa do agente:</b> ${esc(c.justificativa || "—")}
+      ${c.solucao_proposta ? `<br><b>Solução proposta:</b> ${esc(typeof c.solucao_proposta === "string" ? c.solucao_proposta : JSON.stringify(c.solucao_proposta))}` : ""}
+      ${ferr ? `<ul class="ferr" style="margin-top:8px">${ferr}</ul>` : `<div class="sub" style="margin-top:6px">Sem ferramentas registradas (texto da regra do detector).</div>`}
+      <textarea class="oculto" placeholder="Texto final do aviso">${esc(c.texto_sugerido)}</textarea>
+      <div class="acoes oculto" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-confirma="1">Confirmar</button><button class="btn texto" data-cancela="1">Cancelar</button></div>
+    </div>
+  </div>`;
+}
+
+function render(){
+  const total = fila.criticos.length + fila.subiram.length + fila.revisar.length;
+  $("#s-criticos").classList.toggle("oculto", !fila.criticos.length);
+  $("#l-criticos").innerHTML = fila.criticos.map(c => cartaoHTML(c, "criticos")).join("");
+  $("#l-subiram").innerHTML = fila.subiram.length ? fila.subiram.slice(0, 40).map(c => cartaoHTML(c, "subiram")).join("")
+    : `<p class="vazio">Nenhum alerta esperando decisão. O agente segue monitorando.</p>`;
+  $("#l-revisar").innerHTML = fila.revisar.length ? fila.revisar.slice(0, 20).map(c => cartaoHTML(c, "revisar")).join("")
+    : `<p class="vazio">Nada publicado para revisar.</p>`;
+  // linhas com mais ocorrências na fila
+  const cont = {};
+  [...fila.criticos, ...fila.subiram, ...fila.revisar].forEach(c => {
+    const k = c.servico; cont[k] = cont[k] || {n:0, tipos:{}, dest: destinoDoTexto(c.texto_sugerido)};
+    cont[k].n++; cont[k].tipos[c.tipo] = (cont[k].tipos[c.tipo] || 0) + 1;
+  });
+  const top = Object.entries(cont).sort((a, b) => b[1].n - a[1].n).slice(0, 6);
+  $("#l-linhas").innerHTML = top.length ? top.map(([s, v]) => {
+    const t = Object.entries(v.tipos).sort((a, b) => b[1] - a[1])[0][0];
+    return `<div class="item">${letreiro(s, v.dest)}<span class="n">${v.n} ${v.n > 1 ? "ocorrências" : "ocorrência"} · ${esc(rotuloTipo(t))}</span></div>`;
+  }).join("") : `<p class="vazio">Sem ocorrências na fila.</p>`;
+  return total;
+}
+
+async function carregarResumo(){
+  let ind = null, avisos = [];
+  try { ind = await api("/indicadores"); } catch (_) {}
+  try { avisos = await api("/avisos"); } catch (_) {}
+  const n = fila.subiram.length + fila.criticos.length;
+  const partes = [];
+  partes.push(`Há <b>${n} ${n === 1 ? "alerta" : "alertas"}</b> esperando sua decisão e <b>${avisos.length}</b> ${avisos.length === 1 ? "aviso publicado" : "avisos publicados"} para os passageiros.`);
+  if (ind){
+    if (ind.n_decisoes) partes.push(`O agente concordou com a operação em <b>${Math.round(ind.concordancia * 100)}%</b> das ${ind.n_decisoes} decisões${ind.retirada ? `, com ${Math.round(ind.retirada * 100)}% de alertas retirados` : ""}.`);
+    else partes.push(`Nenhuma decisão registrada ainda hoje.`);
+    if (ind.previsao_2min != null) partes.push(`A previsão de chegada acerta dentro de 2 min em <b>${Math.round(ind.previsao_2min * 100)}%</b> dos casos.`);
+    if (ind.tempo_ate_alerta_s != null) partes.push(`Do sinal ao alerta: <b>${Math.round(ind.tempo_ate_alerta_s)} s</b>.`);
+  }
+  $("#resumo").innerHTML = partes.join(" ");
+}
+
+async function carregarModos(){
+  try{
+    const m = await api("/modos");
+    $("#l-modos").innerHTML = Object.entries(m).map(([tipo, v]) => `<div class="modo">
+      <span><b>${esc(rotuloTipo(tipo))}</b><br><span class="sub">${v.n} decisões · concordância ${Math.round((v.concordancia || 0) * 100)}%</span></span>
+      <select data-tipo="${esc(tipo)}">${["assistido","supervisionado","autonomo"].map(o => `<option value="${o}" ${o === v.modo ? "selected" : ""}>${o === "autonomo" ? "autônomo" : o}</option>`).join("")}</select>
+      ${v.proposta && v.proposta !== v.modo ? `<span class="prop">O agente já pode subir para ${esc(v.proposta)}.</span>` : ""}
+    </div>`).join("");
+    $("#l-modos").querySelectorAll("select").forEach(s => s.onchange = async () => {
+      const op = operador(); if (!op){ s.value = m[s.dataset.tipo].modo; return; }
+      try{ await api("/modos", {method:"POST", body:{tipo: s.dataset.tipo, modo: s.value, operador: op}}); aviso(`Modo de ${rotuloTipo(s.dataset.tipo)}: ${s.value}`); }
+      catch(e){ aviso("Não foi possível trocar o modo: " + e.message); s.value = m[s.dataset.tipo].modo; }
+    });
+  }catch(_){ $("#l-modos").innerHTML = `<p class="sub">Modos indisponíveis neste servidor.</p>`; }
+}
+
+function operador(){
+  const op = $("#op").value.trim();
+  if (!op){ aviso("Escreva seu nome no campo Operador para registrar a decisão."); $("#op").focus(); }
+  return op;
+}
+
+async function decidir(id, acao, texto){
+  const op = operador(); if (!op) return;
+  try{
+    await api("/decisao", {method:"POST", body:{id_cartao:id, acao, texto_final: texto || null, operador: op}});
+    abertos.delete(id);
+    aviso("Decisão registrada.");
+    await atualizarFila();
+  }catch(e){ aviso("Não registrou: " + e.message); }
+}
+
+document.body.addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const card = b.closest(".cartao"); const id = card?.dataset.id;
+  if (b.dataset.ver){ abertos.has(id) ? abertos.delete(id) : abertos.add(id); $("#d-" + CSS.escape(id)).classList.toggle("oculto"); b.textContent = abertos.has(id) ? "ocultar o raciocínio" : "ver o raciocínio"; return; }
+  if (b.dataset.acao){
+    if (EDITA.has(b.dataset.acao)){
+      abertos.add(id);
+      const d = $("#d-" + CSS.escape(id)); d.classList.remove("oculto");
+      d.querySelector("textarea").classList.remove("oculto"); d.querySelector(".acoes").classList.remove("oculto");
+      d.dataset.acao = b.dataset.acao; d.querySelector("textarea").focus(); return;
+    }
+    decidir(id, b.dataset.acao); return;
+  }
+  if (b.dataset.confirma){ const d = b.closest(".detalhe"); decidir(id, d.dataset.acao, d.querySelector("textarea").value.trim()); return; }
+  if (b.dataset.cancela){ const d = b.closest(".detalhe"); d.querySelector("textarea").classList.add("oculto"); d.querySelector(".acoes").classList.add("oculto"); }
+});
+
+async function relogio(){
+  try{
+    const r = await api("/relogio");
+    $("#hora").textContent = r.agora_rio;
+    const sim = r.fonte && r.fonte !== "ao_vivo";
+    $("#fonte").innerHTML = sim ? `<span class="simulado">SIMULADO</span> replay ${esc(r.fonte)}` : "ao vivo";
+    rodando = !!r.rodando; $("#b-play").textContent = rodando ? "Pausar" : "Reproduzir";
+  }catch(_){}
+}
+$("#b-avancar").onclick = async () => { try{ await api("/relogio", {method:"POST", body:{acao:"avancar", minutos:1}}); await tudo(); }catch(e){ aviso(e.message); } };
+$("#b-play").onclick = async () => { try{ await api("/relogio", {method:"POST", body:{acao: rodando ? "pausar" : "play"}}); await relogio(); }catch(e){ aviso(e.message); } };
+
+async function atualizarFila(){
+  try{ fila = await api("/fila"); }
+  catch(_){ $("#l-subiram").innerHTML = `<p class="vazio">A fila da triagem ainda não está disponível neste servidor.</p>`; return; }
+  // não redesenha enquanto o operador edita um texto
+  if (document.activeElement && document.activeElement.tagName === "TEXTAREA") return;
+  render(); carregarResumo();
+}
+async function tudo(){ await Promise.all([relogio(), atualizarFila(), carregarModos()]); }
+tudo();
+setInterval(() => { relogio(); atualizarFila(); }, 5000);
+setInterval(carregarModos, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Já Chego — o ônibus, o BRT e o VLT do Rio na hora em que realmente chegam</title>
+<link rel="icon" href="/assets/marca/icone-app.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@50..125,400..800&family=Outfit:wght@400..800&family=Doto:wght@600..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/estilo.css">
+<style>
+  .capa{display:grid;grid-template-columns:1fr 1fr;min-height:100vh}
+  @media (max-width:860px){.capa{grid-template-columns:1fr}}
+  .esq{padding:56px 48px;display:flex;flex-direction:column;justify-content:space-between;gap:40px}
+  .esq img.simb{width:72px;height:72px}
+  .esq h1{font-size:76px;margin-top:22px}
+  .esq p.lead{font-size:19px;max-width:440px;color:var(--texto-2)}
+  .dir{background:var(--nevoa);padding:56px 48px;display:flex;flex-direction:column;justify-content:center;gap:12px}
+  .dir .letreiro{font-size:24px;padding:10px 16px;width:fit-content;min-width:min(100%,380px)}
+  .entradas{display:grid;gap:12px;max-width:440px}
+  .entradas .sub{margin:0 0 6px}
+  .rodape{font-size:13px;color:var(--texto-2)}
+</style>
+</head>
+<body>
+<div class="capa">
+  <div class="esq">
+    <div>
+      <img class="simb" src="/assets/marca/simbolo.svg" alt="Já Chego">
+      <h1>Já Chego</h1>
+      <p class="lead">O ônibus, o BRT e o VLT do Rio no horário em que realmente chegam. Um agente avisa a hora de sair de casa; outro ajuda a Secretaria a avisar a cidade.</p>
+    </div>
+    <div class="entradas">
+      <a class="btn grande" href="/passageiro/">Abrir o app do passageiro</a>
+      <a class="btn contorno grande" href="/gestao/">Já Chego Gestão: painel da Secretaria</a>
+      <a class="btn texto" href="/docs">Ver as APIs e ferramentas dos agentes</a>
+    </div>
+    <div class="marca rodape"><b style="font-size:16px">Já Chego</b><span style="font-size:16px">Gestão</span>&nbsp; Builders Day Rio · trilha de mobilidade da Prefeitura</div>
+  </div>
+  <div class="dir" aria-hidden="true">
+    <span class="letreiro"><span class="num">371</span><span class="dest">PRACA SECA</span></span>
+    <span class="letreiro"><span class="num">BRT 35</span><span class="dest">JD OCEANICO</span></span>
+    <span class="letreiro"><span class="num">VLT 1</span><span class="dest">PRAIA FORMOSA</span></span>
+  </div>
+</div>
+</body>
+</html>
