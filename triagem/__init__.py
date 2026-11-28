@@ -18,14 +18,14 @@ log = logging.getLogger("triagem")
 
 __all__ = ["processar"]
 
-PARALELO = int(os.environ.get("TRIAGEM_PARALELO", "4"))
+PARALELO = int(os.environ.get("TRIAGEM_PARALELO", "3"))
 # Teto de situações novas triadas por minuto. Protege o prazo do laço e o gasto com o modelo se a
 # fonte for a rede inteira (caso principal: centenas de eventos por minuto). O que passa do teto
 # não abre situação: volta como candidato no minuto seguinte, se ainda estiver acontecendo.
 MAX_NOVOS = int(os.environ.get("TRIAGEM_MAX_NOVOS", "24"))
 # Ao vivo o laço roda o dia todo sobre a rede inteira (centenas de eventos por minuto): teto menor,
 # os de maior confiança primeiro. Cada situação triada é uma chamada ao modelo.
-MAX_NOVOS_AO_VIVO = int(os.environ.get("TRIAGEM_MAX_NOVOS_AO_VIVO", "6"))
+MAX_NOVOS_AO_VIVO = int(os.environ.get("TRIAGEM_MAX_NOVOS_AO_VIVO", "4"))
 
 
 def _triar(evento: dict, agora_utc: str) -> dict:

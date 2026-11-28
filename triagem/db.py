@@ -109,8 +109,15 @@ def _con() -> sqlite3.Connection:
     global _conn
     if _conn is None:
         os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
-        _conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+        _conn = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=10.0)
         _conn.row_factory = sqlite3.Row
+        try:
+            _conn.execute("PRAGMA journal_mode=WAL")
+            _conn.execute("PRAGMA synchronous=NORMAL")
+            _conn.execute("PRAGMA busy_timeout=5000")
+            _conn.execute("PRAGMA temp_store=MEMORY")
+        except sqlite3.DatabaseError:
+            pass
     return _conn
 
 

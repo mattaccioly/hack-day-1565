@@ -15,6 +15,7 @@ import copy
 import json
 import os
 import re
+import threading
 import time
 from collections import Counter
 from datetime import datetime, timedelta, timezone
@@ -114,17 +115,18 @@ def carregar_ferramentas() -> tuple[list[dict[str, Any]], dict[str, dict[str, An
 
 # --------------------------------------------------------------------------- executor
 
-_cliente = None
+_cliente_local = threading.local()
 
 
 def _cliente_app():
-    global _cliente
-    if _cliente is None:
+    cli = getattr(_cliente_local, "cliente", None)
+    if cli is None:
         from fastapi.testclient import TestClient
         from monitor_rt.api import app  # import tardio: evita import circular
 
-        _cliente = TestClient(app)
-    return _cliente
+        cli = TestClient(app)
+        _cliente_local.cliente = cli
+    return cli
 
 
 def _chamar_rota(endpoint: str, params: dict[str, Any]) -> tuple[int, Any]:
