@@ -534,6 +534,38 @@ def chegadas_no_ponto(
     return prever_chegadas_no_ponto(rede, stop_id, por_servico, t_ref_final, fonte_lbl)
 
 
+@app.get("/previsoes", tags=["Passageiro / Espacial"])
+def previsoes(
+    servico: str = Query(..., description="Linha, ex.: 371"),
+    stop_id: str = Query(..., description="Ponto do GTFS"),
+    fonte: str | None = Query(None, description="'ao_vivo' ou replay (omitido segue /relogio)"),
+    hora_simulada: str | None = Query(None, description="Instante ISO UTC no replay (omitido segue /relogio)"),
+) -> dict[str, Any]:
+    """Contrato da tela do passageiro: próximas chegadas da linha no ponto, com faixa P10–P90
+    (modelo HistGB da frente de modelagem; cai no perfil v1 se o modelo não estiver disponível)."""
+    fonte_eff, hora_eff = _resolver_fonte_hora(fonte, hora_simulada)
+    r = chegadas_no_ponto(stop_id=stop_id, servico=servico, fonte=fonte_eff, hora_simulada=hora_eff, janela_min=20)
+    return {
+        "hora_simulada": hora_eff or r.get("referencia_utc"),
+        "fonte": r.get("fonte", fonte_eff),
+        "servico": servico,
+        "stop_id": stop_id,
+        "stop_name": r.get("stop_name"),
+        "previsoes": [
+            {
+                "id_veiculo": c["id_veiculo"],
+                "stop_id": stop_id,
+                "chegada_prevista": c["chegada_prevista_utc"],
+                "p10": c.get("p10_utc"),
+                "p90": c.get("p90_utc"),
+                "eta_min": c["eta_min"],
+                "fonte_previsao": c.get("fonte_previsao", "perfil_v1"),
+            }
+            for c in r.get("proximas_chegadas", [])
+        ],
+    }
+
+
 @app.get("/rt/veiculo/{id_veiculo}", tags=["Análise Tempo Real"])
 def rastrear_veiculo(
     id_veiculo: str,

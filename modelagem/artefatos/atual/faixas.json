@@ -1,0 +1,71 @@
+{
+ "versao": "20261128-1311",
+ "modelo": "HistGB",
+ "features": [
+  "t_hist",
+  "dist_rest",
+  "n_pontos",
+  "frac_shape",
+  "cobertura",
+  "atraso_reg",
+  "v3",
+  "v5",
+  "parado",
+  "n_regs",
+  "v_hist",
+  "razao_v3",
+  "razao_v5",
+  "live_ratio",
+  "live_n",
+  "live_cob",
+  "live_ratio15",
+  "live_tend",
+  "prox_ratio",
+  "prox_n",
+  "own_ratio",
+  "own_n",
+  "terminal"
+ ],
+ "faixas": [
+  {
+   "horizonte_min": [
+    0,
+    2
+   ],
+   "p10_min": -0.49,
+   "p90_min": 0.75,
+   "pct_2min": 0.9776,
+   "n": 15611
+  },
+  {
+   "horizonte_min": [
+    2,
+    5
+   ],
+   "p10_min": -1.03,
+   "p90_min": 1.41,
+   "pct_2min": 0.9249,
+   "n": 24080
+  },
+  {
+   "horizonte_min": [
+    5,
+    10
+   ],
+   "p10_min": -1.75,
+   "p90_min": 2.41,
+   "pct_2min": 0.801,
+   "n": 38017
+  },
+  {
+   "horizonte_min": [
+    10,
+    20
+   ],
+   "p10_min": -2.65,
+   "p90_min": 2.87,
+   "pct_2min": 0.6648,
+   "n": 40116
+  }
+ ]
+}

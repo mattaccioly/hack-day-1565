@@ -11,3 +11,4 @@ build/
 modelagem/cache/
 __pycache__/
 triagem/triagem.db
+modelagem/dados/

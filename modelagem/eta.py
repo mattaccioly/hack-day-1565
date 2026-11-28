@@ -130,6 +130,72 @@ class PerfilTrechos:
         return T(d1) - T(d0), cob
 
 
+def segmentos(rede, chegadas: pd.DataFrame):
+    """Trechos percorridos: (id_veiculo, servico, shape, k, t_fim, dt) entre pontos consecutivos k -> k+1."""
+    df = chegadas.copy()
+    df["t"] = epoch_s(df["chegada_observada"])
+    df["stop_sequence"] = df["stop_sequence"].astype(int)
+    out = []
+    for (vid, s), g in df.sort_values("t").groupby(["id_veiculo", "shape_id"], sort=False):
+        p = rede.pts(s)
+        if len(p) < 2:
+            continue
+        idx = {n: k for k, (n, *_r) in enumerate(p)}
+        ks = g["stop_sequence"].map(idx).to_numpy()
+        tt = g["t"].to_numpy(); sv = g["servico"].iloc[0]
+        for a in range(len(ks) - 1):
+            k0, k1 = ks[a], ks[a + 1]
+            if np.isnan(k0) or np.isnan(k1):
+                continue
+            d = tt[a + 1] - tt[a]
+            if int(k1) == int(k0) + 1 and 0 < d < 900:
+                out.append((vid, sv, s, int(k0), tt[a + 1], d))
+    return out
+
+
+class AoVivo:
+    """Desempenho do dia até T: dos outros ônibus nos trechos à frente e do próprio ônibus,
+    como razão entre o tempo observado e o tempo típico do perfil."""
+
+    def __init__(self, rede, perfil, chegadas_dia: pd.DataFrame, lag=60):
+        self.perfil = perfil; self.lag = lag
+        seg = collections.defaultdict(list); veh = collections.defaultdict(list)
+        for vid, sv, s, k, tf, d in segmentos(rede, chegadas_dia):
+            dist, cum, _c, _v = perfil.perfil(s, sv)
+            esp = cum[k + 1] - cum[k]
+            if esp <= 0:
+                continue
+            seg[(s, k)].append((tf, d / esp)); veh[(vid, s)].append((tf, d, esp))
+        self.seg = {}
+        for key, v in seg.items():
+            v.sort(); self.seg[key] = (np.array([x[0] for x in v]), np.array([x[1] for x in v]))
+        self.veh = {key: sorted(v) for key, v in veh.items()}
+
+    def _ritmo(self, s, k0, k1, T, janela):
+        lim = T - self.lag; rs = []; cob = 0
+        for k in range(max(k0, 0), k1):
+            a = self.seg.get((s, k))
+            if a is None:
+                continue
+            i = bisect.bisect_left(a[0], lim); j = bisect.bisect_left(a[0], T - janela)
+            if i > j:
+                cob += 1; rs.extend(a[1][max(j, i - 3):i])
+        return (float(np.median(rs)) if rs else np.nan), len(rs), cob / max(k1 - k0, 1)
+
+    def feats(self, vid, s, k0, k1, T):
+        """Ritmo = tempo observado / tempo típico. >1 = mais lento que o normal.
+        live_*: outros ônibus nos trechos entre o veículo e o ponto (30 e 15 min, como o STA);
+        prox_*: os 3 trechos logo à frente (vizinhança curta); own_*: o próprio ônibus hoje."""
+        r30, n30, c30 = self._ritmo(s, k0, k1, T, 1800)
+        r15, n15, _ = self._ritmo(s, k0, k1, T, 900)
+        rp, np_, _ = self._ritmo(s, k0, min(k0 + 3, k1), T, 1800)
+        own = [x for x in self.veh.get((vid, s), []) if x[0] < T - self.lag][-6:]
+        return {"live_ratio": r30, "live_n": n30, "live_cob": c30, "live_ratio15": r15, "live_n15": n15,
+                "live_tend": (r15 - r30) if (n15 and n30) else np.nan, "prox_ratio": rp, "prox_n": np_,
+                "own_ratio": (sum(x[1] for x in own) / sum(x[2] for x in own)) if own else np.nan,
+                "own_n": len(own)}
+
+
 # ---------------------------------------------------------------- estado do veículo em T
 class GPS:
     def __init__(self, caminhos):
@@ -201,7 +267,7 @@ def gera_pedidos(rede, gps: GPS, instantes, k=15):
 
 
 # ---------------------------------------------------------------- features de cada pedido
-def features(rede, perfil: PerfilTrechos, gps: GPS, pedidos: pd.DataFrame):
+def features(rede, perfil: PerfilTrechos, gps: GPS, pedidos: pd.DataFrame, aovivo=None):
     """Uma linha por pedido, com a previsão do perfil (v1) e as features do modelo (v2)."""
     rows = []
     cache_estado = {}
@@ -222,6 +288,8 @@ def features(rede, perfil: PerfilTrechos, gps: GPS, pedidos: pd.DataFrame):
                          n_pontos=k - k_atual + 1, frac_shape=e["d0"] / max(p[-1][3], 1),
                          t_hist=t_hist, cobertura=cob, atraso_reg=T - e["t0"], t0=e["t0"],
                          v3=e["v3"], v5=e["v5"], parado=e["parado"], n_regs=e["n_regs"])
+                if aovivo is not None:
+                    r.update(aovivo.feats(vid, s, k_atual - 1, k, T))
         rows.append(r)
     f = pd.DataFrame(rows)
     # previsão v1: posição em t0 + tempo típico; nunca antes de T
