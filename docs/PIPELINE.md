@@ -439,7 +439,7 @@ O que entra até as 17h30, em que ordem, o que se corta primeiro e o caminho at�
 
 ## Pendências
 
-Resolvidas na branch `frente/tempo-real-pendencias` (2 commits sobre a `frente/tempo-real`, testes do módulo passando):
+Resolvidas na branch `frente/tempo-real-pendencias` (2 commits sobre a `frente/tempo-real`), já na `main`, com os testes do módulo passando:
 
 | Pendência | O que foi feito |
 |---|---|
@@ -455,7 +455,7 @@ Abertas:
 | Pendência | Quem |
 |---|---|
 | Pôr `FOGO_CRUZADO_EMAIL` e `FOGO_CRUZADO_PASSWORD` no `.env` e validar com uma chamada real (inclusive o fuso do campo `date`) | Nickolas |
-| Revisar e fazer o merge da `frente/tempo-real-pendencias` | Nickolas |
+| Revisar as correções da `frente/tempo-real-pendencias`, que já estão na `main` (merge às 12h35) | Nickolas |
 | Mostrar o rótulo "SIMULADO" no cartão do operador e no alerta | Matheus + Ian |
 | Calibrar os limiares de autonomia e de troca de modo (todos são valores iniciais) | Matheus |
 | Validar a tabela de soluções padrão dos casos críticos com quem opera | time |

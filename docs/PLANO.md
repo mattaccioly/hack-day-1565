@@ -7,7 +7,7 @@
 
 | Peça | Situação |
 |---|---|
-| Ingestão, saneamento, localização, estado da rede, detectores (`monitor_rt`) | Pronto, com testes. **Fora da `main`**: está em `frente/tempo-real` e `frente/tempo-real-pendencias` |
+| Ingestão, saneamento, localização, estado da rede, detectores (`monitor_rt`) | Pronto, com testes. Na `main` desde as 12h35 (merge de `frente/tempo-real` e `frente/tempo-real-pendencias`) |
 | Previsão v1 e CSVs dos dois casos | Pronto (`entregas/`). 77 a 78% dentro de 2 min no teste cego |
 | Previsão v2 (modelo de resíduo) | Em andamento |
 | Contexto externo (chuva, alagamento, boletins, Fogo Cruzado) | Pronto. Fogo Cruzado ainda sem chamada real |
@@ -29,7 +29,7 @@ Regra do dia: primeiro o caminho feliz da demo, de ponta a ponta, e só depois o
 
 | # | Entrega | Pronto quando | Sugestão |
 |---|---|---|---|
-| A1 | Merge de `frente/tempo-real` e `frente/tempo-real-pendencias` na `main` | `python3 -m monitor_rt.test_smoke` passa na `main` | Nickolas |
+| A1 | Merge de `frente/tempo-real` e `frente/tempo-real-pendencias` na `main` | **Feito às 12h35.** `python3 -m monitor_rt.test_smoke` passa na `main` | Nickolas |
 | A2 | Deploy público do serviço | `/health` responde de fora da rede local | Nickolas |
 | A3 | Relógio e laço por minuto em replay (`/relogio`) | Avançar o relógio muda a resposta de `/rt/linha/371` | Nickolas |
 | A4 | Banco (SQLite) com eventos, triagens, alertas, decisões, ações, modos, feedback e chamadas de ferramenta | Um evento do replay é gravado e lido pela API | Matheus |
